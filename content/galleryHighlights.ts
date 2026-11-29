@@ -1,7 +1,15 @@
 import type { HomeGalleryProject } from '../components/home/galleryProjects'
 
+export const PETTYSHETTY = {
+  id: 'pettyshetty', title: 'PettyShetty', collection: 'Games',
+  summary: 'Flip an Xbox controller and catch it on the can to build your streak.',
+  href: '/gallery/pettyshetty', thumbnail: '/assets/gallery/pettyshetty.webp',
+  requiresPassword: false, action: 'Open game',
+} satisfies HomeGalleryProject & { action: string }
+
 /** Shared by the Gallery index and the homepage carousel. */
 export const GALLERY_HIGHLIGHTS: (HomeGalleryProject & { action: string })[] = [
+  PETTYSHETTY,
   {
     id: 'droplet', title: 'Droplet', collection: 'Games',
     summary: 'A little water, a whole world to explore. Guide your droplet through water worlds in Campaign or Endurance.',
