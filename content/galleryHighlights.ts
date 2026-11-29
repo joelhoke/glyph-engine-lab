@@ -3,7 +3,7 @@ import type { HomeGalleryProject } from '../components/home/galleryProjects'
 export const PETTYSHETTY = {
   id: 'pettyshetty', title: 'PettyShetty', collection: 'Games',
   summary: 'Flip an Xbox controller and catch it on the can to build your streak.',
-  href: '/gallery/pettyshetty', thumbnail: '/assets/gallery/pettyshetty.webp',
+  href: '/gallery/pettyshetty', embedHref: '/play/pettyshetty/', thumbnail: '/assets/gallery/pettyshetty.webp',
   requiresPassword: false, action: 'Open game',
 } satisfies HomeGalleryProject & { action: string }
 

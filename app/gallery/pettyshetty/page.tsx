@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PETTYSHETTY } from '../../../content/galleryHighlights'
+import { galleryProjectItem } from '../../../components/gallery/galleryCatalog'
 import GameCover from './GameCover'
 
 export const metadata: Metadata = {
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 }
 
 export default function PettyShettyPage() {
-  return <GameCover />
+  return <GameCover item={galleryProjectItem(PETTYSHETTY)} />
 }

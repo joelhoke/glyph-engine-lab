@@ -5,6 +5,8 @@ export type HomeGalleryProject = {
   collection: string
   summary: string
   href: string
+  /** Standalone player to load directly inside the gallery window, when available. */
+  embedHref?: string
   thumbnail: string
   requiresPassword: boolean
 }

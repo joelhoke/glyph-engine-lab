@@ -7,8 +7,8 @@ import PixelArtwork from './PixelArtwork'
 import styles from './sphere.module.css'
 
 export type GallerySelection = { artwork: GalleryArtwork } | { item: GalleryItem }
-export default function GalleryDialog({ selection, onClose, trigger, reduced, visible }: {
-  selection: GallerySelection; onClose: () => void; trigger: HTMLElement | null; reduced: boolean; visible: boolean
+export default function GalleryDialog({ selection, onClose, trigger, reduced = true, visible = true }: {
+  selection: GallerySelection; onClose: () => void; trigger: HTMLElement | null; reduced?: boolean; visible?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -19,6 +19,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced, vi
   const item = 'item' in selection ? selection.item : null
   const media = item?.action.kind === 'media' ? item.action.media : null
   const href = item?.action.kind === 'link' ? item.action.href : null
+  const player = item?.action.kind === 'link' ? item.action.embedHref : undefined
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current
@@ -31,17 +32,26 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced, vi
   }, [trigger])
   useEffect(() => { if (!visible) videoRef.current?.pause() }, [visible])
   useEffect(() => {
+    const escape = () => { if (expanded) setExpanded(false); else onClose() }
     const message = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frameRef.current?.contentWindow) return
       if (event.data?.type === 'gallery:close') onClose()
-      if (event.data?.type === 'gallery:escape') {
-        if (expanded) setExpanded(false)
-        else onClose()
-      }
+      if (event.data?.type === 'gallery:escape') escape()
     }
+    // Same-origin standalone players handle their own shortcuts before the window.
+    const playerWindow = player && loaded ? frameRef.current?.contentWindow : null
+    const playerKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      if (!event.repeat) escape()
+    }
+    playerWindow?.addEventListener('keydown', playerKey)
     window.addEventListener('message', message)
-    return () => { window.removeEventListener('message', message) }
-  }, [onClose, expanded])
+    return () => {
+      playerWindow?.removeEventListener('keydown', playerKey)
+      window.removeEventListener('message', message)
+    }
+  }, [onClose, expanded, player, loaded])
   const toggleFullscreen = () => setExpanded(value => !value)
   return <dialog className={styles.dialog} data-experience={!!href} data-expanded={expanded} ref={ref} aria-labelledby="gallery-preview-title" onCancel={e => {
     e.preventDefault(); if (expanded) void toggleFullscreen(); else onClose()
@@ -56,7 +66,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced, vi
         {href && <>
           {!loaded && <p className={styles.viewerLoading} role="status">Opening {item?.title}…</p>}
           <iframe ref={frameRef} className={styles.experienceFrame} title={item!.title}
-            src={`${href}${href.includes('?') ? '&' : '?'}gallery-embed=1`} allowFullScreen
+            src={player ?? `${href}${href.includes('?') ? '&' : '?'}gallery-embed=1`} allowFullScreen
             onLoad={() => setLoaded(true)} />
         </>}
         {artwork && <PixelArtwork artwork={artwork} active={!reduced && visible} interactive />}
@@ -72,6 +82,10 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced, vi
         {media && 'captionAction' in media && media.captionAction && <a href={media.captionAction.href}>{media.captionAction.label} ↗</a>}
       </footer>
       <button type="button" className={styles.fullscreenButton} onClick={() => void toggleFullscreen()}
+        onPointerDown={e => {
+          // Keep the focused game running while resizing its window with a pointer.
+          if (player && document.activeElement === frameRef.current) e.preventDefault()
+        }}
         aria-label={expanded ? 'Exit fullscreen' : 'Enter fullscreen'} title={expanded ? 'Exit fullscreen' : 'Enter fullscreen'}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d={expanded ? 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5' : 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'} />

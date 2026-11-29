@@ -82,7 +82,7 @@
 .dialog[data-expanded=true] .dialogStage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
 @media (max-width: 600px) {
   .dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
-  .dialog[data-experience=true] { height: calc(100dvh - 1rem); }
+  .dialog[data-experience=true][data-expanded=false] { height: calc(100dvh - 1rem); }
   .fullscreenButton { right: .75rem; bottom: .75rem; }
 }
 .artwork[data-renderer=ascii] canvas { image-rendering: auto; }

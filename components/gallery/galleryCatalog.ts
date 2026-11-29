@@ -5,6 +5,7 @@ import { GALLERY_HIGHLIGHTS } from '../../content/galleryHighlights'
 import { HOME_HIGHLIGHTS } from '../../content/homeHighlights'
 import { getProjectPreview } from '../../content/projectPreviews'
 import type { GalleryItem } from './galleryTypes'
+import type { HomeGalleryProject } from '../home/galleryProjects'
 
 const clips: Record<string, string> = {
   'three-gradient': 'three-gradient', 'joelops/demo': 'global-operations-demo',
@@ -17,12 +18,17 @@ const clips: Record<string, string> = {
 const preview = (id: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.mp4?v=2` : undefined
 const poster = (id: string, fallback: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.webp?v=2` : fallback
 
+export function galleryProjectItem(project: HomeGalleryProject): GalleryItem {
+  const media = getProjectPreview(project.href, project.thumbnail)
+  return {
+    id: project.id, title: project.title, category: 'Interactive playground',
+    poster: media?.poster ?? project.thumbnail, preview: media?.video,
+    action: { kind: 'link', href: project.href, embedHref: project.embedHref },
+  }
+}
+
 export function buildGalleryCatalog(): GalleryItem[] {
-  const playgrounds: GalleryItem[] = [...GALLERY_PLAYGROUNDS, ...GALLERY_HIGHLIGHTS].map(p => {
-    const media = getProjectPreview(p.href, p.thumbnail)
-    return { id: p.id, title: p.title, category: 'Interactive playground', poster: media?.poster ?? p.thumbnail,
-      preview: media?.video, action: { kind: 'link', href: p.href } }
-  })
+  const playgrounds = [...GALLERY_PLAYGROUNDS, ...GALLERY_HIGHLIGHTS].map(galleryProjectItem)
   const prototypes: GalleryItem[] = listedStacks().flatMap(stack => stack.prototypes.map(p => {
     const id = `${stack.slug}/${p.slug}`
     return { id, title: stack.slug === 'golden-age-collectables' ? `${stack.title} — ${p.title}` : p.title,
