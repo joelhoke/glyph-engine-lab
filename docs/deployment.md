@@ -218,7 +218,7 @@ submissions are reviewed via the D1 dashboard or wrangler tooling.
 
 ## PettyShetty game client
 
-The gallery launches `/play/pettyshetty/`. Its packaged client, 3D models, sound bites, footage, fonts and credits live in `public/play/pettyshetty/` and ship with the ordinary portfolio export. The Pages Function at `/api/pettyshetty/leaderboard` stores runs in `CREATIONS_DB.pettyshetty_scores`. On first use it applies `migrations/0006_pettyshetty_scores.sql` to create the table and restore the original standings. The earlier game host forwards its score requests to this same endpoint.
+The gallery launches `/play/pettyshetty/`. Its packaged client, 3D models, sound bites, footage, fonts and credits live in `public/play/pettyshetty/` and ship with the ordinary portfolio export. The Pages Function at `/api/pettyshetty/leaderboard` stores runs in `CREATIONS_DB.pettyshetty_scores`. On first use it applies `migrations/0006_pettyshetty_scores.ts` to create the table and restore the original standings. The earlier game host forwards its score requests to this same endpoint.
 
 To update the game, install the locked dependencies with `npm ci` in the `controller-flip` game checkout. From this portfolio, run `node scripts/import-pettyshetty.mjs /path/to/controller-flip` and review the updated release in the local Pages preview.
 

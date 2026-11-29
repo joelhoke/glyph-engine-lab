@@ -1,4 +1,4 @@
-import initialBoard from '../../../migrations/0006_pettyshetty_scores.sql'
+import { initialBoard } from '../../../migrations/0006_pettyshetty_scores'
 import { boundedBody } from '../../lib/requestProtection'
 
 type Score = { initials: string, streak: number, timeMs: number }
@@ -66,7 +66,7 @@ async function runOnBoard(db: D1Database, query: () => Promise<Response>) {
     if (!(error instanceof Error) || !error.message.includes('no such table: pettyshetty_scores')) throw error
     // D1 batches are atomic. Concurrent first visitors see the complete original
     // ranking before either is allowed to insert a new run.
-    await db.batch(initialBoard.split('-- statement-breakpoint').map(sql => db.prepare(sql.trim())))
+    await db.batch(initialBoard.map(sql => db.prepare(sql)))
     return query()
   }
 }
