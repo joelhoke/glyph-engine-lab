@@ -52,7 +52,7 @@ async function requestKey(secret: string, identity: string) {
 }
 
 /** Reads the actual bytes too: Content-Length is only an early rejection. */
-async function boundedBody(request: Request, max: number): Promise<Uint8Array | null> {
+export async function boundedBody(request: Request, max: number): Promise<Uint8Array | null> {
   if (Number(request.headers.get('Content-Length')) > max) return null
   const reader = request.body?.getReader()
   if (!reader) return new Uint8Array()

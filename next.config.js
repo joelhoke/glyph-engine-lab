@@ -18,6 +18,7 @@ module.exports = (phase) => phase === require('next/constants').PHASE_DEVELOPMEN
       output: undefined,
       async rewrites() {
         return [
+          { source: '/play/pettyshetty', destination: '/play/pettyshetty/index.html' },
           { source: '/api/:path*', destination: 'http://127.0.0.1:8788/api/:path*' },
           { source: '/p/:stack/:slug/:asset+', destination: 'http://127.0.0.1:8788/p/:stack/:slug/:asset+' },
         ]

@@ -20,7 +20,7 @@ export default function GameCover() {
         </h1>
         <div className={styles.controls}>
           <p className={gallery.intro}>{PETTYSHETTY.summary}</p>
-          <a href="https://controller-flip-pettyshetty.idiosarcasm.chatgpt.site/" target="_top" className={styles.play}>
+          <a href="/play/pettyshetty/" target="_top" className={styles.play}>
             Play PettyShetty
           </a>
         </div>

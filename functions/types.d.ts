@@ -63,6 +63,12 @@ interface D1PreparedStatement {
   all<T = unknown>(): Promise<{ results: T[] }>
 }
 
+declare module '*.sql' {
+  const sql: string
+  export default sql
+}
+
 interface D1Database {
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<{ results: T[], meta: { changes: number } }[]>
   prepare(query: string): D1PreparedStatement
 }

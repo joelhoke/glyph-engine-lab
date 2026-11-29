@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#bdacf0">
+  <meta name="description" content="Flip a controller off a can and catch it buttons-up.">
+  <link rel="icon" href="/play/pettyshetty/mark.svg" type="image/svg+xml">
+  <title>PettyShetty</title>
+  <script type="module" crossorigin src="/play/pettyshetty/assets/index-DR0Pd_9m.js"></script>
+  <link rel="stylesheet" crossorigin href="/play/pettyshetty/assets/index-DW8OFB1i.css">
+</head>
+<body>
+  <main class="game" aria-label="PettyShetty">
+    <div class="field" id="field" tabindex="0" role="application" aria-label="PettyShetty playfield" aria-describedby="key-help">
+      <div class="impact-footage" id="impact-footage" aria-hidden="true"></div>
+      <canvas id="world" aria-hidden="true"></canvas>
+      <div class="impact" id="impact" aria-hidden="true"><i></i></div>
+    </div>
+    <button class="pause-button" id="pause-button" type="button" aria-haspopup="dialog" aria-controls="pause-menu" aria-label="Pause game" title="Pause game">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6 4h4.5v16H6zm7.5 0H18v16h-4.5z"/></svg>
+    </button>
+    <div class="score" role="img" aria-label="Streak 0">
+      <svg class="score-badge" width="116" height="96" viewBox="0 0 116 96" aria-hidden="true">
+        <defs>
+          <pattern id="streak-dots" width="2.9" height="2.9" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+            <rect width="2.9" height="2.9" fill="#ff3027"/>
+            <circle cx="1.45" cy="1.45" r=".59" fill="#28130f"/>
+          </pattern>
+          <text id="streak-letters" x="50%" y="73%" text-anchor="middle"><tspan font-size="62">x</tspan><tspan id="streak">0</tspan></text>
+        </defs>
+        <g class="score-type" stroke="#100e0d" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill">
+          <use href="#streak-letters" transform="translate(1.6 4)" fill="#100e0d"/>
+          <use href="#streak-letters" fill="#100e0d"/>
+          <use href="#streak-letters" fill="url(#streak-dots)" stroke="url(#streak-dots)" stroke-width="2.4"/>
+        </g>
+      </svg>
+    </div>
+    <p class="hint" id="hint">Flick up. Drag again to catch.</p>
+    <p class="sr-only" id="key-help">Start in the lower half of the screen. Flick up to flip, then drag again to catch. On a keyboard, press Space to flip, use the arrow keys to move the can, and press Escape to pause.</p>
+    <p class="sr-only" id="announce" role="status"></p>
+    <section class="arcade-screen" id="arcade-screen" aria-labelledby="game-name">
+      <div class="arcade-layout">
+        <h1 class="arcade-wordmark" id="game-name"><img src="/play/pettyshetty/pettyshetty.svg" width="334" height="177" alt="PettyShetty"></h1>
+        <section class="leaderboard" aria-labelledby="board-title">
+          <h2 id="board-title">High scores</h2>
+          <table aria-labelledby="board-title">
+            <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Initials</th><th scope="col">Streak</th><th scope="col">Time</th></tr></thead>
+            <tbody id="scores"></tbody>
+          </table>
+          <p id="board-status" class="board-notice" role="status">Loading scores…</p>
+          <button class="arcade-link" id="board-retry" type="button" hidden>Retry</button>
+          <nav id="score-pages" class="score-pages" aria-label="Leaderboard pages" hidden>
+            <button class="arcade-link" id="score-prev" type="button" aria-label="Previous page">Prev</button>
+            <span id="score-page"></span>
+            <button class="arcade-link" id="score-next" type="button" aria-label="Next page">Next</button>
+          </nav>
+        </section>
+        <div class="arcade-bottom">
+          <form id="score-entry" class="score-entry" hidden>
+            <p class="run-result" id="run-result"></p>
+            <div class="initials-entry">
+              <label for="initials">Initials</label>
+              <input id="initials" name="initials" type="text" maxlength="3" size="3" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+              <button id="submit-score" class="arcade-link" type="submit">Save score</button>
+            </div>
+            <p class="entry-status" id="entry-status" role="status"></p>
+          </form>
+          <button class="arcade-play" id="play" type="button">Play</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="pause-menu" aria-labelledby="pause-title">
+    <header class="pause-header">
+      <h1 id="pause-title">Paused</h1>
+      <p class="pause-best">Best streak <strong id="best">0</strong></p>
+    </header>
+    <div class="pause-body">
+      <button class="pause-resume" id="resume" type="button" autofocus>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 1.5v13L14 8z"/></svg>
+        Resume
+      </button>
+      <button class="pause-row" id="sound" type="button" aria-label="Sound" aria-pressed="true"><span>Sound</span><span id="sound-label">On</span></button>
+      <details class="pause-controls">
+        <summary class="pause-row">Controls</summary>
+        <p>Flick up from the lower half of the screen. Drag the can under the controller to catch it buttons-up after one flip.</p>
+        <p class="keyboard-tip"><kbd>Space</kbd> to flip, <kbd>←</kbd> <kbd>→</kbd> to move, <kbd>Esc</kbd> to pause or resume.</p>
+      </details>
+      <div class="pause-actions">
+        <button id="reset" type="button">Reset run</button>
+        <button id="leaderboard-button" type="button">High scores</button>
+      </div>
+      <p class="voice-credit"><span>Clips by <a href="https://www.tiktok.com/@pettymachetex23games" target="_blank" rel="noopener noreferrer">@pettymachetex23games</a></span><a href="/play/pettyshetty/licenses/models.txt" target="_blank" rel="noopener noreferrer">Model credits</a></p>
+    </div>
+  </dialog>
+</body>
+</html>

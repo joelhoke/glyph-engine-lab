@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="128" viewBox="0 0 168 128" preserveAspectRatio="none">
+  <defs>
+    <path id="burst" d="M99 1
+      C99 15 102 25 109 26 Q115 27 124 18 Q121 29 126 26 L153 12
+      C144 27 137 40 143 44 Q149 48 166 44
+      C155 53 145 59 146 65 Q147 71 167 79
+      C150 81 141 83 142 91 Q142 99 155 112
+      C135 104 124 99 117 103 Q111 106 108 127
+      C100 114 93 104 87 106 Q77 108 65 127 Q66 109 61 113 L53 122
+      C56 107 55 101 49 102 Q39 102 17 118
+      C27 103 31 93 26 91 Q21 88 3 94
+      C16 82 26 75 23 69 Q21 64 1 56
+      C20 54 31 51 31 45 Q31 38 20 26
+      C38 32 49 37 53 32 Q57 26 53 7
+      C65 18 73 29 81 26 Q88 23 99 1Z"/>
+    <clipPath id="edge"><use href="#burst"/></clipPath>
+    <pattern id="dots" width="7.5" height="7.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
+      <circle cx="1.6" cy="1.7" r=".8" fill="#d65b17"/>
+      <circle cx="5.35" cy="5.45" r=".65" fill="#dc661a"/>
+    </pattern>
+  </defs>
+  <use href="#burst" fill="#ffda16"/>
+  <use href="#burst" fill="url(#dots)"/>
+  <use href="#burst" fill="none" stroke="#100e0d" stroke-width="7.2" clip-path="url(#edge)"/>
+</svg>
