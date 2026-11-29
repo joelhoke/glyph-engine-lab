@@ -20,6 +20,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const media = item?.action.kind === 'media' ? item.action.media : null
   const href = item?.action.kind === 'link' ? item.action.href : null
   const player = item?.action.kind === 'link' ? item.action.embedHref : undefined
+  const frameHref = player ?? href
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current
@@ -38,20 +39,9 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
       if (event.data?.type === 'gallery:close') onClose()
       if (event.data?.type === 'gallery:escape') escape()
     }
-    // Same-origin standalone players handle their own shortcuts before the window.
-    const playerWindow = player && loaded ? frameRef.current?.contentWindow : null
-    const playerKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      event.preventDefault()
-      if (!event.repeat) escape()
-    }
-    playerWindow?.addEventListener('keydown', playerKey)
     window.addEventListener('message', message)
-    return () => {
-      playerWindow?.removeEventListener('keydown', playerKey)
-      window.removeEventListener('message', message)
-    }
-  }, [onClose, expanded, player, loaded])
+    return () => window.removeEventListener('message', message)
+  }, [onClose, expanded])
   const toggleFullscreen = () => setExpanded(value => !value)
   return <dialog className={styles.dialog} data-experience={!!href} data-expanded={expanded} ref={ref} aria-labelledby="gallery-preview-title" onCancel={e => {
     e.preventDefault(); if (expanded) void toggleFullscreen(); else onClose()
@@ -63,10 +53,10 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
         <button autoFocus type="button" onClick={onClose} aria-label="Close preview">Close <span aria-hidden="true">×</span></button>
       </header>
       <div className={styles.dialogStage}>
-        {href && <>
+        {frameHref && <>
           {!loaded && <p className={styles.viewerLoading} role="status">Opening {item?.title}…</p>}
           <iframe ref={frameRef} className={styles.experienceFrame} title={item!.title}
-            src={player ?? `${href}${href.includes('?') ? '&' : '?'}gallery-embed=1`} allowFullScreen
+            src={`${frameHref}${frameHref.includes('?') ? '&' : '?'}gallery-embed=1`} allowFullScreen
             onLoad={() => setLoaded(true)} />
         </>}
         {artwork && <PixelArtwork artwork={artwork} active={!reduced && visible} interactive />}
