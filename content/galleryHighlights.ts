@@ -4,6 +4,7 @@ const highlightPostId = '7713720484809936141'
 
 export const PETTYSHETTY = {
   id: 'pettyshetty', title: 'PettyShetty', collection: 'Games',
+  publishedAt: '2026-11-29',
   summary: 'Flip an Xbox controller and catch it on the can to build your streak.',
   href: '/gallery/pettyshetty', embedHref: '/play/pettyshetty/', thumbnail: '/assets/gallery/pettyshetty.webp',
   reel: {
@@ -18,12 +19,14 @@ export const GALLERY_HIGHLIGHTS: (HomeGalleryProject & { action: string })[] = [
   PETTYSHETTY,
   {
     id: 'droplet', title: 'Droplet', collection: 'Games',
+    publishedAt: '2026-10-26',
     summary: 'A little water, a whole world to explore. Guide your droplet through water worlds in Campaign or Endurance.',
     href: '/gallery/droplet', thumbnail: '/assets/gallery/droplet-home.webp',
     requiresPassword: false, action: 'Explore the preview →',
   },
   {
     id: 'cars', title: 'Vehicle playground', collection: 'Interactive 3D',
+    publishedAt: '2026-10-26',
     summary: 'Take a closer look at the 4Runner and McLaren MP4/5. Turn them around, change the light, and explore the details.',
     href: '/gallery/cars', thumbnail: '/assets/gallery/vehicle-playground.webp',
     requiresPassword: false, action: 'Explore the playground →',

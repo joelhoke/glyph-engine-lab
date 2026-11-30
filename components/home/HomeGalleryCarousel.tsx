@@ -1,10 +1,14 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import type { GalleryItem } from '../gallery/galleryTypes'
 import type { HomeGalleryProject } from './galleryProjects'
 import { galleryLoopOffset } from './galleryLoop'
 import ProjectThumbnail from '../ProjectThumbnail'
+
+const GalleryDialog = dynamic(() => import('../gallery/GalleryDialog'))
 
 function ProjectImage({ project }: { project: HomeGalleryProject }) {
   return (
@@ -24,6 +28,30 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
   const trackId = useId()
   const looping = projects.length > 1
   const [copiesBefore, setCopiesBefore] = useState(2)
+  const [dialog, setDialog] = useState<{ item: GalleryItem; trigger: HTMLAnchorElement } | null>(null)
+  const [reduced, setReduced] = useState(true)
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const updateMotion = () => setReduced(motion.matches)
+    const updateVisibility = () => setVisible(!document.hidden)
+    updateMotion(); updateVisibility()
+    motion.addEventListener('change', updateMotion)
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => {
+      motion.removeEventListener('change', updateMotion)
+      document.removeEventListener('visibilitychange', updateVisibility)
+    }
+  }, [])
+  const openProject = (event: MouseEvent<HTMLAnchorElement>, project: HomeGalleryProject) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    setDialog({ trigger: event.currentTarget, item: {
+      id: project.id, title: project.title, category: project.collection,
+      poster: project.thumbnail, requiresPassword: project.requiresPassword,
+      action: project.galleryAction ?? { kind: 'link', href: project.href, embedHref: project.embedHref, reel: project.reel },
+    } })
+  }
   useEffect(() => {
     const track = trackRef.current
     if (!track || !looping) return
@@ -105,7 +133,7 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
         {Array.from({ length: looping ? copiesBefore * 2 + 1 : 1 }, (_, copy) => projects.map((project, index) => (
           <li key={`${copy}-${project.id}`} className="home-gallery-slide"
             aria-hidden={looping && copy !== copiesBefore ? true : undefined}>
-            <a className="home-project" href={project.href}
+            <a className="home-project" href={project.href} aria-haspopup="dialog" onClick={event => openProject(event, project)}
               tabIndex={looping && copy !== copiesBefore ? -1 : undefined}>
               <ProjectImage project={project} />
               <span className="home-project-body">
@@ -118,6 +146,8 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
           </li>
         )))}
       </ul>
+      {dialog && <GalleryDialog selection={{ item: dialog.item }} trigger={dialog.trigger}
+        onClose={() => setDialog(null)} reduced={reduced} visible={visible} browseGallery />}
     </div>
   )
 }

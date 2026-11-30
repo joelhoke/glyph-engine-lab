@@ -63,6 +63,8 @@ export type StackAccess = {
 
 export type PrototypeEntry = {
   slug: string
+  /** First gallery publication date (YYYY-MM-DD). Keep unchanged on edits. */
+  publishedAt: string
   title: string
   /** Optional tier label for grouped proposals (e.g. 'lower budget'). */
   tier?: string
@@ -109,6 +111,7 @@ export const STACKS: PrototypeStack[] = [
     prototypes: [
       {
         slug: 'demo',
+        publishedAt: '2026-09-21',
         title: 'Microsoft Global Operations',
         summary:
           'Explore dashboards, work orders, maps, alarms, faults, and Copilot-assisted facilities workflows.',
@@ -127,12 +130,14 @@ export const STACKS: PrototypeStack[] = [
     prototypes: [
       {
         slug: 'orbit-toy',
+        publishedAt: '2026-08-22',
         title: 'Orbit toy',
         summary: 'A tiny canvas gravity sketch — move the pointer, click to scatter.',
         thumb: 'thumb.jpg',
       },
       {
         slug: 'glass-playground',
+        publishedAt: '2026-09-02',
         title: 'Glass playground',
         summary:
           'A refractive glass sphere with orbiting companions — grab and throw the pieces, spin the sphere.',
@@ -140,6 +145,7 @@ export const STACKS: PrototypeStack[] = [
       },
       {
         slug: 'logo-studio',
+        publishedAt: '2026-09-02',
         title: 'Logo studio',
         summary:
           'The JH monogram extruded and lit like a studio product shot — drag to orbit, scroll to zoom.',
@@ -161,6 +167,7 @@ export const STACKS: PrototypeStack[] = [
     prototypes: [
       {
         slug: 'mild',
+        publishedAt: '2026-08-24',
         title: 'Mild',
         tier: 'Tier 1',
         summary: 'Static brochure site — new releases, events, visit info; no CMS.',
@@ -168,6 +175,7 @@ export const STACKS: PrototypeStack[] = [
       },
       {
         slug: 'medium',
+        publishedAt: '2026-08-24',
         title: 'Medium',
         tier: 'Tier 2',
         summary: 'Zine-stand redesign with a staff-editable CMS and featured collectibles.',

@@ -7,6 +7,8 @@ import { getProjectPreview } from '../../content/projectPreviews'
 import type { GalleryItem } from './galleryTypes'
 import type { HomeGalleryProject } from '../home/galleryProjects'
 
+type CatalogItem = GalleryItem & HomeGalleryProject
+
 const clips: Record<string, string> = {
   'three-gradient': 'three-gradient', 'joelops/demo': 'global-operations-demo',
   'type-lab/orbit-toy': 'orbit-toy', 'type-lab/glass-playground': 'glass-playground',
@@ -18,24 +20,28 @@ const clips: Record<string, string> = {
 const preview = (id: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.mp4?v=2` : undefined
 const poster = (id: string, fallback: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.webp?v=2` : fallback
 
-export function galleryProjectItem(project: HomeGalleryProject): GalleryItem {
+export function galleryProjectItem(project: HomeGalleryProject): CatalogItem {
   const media = getProjectPreview(project.href, project.thumbnail)
   return {
-    id: project.id, title: project.title, category: 'Interactive playground',
+    ...project, category: 'Interactive playground',
     poster: media?.poster ?? project.thumbnail, preview: media?.video,
     action: { kind: 'link', href: project.href, embedHref: project.embedHref, reel: project.reel },
   }
 }
 
-export function buildGalleryCatalog(): GalleryItem[] {
+export function buildGalleryCatalog(): CatalogItem[] {
   const playgrounds = [...GALLERY_PLAYGROUNDS, ...GALLERY_HIGHLIGHTS].map(galleryProjectItem)
-  const prototypes: GalleryItem[] = listedStacks().flatMap(stack => stack.prototypes.map(p => {
+  const prototypes: CatalogItem[] = listedStacks().flatMap(stack => stack.prototypes.map(p => {
     const id = `${stack.slug}/${p.slug}`
     return { id, title: stack.slug === 'golden-age-collectables' ? `${stack.title} — ${p.title}` : p.title,
+      publishedAt: p.publishedAt, collection: stack.title, summary: p.summary, href: `/p/${id}`,
+      thumbnail: p.publicThumbnail ?? `/p/${id}/${p.thumb}`,
       category: 'Interactive demo', poster: poster(id, p.publicThumbnail ?? `/p/${id}/${p.thumb}`),
       preview: preview(id), requiresPassword: stack.access.mode !== 'public', action: { kind: 'link' as const, href: `/p/${id}` } }
   }))
-  const recaps: GalleryItem[] = HOME_HIGHLIGHTS.map(h => ({ id: h.id, title: h.title, category: 'Monthly recap',
+  const recaps: CatalogItem[] = HOME_HIGHLIGHTS.map(h => ({ id: h.id, title: h.title, category: 'Monthly recap',
+    publishedAt: h.publishedAt, collection: 'Monthly recap', summary: h.caption,
+    href: `/gallery?project=${encodeURIComponent(h.id)}`, thumbnail: h.sources.landscape.poster, requiresPassword: false,
     poster: poster(h.id, h.sources.landscape.poster), preview: preview(h.id),
     action: { kind: 'media', media: h.media === 'video' ? {
       kind: 'video', id: h.id, src: h.sources.landscape.src, poster: h.sources.landscape.poster,
@@ -44,6 +50,20 @@ export function buildGalleryCatalog(): GalleryItem[] {
     } : { kind: 'image', id: h.id, src: h.sources.landscape.src, width: h.sources.landscape.width,
       height: h.sources.landscape.height, alt: h.alt, caption: h.caption } },
   }))
-  // Put a mix of work in the opening view, then the rest of the public catalog.
-  return [...playgrounds, ...prototypes, ...recaps]
+  const items = [...playgrounds, ...prototypes, ...recaps]
+  for (const item of items) {
+    // Fail the build instead of silently burying an undated future addition.
+    const date = new Date(item.publishedAt)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(item.publishedAt) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== item.publishedAt) {
+      throw new Error(`Gallery project ${item.id} needs a valid publishedAt date (YYYY-MM-DD)`)
+    }
+  }
+  // Stable sort preserves editorial source order for projects published together.
+  return items.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+}
+
+/** Explicit public projection; never send the prototype manifest to the client. */
+export function buildHomeGalleryProjects(): HomeGalleryProject[] {
+  return buildGalleryCatalog().map(({ id, publishedAt, title, collection, summary, href, embedHref, reel, thumbnail, requiresPassword, action }) =>
+    ({ id, publishedAt, title, collection, summary, href, embedHref, reel, thumbnail, requiresPassword, galleryAction: action }))
 }

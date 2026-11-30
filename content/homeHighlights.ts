@@ -1,6 +1,8 @@
 export type HighlightSource = { src: string; poster: string; width: number; height: number }
 export type HomeHighlight = {
   id: string
+  /** First gallery publication date (YYYY-MM-DD), not the month covered. */
+  publishedAt: string
   title: string
   caption: string
   media: 'video' | 'image'
@@ -12,6 +14,7 @@ export type HomeHighlight = {
 /** Ordered features. Navigation appears automatically when there is more than one. */
 export const HOME_HIGHLIGHTS: HomeHighlight[] = [{
   id: 'october-2026',
+  publishedAt: '2026-11-02',
   title: 'October, by design.',
   caption: 'October 2026 · Monthly recap.',
   media: 'video',

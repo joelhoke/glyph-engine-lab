@@ -130,6 +130,7 @@ const summary = args.summary ?? `${args.title} — one-line summary.`
 const prototypeEntry = [
   '      {',
   `        slug: '${args.slug}',`,
+  `        publishedAt: '${new Date().toISOString().slice(0, 10)}',`,
   `        title: '${args.title.replace(/'/g, "\\'")}',`,
   ...(args.tier ? [`        tier: '${args.tier.replace(/'/g, "\\'")}',`] : []),
   `        summary: '${summary.replace(/'/g, "\\'")}',`,

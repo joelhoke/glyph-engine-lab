@@ -28,6 +28,12 @@ export default function SphericalGallery({ items: initialItems }: { items: Galle
   const { surfaceRef, size, position, moving, restore, animateTo } = useGalleryMotion(view === 'sphere' && !selection, reduced)
 
   useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('project')
+    const item = initialItems.find(item => item.id === id)
+    if (item) setSelection({ item })
+  }, [initialItems])
+
+  useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)'), pointer = matchMedia('(pointer: coarse)')
     const updateMotion = () => { setReduced(motion.matches); if (motion.matches) setView('grid') }
     const updatePointer = () => setCoarse(pointer.matches)

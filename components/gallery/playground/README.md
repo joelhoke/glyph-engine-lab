@@ -1,6 +1,15 @@
 # Gallery playgrounds
 
-The gallery and homepage carousel both read `content/galleryPlaygrounds.ts`.
+The gallery and homepage carousel both use `components/gallery/galleryCatalog.ts`,
+which combines `content/galleryPlaygrounds.ts`, `content/galleryHighlights.ts`,
+listed prototypes, and monthly recaps. Add a project to its source once; both
+views include it on the next build/deploy. Every entry requires `publishedAt`
+(`YYYY-MM-DD`, the first gallery publication date). Both views sort newest first;
+same-day entries retain source order. Keep dates unchanged when editing existing
+projects. Historical dates come from their first repository additions. The
+prototype scaffolder fills in today's UTC date automatically. Invalid or missing
+dates fail the build. Visitor-saved community creations remain in the gallery.
+
 Each playground has a static page under `app/gallery/` and a client component
 under `components/gallery/`. The four additions run locally in the portfolio;
 they do not embed or call the original private Sites.

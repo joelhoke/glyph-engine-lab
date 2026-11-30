@@ -1,8 +1,10 @@
-import type { TikTokReel } from '../gallery/galleryTypes'
+import type { GalleryItem, TikTokReel } from '../gallery/galleryTypes'
 
 /** Public, listed project metadata only. The manifest stays on the server. */
 export type HomeGalleryProject = {
   id: string
+  /** First gallery publication date (YYYY-MM-DD), used for newest-first ordering. */
+  publishedAt: string
   title: string
   collection: string
   summary: string
@@ -10,6 +12,8 @@ export type HomeGalleryProject = {
   /** Standalone player to load directly inside the gallery window, when available. */
   embedHref?: string
   reel?: TikTokReel
+  /** Shared gallery behavior, including media-only entries such as monthly recaps. */
+  galleryAction?: GalleryItem['action']
   thumbnail: string
   requiresPassword: boolean
 }

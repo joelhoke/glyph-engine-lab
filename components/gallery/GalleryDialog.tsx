@@ -8,8 +8,8 @@ import PixelArtwork from './PixelArtwork'
 import styles from './sphere.module.css'
 
 export type GallerySelection = { artwork: GalleryArtwork } | { item: GalleryItem }
-export default function GalleryDialog({ selection, onClose, trigger, reduced = true, visible = true, startWithReel = false }: {
-  selection: GallerySelection; onClose: () => void; trigger: HTMLElement | null; reduced?: boolean; visible?: boolean; startWithReel?: boolean
+export default function GalleryDialog({ selection, onClose, trigger, reduced = true, visible = true, startWithReel = false, browseGallery = false }: {
+  selection: GallerySelection; onClose: () => void; trigger: HTMLElement | null; reduced?: boolean; visible?: boolean; startWithReel?: boolean; browseGallery?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -112,6 +112,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
           <div className={styles.swatches}>{palette.colors.map(color => <span key={color} style={{ background: color }} title={color}><span className={styles.srOnly}>{color}</span></span>)}</div></>}
         {media && 'caption' in media && <p>{media.caption}</p>}
         {media && 'captionAction' in media && media.captionAction && <a href={media.captionAction.href}>{media.captionAction.label} ↗</a>}
+        {browseGallery && <a className={styles.browseGallery} href="/gallery">Browse the gallery</a>}
       </footer>
       {!watchingReel && fullscreenButton}
     </section>
