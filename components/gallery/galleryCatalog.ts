@@ -23,7 +23,7 @@ export function galleryProjectItem(project: HomeGalleryProject): GalleryItem {
   return {
     id: project.id, title: project.title, category: 'Interactive playground',
     poster: media?.poster ?? project.thumbnail, preview: media?.video,
-    action: { kind: 'link', href: project.href, embedHref: project.embedHref },
+    action: { kind: 'link', href: project.href, embedHref: project.embedHref, reel: project.reel },
   }
 }
 

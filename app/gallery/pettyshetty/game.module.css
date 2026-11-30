@@ -32,6 +32,9 @@
   flex: 1 1 18rem;
 }
 
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.watch { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--color-text); text-underline-offset: .2em; }
+
 .play {
   display: inline-flex;
   align-items: center;

@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import GalleryHeader from '../../../components/gallery/GalleryHeader'
 import type { GalleryItem } from '../../../components/gallery/galleryTypes'
 import ViewerBackLink from '../../../components/gallery/ViewerBackLink'
@@ -14,7 +14,12 @@ const GalleryDialog = dynamic(() => import('../../../components/gallery/GalleryD
 
 export default function GameCover({ item }: { item: GalleryItem }) {
   const embedded = useGalleryEmbed()
-  const [trigger, setTrigger] = useState<HTMLAnchorElement | null>(null)
+  const [dialog, setDialog] = useState<{ trigger: HTMLAnchorElement; startWithReel: boolean } | null>(null)
+  const openDialog = (event: MouseEvent<HTMLAnchorElement>, startWithReel: boolean) => {
+    if (embedded || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    event.preventDefault()
+    setDialog({ trigger: event.currentTarget, startWithReel })
+  }
 
   return (
     <div className={gallery.shell} data-embedded={embedded}>
@@ -26,16 +31,13 @@ export default function GameCover({ item }: { item: GalleryItem }) {
         </h1>
         <div className={styles.controls}>
           <p className={gallery.intro}>{PETTYSHETTY.summary}</p>
-          <a href={PETTYSHETTY.embedHref} className={styles.play} aria-haspopup="dialog" onClick={event => {
-            if (embedded || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-            event.preventDefault()
-            setTrigger(event.currentTarget)
-          }}>
-            Play PettyShetty
-          </a>
+          <div className={styles.actions}>
+            <a href={PETTYSHETTY.embedHref} className={styles.play} aria-haspopup="dialog" onClick={e => openDialog(e, false)}>Play PettyShetty</a>
+            <a href={PETTYSHETTY.reel.src} className={styles.watch} aria-haspopup="dialog" onClick={e => openDialog(e, true)}>Watch reel</a>
+          </div>
         </div>
       </main>
-      {trigger && <GalleryDialog selection={{ item }} trigger={trigger} onClose={() => setTrigger(null)} />}
+      {dialog && <GalleryDialog selection={{ item }} trigger={dialog.trigger} startWithReel={dialog.startWithReel} onClose={() => setDialog(null)} />}
     </div>
   )
 }
