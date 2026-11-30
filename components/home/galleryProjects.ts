@@ -1,4 +1,4 @@
-import type { WorkMediaVideo } from '../../content/work'
+import type { TikTokReel } from '../gallery/galleryTypes'
 
 /** Public, listed project metadata only. The manifest stays on the server. */
 export type HomeGalleryProject = {
@@ -9,7 +9,7 @@ export type HomeGalleryProject = {
   href: string
   /** Standalone player to load directly inside the gallery window, when available. */
   embedHref?: string
-  reel?: WorkMediaVideo
+  reel?: TikTokReel
   thumbnail: string
   requiresPassword: boolean
 }

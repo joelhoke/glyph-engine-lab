@@ -1,5 +1,6 @@
-import type { WorkMedia, WorkMediaVideo } from '../../content/work'
+import type { WorkMedia } from '../../content/work'
 
+export type TikTokReel = { href: string; embedHref: string }
 export type GalleryPalette = { id: string; name: string; colors: readonly string[] }
 export type GalleryArtwork = { seed: number; palette: number }
 export type GalleryItem = {
@@ -9,6 +10,6 @@ export type GalleryItem = {
   poster: string
   preview?: string
   requiresPassword?: boolean
-  action: { kind: 'link'; href: string; embedHref?: string; reel?: WorkMediaVideo } | { kind: 'media'; media: Extract<WorkMedia, { kind: 'image' | 'video' }> }
+  action: { kind: 'link'; href: string; embedHref?: string; reel?: TikTokReel } | { kind: 'media'; media: Extract<WorkMedia, { kind: 'image' | 'video' }> }
 }
 export type GalleryLayout = 'regular' | 'mixed'

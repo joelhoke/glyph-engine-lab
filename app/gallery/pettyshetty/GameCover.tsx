@@ -33,7 +33,7 @@ export default function GameCover({ item }: { item: GalleryItem }) {
           <p className={gallery.intro}>{PETTYSHETTY.summary}</p>
           <div className={styles.actions}>
             <a href={PETTYSHETTY.embedHref} className={styles.play} aria-haspopup="dialog" onClick={e => openDialog(e, false)}>Play PettyShetty</a>
-            <a href={PETTYSHETTY.reel.src} className={styles.watch} aria-haspopup="dialog" onClick={e => openDialog(e, true)}>Watch reel</a>
+            <a href={PETTYSHETTY.reel.href} className={styles.watch} aria-haspopup="dialog" onClick={e => openDialog(e, true)}>Watch reel</a>
           </div>
         </div>
       </main>

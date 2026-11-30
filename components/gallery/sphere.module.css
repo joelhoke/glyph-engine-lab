@@ -76,13 +76,13 @@
 .experienceFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--color-page); }
 .dialogActions { display: flex; align-items: center; gap: .5rem; }
 .dialogBody .dialogActions .fullscreenButton { position: static; padding: 0; width: 44px; height: 44px; box-shadow: none; }
-.highlightReel { background: #100e15; }
-.reelUnavailable { height: 100%; display: grid; gap: .5rem; place-content: center; text-align: center; }
-.reelUnavailable p { margin: 0; }
-.reelUnavailable a { color: var(--color-accent); }
+.reelStage { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; background: #101010; }
+.reelFrame { display: block; border: 0; width: min(100cqw, 56.25cqh); height: min(100cqh, 177.778cqw); }
 .viewerLoading { padding: 2rem; font-size: .8rem; }
 .fullscreenButton { position: absolute; z-index: 5; right: 1rem; bottom: 1rem; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--color-input-border); background: var(--color-surface-panel-strong); color: var(--color-text); box-shadow: 0 3px 15px #0003; }
 .dialogBody > footer { padding-right: 5rem; min-height: 4.5rem; box-sizing: border-box; }
+.dialogBody > .reelFooter { justify-content: center; min-height: 44px; padding: 0 .75rem; }
+.reelFooter a { display: inline-flex; align-items: center; min-height: 44px; }
 .dialog[data-expanded=true] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
 .dialog[data-expanded=true] .dialogBody { height: 100%; display: flex; flex-direction: column; }
 .dialog[data-expanded=true] .dialogStage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }

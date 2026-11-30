@@ -14,6 +14,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const ref = useRef<HTMLDialogElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
+  const reelRef = useRef<HTMLIFrameElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const artwork = 'artwork' in selection ? selection.artwork : null
@@ -24,7 +25,6 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const reel = item?.action.kind === 'link' ? item.action.reel : undefined
   const [watchingReel, setWatchingReel] = useState(Boolean(reel && startWithReel))
   const [gameRequested, setGameRequested] = useState(!(reel && startWithReel))
-  const [reelFailed, setReelFailed] = useState(false)
   const frameHref = player ?? href
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
@@ -38,15 +38,13 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   }, [trigger])
   useEffect(() => { if (!visible) videoRef.current?.pause() }, [visible])
   useEffect(() => {
-    const video = videoRef.current
-    if (!watchingReel || !video) return
-    const pauseWhenHidden = () => { if (document.hidden) video.pause() }
-    document.addEventListener('visibilitychange', pauseWhenHidden)
-    return () => {
-      document.removeEventListener('visibilitychange', pauseWhenHidden)
-      video.pause()
+    if (!watchingReel || !reel) return
+    const pauseWhenHidden = () => {
+      if (document.hidden) reelRef.current?.contentWindow?.postMessage({ 'x-tiktok-player': true, type: 'pause' }, new URL(reel.embedHref).origin)
     }
-  }, [watchingReel])
+    document.addEventListener('visibilitychange', pauseWhenHidden)
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden)
+  }, [watchingReel, reel])
   useEffect(() => {
     const escape = () => { if (expanded) setExpanded(false); else onClose() }
     const message = (event: MessageEvent) => {
@@ -60,15 +58,12 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const toggleFullscreen = () => setExpanded(value => !value)
   const switchView = (button: HTMLButtonElement) => {
     if (watchingReel) {
-      videoRef.current?.pause()
       flushSync(() => { setGameRequested(true); setWatchingReel(false) })
       frameRef.current?.focus()
     } else {
       // Moving focus out of the player pauses its simulation and audio, including on touch Safari.
       button.focus({ preventScroll: true })
-      flushSync(() => { setReelFailed(false); setWatchingReel(true) })
-      // Start within the tap gesture. Native controls remain available if playback is restricted.
-      void videoRef.current?.play().catch(() => {})
+      setWatchingReel(true)
     }
   }
   const fullscreenButton = <button type="button" className={styles.fullscreenButton} onClick={toggleFullscreen}
@@ -101,22 +96,18 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
             src={`${frameHref}${frameHref.includes('?') ? '&' : '?'}gallery-embed=1`} allowFullScreen
             onLoad={() => setLoaded(true)} />
         </>}
-        {watchingReel && reel && (reelFailed
-          ? <div className={styles.reelUnavailable} role="status">
-              <p>The reel couldn’t load.</p>
-              <a href={reel.captionAction?.href ?? reel.src} target="_blank" rel="noopener noreferrer">{reel.captionAction?.label ?? 'Open video'}</a>
-            </div>
-          : <video ref={videoRef} className={styles.highlightReel} src={reel.src} poster={reel.poster}
-              width={reel.width} height={reel.height} controls playsInline autoPlay aria-label={reel.alt} onError={() => setReelFailed(true)}>
-              {reel.captionsSrc && <track kind="captions" src={reel.captionsSrc} label="English" srcLang="en" />}
-            </video>)}
+        {watchingReel && reel && <div className={styles.reelStage}>
+          <iframe ref={reelRef} className={styles.reelFrame} src={reel.embedHref}
+            title={`${item?.title} highlight reel on TikTok`} allow="autoplay; fullscreen" allowFullScreen />
+        </div>}
         {artwork && <PixelArtwork artwork={artwork} active={!reduced && visible} interactive />}
         {media?.kind === 'image' && <img src={media.src} alt={media.alt} />}
         {media?.kind === 'video' && <video ref={videoRef} src={media.src} poster={media.poster} controls playsInline autoPlay={!reduced}>
           {media.captionsSrc && <track kind="captions" src={media.captionsSrc} label="English" srcLang="en" />}
         </video>}
       </div>
-      <footer>
+      <footer className={watchingReel ? styles.reelFooter : undefined}>
+        {watchingReel && reel && <a href={reel.href} target="_blank" rel="noopener noreferrer">Open in TikTok ↗</a>}
         {palette && <><p>Move or drag to bend the glyphs. Click or press Space to ripple.</p>
           <div className={styles.swatches}>{palette.colors.map(color => <span key={color} style={{ background: color }} title={color}><span className={styles.srOnly}>{color}</span></span>)}</div></>}
         {media && 'caption' in media && <p>{media.caption}</p>}

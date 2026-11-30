@@ -1,15 +1,14 @@
 import type { HomeGalleryProject } from '../components/home/galleryProjects'
 
+const highlightPostId = '7713720484809936141'
+
 export const PETTYSHETTY = {
   id: 'pettyshetty', title: 'PettyShetty', collection: 'Games',
   summary: 'Flip an Xbox controller and catch it on the can to build your streak.',
   href: '/gallery/pettyshetty', embedHref: '/play/pettyshetty/', thumbnail: '/assets/gallery/pettyshetty.webp',
   reel: {
-    id: 'pettyshetty-highlight', kind: 'video', width: 720, height: 1280,
-    src: '/assets/gallery/pettyshetty/highlight.mp4', poster: '/assets/gallery/pettyshetty/highlight.webp',
-    captionsSrc: '/assets/gallery/pettyshetty/highlight.en.vtt', alt: 'PettyShetty highlight reel',
-    transcript: 'Controller flips build to a ten-catch streak. “That’s it!” “There it is!” “Wow!” “Let’s go!” See the man, BE the man.',
-    captionAction: { href: 'https://www.tiktok.com/@idiosarcasm/video/7713720484809936141', label: 'Watch on TikTok' },
+    href: `https://www.tiktok.com/@idiosarcasm/video/${highlightPostId}`,
+    embedHref: `https://www.tiktok.com/player/v1/${highlightPostId}?autoplay=1&rel=0`,
   },
   requiresPassword: false, action: 'Open game',
 } satisfies HomeGalleryProject & { action: string }
