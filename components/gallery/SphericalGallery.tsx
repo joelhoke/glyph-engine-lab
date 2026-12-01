@@ -113,7 +113,7 @@ export default function SphericalGallery({ items: initialItems }: { items: Galle
   return <main id="main-content" className={`${styles.gallery} ${view === 'sphere' ? styles.spherical : styles.flat}`}>
     <div className={styles.dock}>
     <div className={styles.toolbar}>
-      <div className={styles.heading}><h1>Gallery<span aria-hidden="true">.</span></h1>
+      <div className={styles.heading}><h1>Gallery</h1>
         <p id="gallery-instructions">{view === 'grid' ? 'Scroll to browse · Select a project to open' : coarse ? 'Drag to explore · Tap to open' : 'Drag, swipe or scroll · Arrow keys to explore'}</p>
       </div>
       <div className={styles.controls}>
