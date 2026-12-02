@@ -11,6 +11,7 @@ export const GALLERY_PLAYGROUNDS: HomeGalleryProject[] = [{
   thumbnail: '/assets/home/flower/plumeria.webp',
   requiresPassword: false,
 }, ...[
+  { id: 'particle-flow', publishedAt: '2026-12-02', title: 'Particle Flow', summary: 'Pull particles toward your pointer or push them away. Watch the mesh gradient follow their motion.' },
   { id: 'neon-trip', publishedAt: '2026-11-20', title: 'Neon Trip', summary: 'Shape luminous color. Explore glowing forms, type, and animated light.' },
   { id: 'loonz', publishedAt: '2026-11-20', title: 'Loonz', summary: 'Draw an outline and release to inflate a foil balloon. Grab it and give it a toss.' },
   { id: 'darkwater', publishedAt: '2026-11-20', title: 'DarkWater', summary: 'Drop shapes into moving water and light them from different angles.' },

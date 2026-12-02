@@ -1,0 +1,106 @@
+--- a/src/engine/index.ts
++++ b/src/engine/index.ts
+@@ -21,6 +21,8 @@
+   play(): void;
+   pause(): void;
+   restart(): void;
++  /** Advance a host-owned canvas by elapsed seconds on its own frame clock. */
++  advance(seconds: number): void;
+   getConfig(): ParticleConfig;
+   getStats(): ParticleStats;
+   destroy(): void;
+@@ -29,19 +31,24 @@
+ /** A standalone effect. The container must have a nonzero width and height.
+  * Emits `particleflow:stats` and `particleflow:warning` CustomEvents on the container.
+  */
+-export function createParticleFlow(container: HTMLElement, input: Partial<ParticleConfig> = {}): ParticleFlow {
++export function createParticleFlow(container: HTMLElement, input: Partial<ParticleConfig> = {}, hostCanvas?: HTMLCanvasElement): ParticleFlow {
+   let config = validateConfig(input);
+   let renderer: THREE.WebGLRenderer;
+   try {
+-    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
++    renderer = new THREE.WebGLRenderer({ canvas: hostCanvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+   } catch {
+     throw new Error('WebGL is unavailable. Enable hardware acceleration or try a browser that supports WebGL 2.');
+   }
++  // A reused WebGL context can retain draw state from its last renderer.
++  // Reset the new renderer before its first GPU pass seeds the formation.
++  if (hostCanvas) renderer.resetState();
+   const canvas = renderer.domElement;
+-  canvas.setAttribute('aria-label', 'Generative particle animation');
+-  canvas.setAttribute('role', 'img');
+-  Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' });
+-  container.append(canvas);
++  if (!hostCanvas) {
++    canvas.setAttribute('aria-label', 'Generative particle animation');
++    canvas.setAttribute('role', 'img');
++    Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'pan-y' });
++    container.append(canvas);
++  }
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+   const scene = new THREE.Scene();
+   const background = createParticleBackground(scene, renderer);
+@@ -162,11 +169,8 @@
+     background.prepareStir(camera, elapsedSeconds);
+     renderer.render(scene, camera);
+   }
+-  function tick(now: number) {
+-    raf = 0;
+-    if (!isActive()) return;
+-    const elapsed = lastFrame ? Math.min((now - lastFrame) / 1000, 0.1) : 0;
+-    lastFrame = now;
++  function advance(elapsed: number) {
++    if (destroyed || contextLost) return;
+     if (config.mode === 'flow' && gpu && positionVariable && velocityVariable) {
+       accumulator += elapsed * config.speed;
+       let steps = 0;
+@@ -189,6 +193,13 @@
+       uniforms.positions.value = gpu.getCurrentRenderTarget(positionVariable).texture;
+     } else time += elapsed;
+     render(elapsed);
++  }
++  function tick(now: number) {
++    raf = 0;
++    if (!isActive()) return;
++    const elapsed = lastFrame ? Math.min((now - lastFrame) / 1000, 0.1) : 0;
++    lastFrame = now;
++    advance(elapsed);
+     frameCount++;
+     if (now - sampleStart >= 1000) {
+       fps = Math.round(frameCount * 1000 / (now - sampleStart));
+@@ -200,7 +211,7 @@
+   function schedule() {
+     if (raf) cancelAnimationFrame(raf);
+     raf = 0; lastFrame = 0; sampleStart = performance.now(); frameCount = 0;
+-    if (isActive()) raf = requestAnimationFrame(tick);
++    if (!hostCanvas && isActive()) raf = requestAnimationFrame(tick);
+     else fps = 0;
+     emitStats();
+   }
+@@ -232,7 +243,7 @@
+   }
+   function onContextRestored() { contextLost = false; buildParticles(); resize(); schedule(); }
+   try { buildParticles(); } catch (error) {
+-    disposeParticles(); background.dispose(); renderer.dispose(); canvas.remove(); throw error;
++    disposeParticles(); background.dispose(); renderer.dispose(); if (!hostCanvas) canvas.remove(); throw error;
+   }
+   const resizeObserver = new ResizeObserver(resize);
+   resizeObserver.observe(container);
+@@ -260,6 +271,7 @@
+     play() { if (!destroyed) { playing = true; schedule(); } },
+     pause() { if (!destroyed) { playing = false; schedule(); } },
+     restart() { if (!destroyed) { buildParticles(); render(); schedule(); } },
++    advance,
+     getConfig: () => ({ ...config }),
+     getStats,
+     destroy() {
+@@ -273,7 +285,8 @@
+       canvas.removeEventListener('pointerleave', pointerLeave);
+       canvas.removeEventListener('webglcontextlost', onContextLost);
+       canvas.removeEventListener('webglcontextrestored', onContextRestored);
+-      disposeParticles(); background.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
++      disposeParticles(); background.dispose(); renderer.dispose();
++      if (!hostCanvas) { renderer.forceContextLoss(); canvas.remove(); }
+     },
+   };
+ }

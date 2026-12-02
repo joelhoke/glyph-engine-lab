@@ -13,7 +13,8 @@ try {
   const { buildGalleryCatalog } = require(path.join(out, 'components/gallery/galleryCatalog.js'))
   const { GALLERY_PALETTES } = require(path.join(out, 'content/galleryArtwork.js'))
   const { PROJECT_PREVIEWS, getProjectPreview } = require(path.join(out, 'content/projectPreviews.js'))
-  for (const asset of Object.values(PROJECT_PREVIEWS['/gallery/loonz'])) {
+  const revisionedAssets = ['/gallery/loonz', '/gallery/particle-flow'].flatMap(href => Object.values(PROJECT_PREVIEWS[href]))
+  for (const asset of revisionedAssets) {
     const url = new URL(asset, 'http://localhost')
     const bytes = fs.readFileSync(path.join(root, 'public', url.pathname))
     const revision = createHash('sha256').update(bytes).digest('hex').slice(0, 12)
@@ -126,7 +127,7 @@ try {
   assert.deepEqual(GALLERY_PALETTES.map(p => p.colors.length), [5, 5, 6, 5, 5, 6, 5])
   const catalog = buildGalleryCatalog()
   const expected = [
-    'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'droplet', 'cars',
+    'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
     'joelops/demo', 'type-lab/orbit-toy', 'type-lab/glass-playground', 'type-lab/logo-studio',
     'golden-age-collectables/mild', 'golden-age-collectables/medium', 'october-2026',
   ]

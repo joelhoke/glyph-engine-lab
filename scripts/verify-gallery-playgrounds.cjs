@@ -7,6 +7,7 @@ const sharp = require('sharp')
 const base = process.argv[2] || 'http://localhost:8788'
 const projects = [
   ['neon-trip', 'Neon Trip'], ['loonz', 'Loonz'], ['darkwater', 'DarkWater'], ['gradient-bands', 'Gradient Bands'],
+  ['particle-flow', 'Particle Flow'],
 ]
 const qaDirectory = '/tmp/jh-gallery-qa'
 const exact = name => ({ name, exact: true })
@@ -43,8 +44,9 @@ async function cornerBrightness(page) {
 }
 
 async function verifyTheme(page, slug) {
-  // The first three expose editable background swatches. DarkWater shades its own backdrop.
-  const background = palette(page, 'Background')
+  // DarkWater shades its own backdrop. The other playgrounds expose editable swatches.
+  const backgroundLabel = slug === 'particle-flow' ? 'Gradient colors' : 'Background'
+  const background = palette(page, backgroundLabel)
   if (slug === 'darkwater') {
     const light = await cornerBrightness(page)
     await page.emulateMedia({ colorScheme: 'dark' })
@@ -56,10 +58,10 @@ async function verifyTheme(page, slug) {
   }
   const light = await background.inputValue()
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.waitForFunction(({ selector, oldColor }) => {
-    const input = [...document.querySelectorAll(selector)].find(el => el.closest('fieldset')?.querySelector('legend')?.textContent === 'Background')
+  await page.waitForFunction(({ selector, oldColor, label }) => {
+    const input = [...document.querySelectorAll(selector)].find(el => el.closest('fieldset')?.querySelector('legend')?.textContent === label)
     return input && input.value !== oldColor
-  }, { selector: 'input[type=color]', oldColor: light })
+  }, { selector: 'input[type=color]', oldColor: light, label: backgroundLabel })
   const dark = await background.inputValue()
   assert.notEqual(light, dark)
   const disclosure = background.locator('xpath=ancestor::details[1]')
@@ -371,6 +373,81 @@ async function verifyWater(page) {
   await ready(page)
 }
 
+async function verifyParticlePatterns(page) {
+  const names = ['Vortex', 'ScatterTrip', 'Tidal', 'Ladder', 'Triforce', 'TwistedRibs']
+  const patterns = group(page, 'Particle pattern')
+  const undo = button(page, 'Undo')
+  assert.deepEqual(await patterns.getByRole('button').allTextContents(), names)
+  await assertPressed(page, 'Particle pattern', names[0])
+  const frames = [await canvas(page).screenshot()]
+  for (const name of names.slice(1)) {
+    await button(patterns, name).click()
+    await assertPressed(page, 'Particle pattern', name)
+    const frame = await canvas(page).screenshot()
+    assert(frames.every(previous => !previous.equals(frame)), `${name} renders a distinct particle study`)
+    frames.push(frame)
+  }
+  for (const name of names.slice(0, -1).reverse()) {
+    await undo.click()
+    await assertPressed(page, 'Particle pattern', name)
+    // The opening Vortex may have animated before the visitor paused it.
+    if (name !== 'Vortex') assert((await canvas(page).screenshot()).equals(frames[names.indexOf(name)]), `Undo restores the paused ${name} artwork`)
+  }
+  assert(await undo.isDisabled(), 'Each particle study selection is one edit')
+}
+
+async function verifyParticleFlow(page) {
+  await verifyParticlePatterns(page)
+  const undo = button(page, 'Undo')
+  const attract = button(page, 'Attract')
+  const repel = button(page, 'Repel')
+  const stir = button(page, 'Stir + ripple')
+  const follow = button(page, 'Follow formation')
+  assert.equal(await attract.getAttribute('aria-pressed'), 'true')
+  assert.equal(await stir.getAttribute('aria-pressed'), 'true')
+
+  const initial = await canvas(page).screenshot()
+  await follow.click()
+  assert(!initial.equals(await canvas(page).screenshot()), 'Following the vortex changes the mesh while paused')
+  await repel.click()
+  await button(page, 'ScatterTrip').click()
+  assert.equal(await repel.getAttribute('aria-pressed'), 'true', 'Changing the pattern keeps the pointer tool')
+  assert.equal(await follow.getAttribute('aria-pressed'), 'true', 'Changing the pattern keeps the mesh motion')
+  await undo.click()
+  assert.equal(await button(page, 'Vortex').getAttribute('aria-pressed'), 'true')
+  await undo.click()
+  assert.equal(await attract.getAttribute('aria-pressed'), 'true')
+  await undo.click()
+  assert.equal(await stir.getAttribute('aria-pressed'), 'true')
+  assert(await undo.isDisabled())
+
+  const particleColor = palette(page, 'Particle colors')
+  assert(await particleColor.isVisible(), 'Particle colors are available in the main controls')
+  await particleColor.fill('#99227f')
+  await button(page, 'Radial').click()
+  const gradientColor = palette(page, 'Gradient colors')
+  assert(await gradientColor.isVisible(), 'Gradient colors are available in the main controls')
+  await gradientColor.fill('#aacce5')
+  const randomize = button(page, 'Randomize')
+  await randomize.click()
+  const firstVariation = await canvas(page).screenshot()
+  await randomize.click()
+  assert(!firstVariation.equals(await canvas(page).screenshot()), 'Each Randomize creates a fresh pattern while paused')
+  assert.equal(await particleColor.inputValue(), '#99227f')
+  assert.equal(await gradientColor.inputValue(), '#aacce5')
+  assert.equal(await button(page, 'Radial').getAttribute('aria-pressed'), 'true')
+  await undo.click()
+  await undo.click()
+  assert.equal(await button(page, 'Vortex').getAttribute('aria-pressed'), 'true', 'One Undo per variation restores the starting pattern')
+  assert.equal(await particleColor.inputValue(), '#99227f', 'Undoing variations keeps earlier color edits')
+  await button(page, 'Mesh').click()
+  assert.equal(await stir.getAttribute('aria-pressed'), 'true')
+  await button(page, 'Play animation').click()
+  await stroke(page, [[.25, .52], [.5, .45], [.68, .60]])
+  await repel.click()
+  await stroke(page, [[.68, .60], [.52, .5], [.38, .4]])
+}
+
 async function verifyStudioFromDialog(page, content, slug) {
   const link = content.getByRole('link', exact('Open full studio'))
   const [studio] = await Promise.all([
@@ -390,6 +467,12 @@ async function verifyStudioFromDialog(page, content, slug) {
     } else if (slug === 'three-gradient') {
       await button(studio, 'Key gradient').click()
       await studio.locator('.authored-lane button.timeline-key').first().waitFor()
+    } else if (slug === 'particle-flow') {
+      await button(studio, 'Export effect').click()
+      const size = studio.getByRole('combobox', exact('Long edge'))
+      await size.selectOption('320')
+      assert.equal(await size.inputValue(), '320')
+      await button(studio, 'Create GIF').waitFor()
     } else {
       await button(studio, 'Export').click()
       if (slug === 'loonz') {
@@ -476,6 +559,7 @@ async function verifyGallery(page) {
     }
     await button(dialog, 'Close preview').click()
     await dialog.waitFor({ state: 'hidden' })
+    assert(await tile.evaluate(element => element === document.activeElement), 'Closing returns focus to the gallery tile')
     assert.equal(new URL(page.url()).pathname, '/gallery')
   }
   await button(page, 'Explore').click()
@@ -491,7 +575,7 @@ async function main() {
     const errors = []
     page.on('pageerror', err => errors.push(err.message))
     page.on('console', msg => { if (msg.type() === 'error' && /shader|worker|WebGL|hydration|Minified React/i.test(msg.text())) errors.push(msg.text()) })
-    const checks = { 'neon-trip': verifyNeon, loonz: verifyLoonz, darkwater: verifyWater, 'gradient-bands': verifyBands }
+    const checks = { 'neon-trip': verifyNeon, loonz: verifyLoonz, darkwater: verifyWater, 'gradient-bands': verifyBands, 'particle-flow': verifyParticleFlow }
     await fs.mkdir(qaDirectory, { recursive: true })
     for (const [slug, title] of projects) {
       console.log(`Checking ${title}`)
@@ -520,6 +604,13 @@ async function main() {
       await button(page, 'Play animation').waitFor()
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow')
       await reset(page)
+      if (slug === 'particle-flow') {
+        await button(page, 'Play animation').waitFor()
+        const frame = await sharp(await canvas(page).screenshot()).stats()
+        // The Vortex has thousands of visible dots. The mesh alone has a sharpness below 1.
+        assert(frame.sharpness > 2, 'Reset shows the full particle formation while motion is paused')
+        await verifyParticlePatterns(page)
+      }
       if (slug !== 'three-gradient') {
         const control = page.locator('aside[aria-label="Playground controls"]').getByRole('button').first()
         await control.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))

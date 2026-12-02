@@ -16,6 +16,8 @@ const glyphs = {
   pyramid: <path d="m12 2 10 15-8 5L2 17Zm0 0 2 20" />,
   cube: <path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10" />,
   surface: <path d="M3 10h18M3 15q2-2 4 0t4 0t4 0t4 0" />,
+  ladder: <path d="M6 2v20M18 2v20M6 5h12M6 12h12M6 19h12" />,
+  triforce: <path d="m12 3 10 17H2Zm-5 8.5h10L12 20Z" />,
   overhead: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="12" cy="12" r="4" /></>,
   underwater: <><path d="M2 6q2-2 4 0t4 0t4 0t4 0t4 0" /><circle cx="9" cy="17" r="3" /><circle cx="15" cy="12" r="1.5" /></>,
   shapes: <><circle cx="8" cy="8" r="5" /><path d="M14 11h7v10H10v-7" /></>,
