@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import PlaygroundShell from '../playground/PlaygroundShell'
-import { PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
+import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
 import { useLightTheme } from '../playground/useLightTheme'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
@@ -71,27 +71,28 @@ export default function DarkWaterPlayground() {
   return <PlaygroundShell title="DarkWater" description="Drop shapes into the water, stir the surface, and color the light that catches their edges." onMenuOpenChange={play.setMenuOpen} controls={<>
     <fieldset className={styles.settings} disabled={!canEdit}>
       <legend className={styles.srOnly}>Water and shape controls</legend>
-      <SelectControl label="Canvas tool" value={settings.tool} onChange={value => update('tool', value)}>
+      <SelectControl label="Canvas tool" icon={{ drop: 'drop', move: 'move', ripple: 'ripple', orbit: 'orbit' }} value={settings.tool} onChange={value => update('tool', value)}>
         <option value="drop">Drop shapes</option><option value="move">Select & move</option>
         <option value="ripple">Make ripples</option><option value="orbit">Orbit camera</option>
       </SelectControl>
       <span role="status" className={styles.srOnly}>{shapes.items.length} {shapes.items.length === 1 ? 'shape' : 'shapes'} in the water</span>
       {settings.tool === 'drop' && <>
-        <SelectControl label="Shape" value={settings.shape} onChange={value => update('shape', value as ShapeKind)}>
+        <SelectControl label="Shape" icon={{ sphere: 'sphere', cube: 'cube', pyramid: 'pyramid' }} value={settings.shape} onChange={value => update('shape', value as ShapeKind)}>
           <option value="sphere">Sphere</option><option value="pyramid">Pyramid</option><option value="cube">Cube</option>
         </SelectControl>
-        <button type="button" onClick={() => engine.current?.addShape()}>Add shape</button>
+        <ActionButton icon="add" onClick={() => engine.current?.addShape()}>Add shape</ActionButton>
       </>}
       {settings.tool === 'move' && shapes.items.length === 0 && <p className={styles.hint}>Choose Drop shapes to add a shape to the water.</p>}
       {settings.tool === 'move' && shapes.items.length > 0 && <>
-        <SelectControl label="Selected shape" value={shapes.selected ?? ''} onChange={value => engine.current?.selectShape(Number(value))}>
+        <SelectControl label="Selected shape" icon={Object.fromEntries(shapes.items.map(body => [body.id, body.kind]))}
+          value={shapes.selected ?? ''} onChange={value => engine.current?.selectShape(Number(value))}>
           <option value="">Choose a shape</option>
           {shapes.items.map(body => <option key={body.id} value={body.id}>{body.kind[0].toUpperCase() + body.kind.slice(1)} {body.id}</option>)}
         </SelectControl>
-        <button type="button" disabled={!shapes.selected} onClick={() => engine.current?.removeShape()}>Remove selected shape</button>
+        <ActionButton icon="remove" disabled={!shapes.selected} onClick={() => engine.current?.removeShape()}>Remove selected shape</ActionButton>
       </>}
       <UndoButton onUndo={undo} canUndo={canUndo} />
-      <SelectControl label="View" value={settings.view} onChange={value => update('view', value)}>
+      <SelectControl label="View" icon={{ surface: 'surface', overhead: 'overhead', underwater: 'underwater' }} value={settings.view} onChange={value => update('view', value)}>
         <option value="surface">Surface</option><option value="overhead">Overhead</option><option value="underwater">Underwater</option>
       </SelectControl>
     </fieldset>
@@ -105,8 +106,8 @@ export default function DarkWaterPlayground() {
       <RangeControl label="Exposure" min={.3} max={2} value={settings.exposure} onChange={value => update('exposure', value)} />
       <RangeControl label="Bloom" max={.6} value={settings.bloom} onChange={value => update('bloom', value)} />
       <RangeControl label="Ripple size" min={.15} max={1.2} value={settings.radius} onChange={value => update('radius', value)} />
-      <button type="button" disabled={!shapes.items.length} onClick={() => engine.current?.clearShapes()}>Clear shapes</button>
+      <ActionButton icon="remove" disabled={!shapes.items.length} onClick={() => engine.current?.clearShapes()}>Clear shapes</ActionButton>
     </fieldset></details>
-    <a className={styles.back} href="/assets/gallery/darkwater-studio/index.html">Open full studio</a>
-  </>}><Preview {...play} viewport={play.ref} label="Floating shapes, water, and colored light" hint={hint} /></PlaygroundShell>
+  </>}><Preview {...play} viewport={play.ref} label="Floating shapes, water, and colored light" hint={hint}
+    studioHref="/assets/gallery/darkwater-studio/" /></PlaygroundShell>
 }

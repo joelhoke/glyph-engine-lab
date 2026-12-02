@@ -1,4 +1,4 @@
-import { CANVAS_THEMES, LANDING_CANVAS_GRADIENT } from "../../../../engine/theme";
+import { foil, studioBackdrop } from "./colors";
 import { prepareOutline, validateOutline } from "./geometry";
 import {
   MAX_BALLOONS,
@@ -6,13 +6,6 @@ import {
   type SceneDocument,
   type Vec2,
 } from "./types";
-const foil = {
-  silver: CANVAS_THEMES.dark.textMuted.toLowerCase(),
-  aqua: "#8fe3f5",
-  copper: "#f2b28a",
-  blue: "#528ed1",
-  teal: CANVAS_THEMES.light.accent.toLowerCase(),
-};
 const palette = Object.values(foil);
 export const DEFAULT_DRAWING_COLOR = foil.teal;
 export function shape(
@@ -111,7 +104,7 @@ export function defaultScene(): SceneDocument {
       scale: c.s,
       rotation: c.r,
     })),
-    background: LANDING_CANVAS_GRADIENT.dark.color2,
+    background: studioBackdrop.dark,
     aspect: "landscape",
     camera: { position: [0, 1.3, 9], target: [0, 0.95, 0] },
     physics: { drift: 0.55, attraction: 0.5, softness: 0.4 },

@@ -10,7 +10,7 @@ import type { FlowerGradientSettings } from '../../home/flower/types'
 import { STATEMENT_FLOWER } from '../../../content/statementFlower'
 import { GRADIENT_PLAYGROUND as defaults, GRADIENT_TYPES } from '../../../content/gradientPlayground'
 import { advanceFlowerProgress, flowerPositionLabel, playgroundFlowerProgress, scrollFlowerProgress, type AnimationMode } from './motion'
-import { PaletteControl, PlaybackControls, RangeControl, SelectControl } from '../playground/Controls'
+import { ActionButton, FullStudioLink, PaletteControl, PlaybackControls, RangeControl, SelectControl } from '../playground/Controls'
 import { useGalleryEmbed } from '../useGalleryEmbed'
 import styles from '../playground/playground.module.css'
 
@@ -133,18 +133,18 @@ export default function GradientPlayground() {
           <PaletteControl colors={gradient.palette} onChange={colors => update('palette', colors)} disabled={failed} />
           <fieldset disabled={failed} className={styles.settings}>
             <legend className={styles.srOnly}>Gradient and animation settings</legend>
-            <SelectControl label="Gradient type" value={gradient.mode} onChange={value => update('mode', value as FlowerGradientSettings['mode'])}>
+            <SelectControl label="Gradient type" icon={{ bands: 'bands', radial: 'radial', noise: 'noise' }} value={gradient.mode} onChange={value => update('mode', value as FlowerGradientSettings['mode'])}>
               {GRADIENT_TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
             </SelectControl>
-            <SelectControl label="Gradient application" value={gradient.scope} onChange={value => update('scope', value as FlowerGradientSettings['scope'])}>
+            <SelectControl label="Gradient application" icon={{ element: 'elements', object: 'object' }} value={gradient.scope} onChange={value => update('scope', value as FlowerGradientSettings['scope'])}>
               <option value="element">Per element</option>
               <option value="object">Whole object</option>
             </SelectControl>
             <div className={styles.animationChoice} role="group" aria-label="Animation source">
               <span>Animate with</span>
               <div className={styles.segmented}>
-                <button type="button" aria-pressed={mode === 'time'} onClick={() => setMode('time')}>Time</button>
-                <button type="button" aria-pressed={mode === 'scroll'} onClick={() => setMode('scroll')}>Scroll</button>
+                <ActionButton icon="time" aria-pressed={mode === 'time'} onClick={() => setMode('time')}>Time</ActionButton>
+                <ActionButton icon="scroll" aria-pressed={mode === 'scroll'} onClick={() => setMode('scroll')}>Scroll</ActionButton>
               </div>
             </div>
             {mode === 'time' && <label className={styles.wide}>Journey duration <span>{seconds}s each way</span>
@@ -174,14 +174,17 @@ export default function GradientPlayground() {
               <div ref={host} className={styles.canvas} aria-hidden="true" />
               <span className={styles.flowerName} aria-hidden="true">{flowerPositionLabel(progress)}</span>
             </div>
-            <div className={styles.timeline}>
-              <label htmlFor="flower-position">Flower position <span>{Math.round(progress * 100)}%</span></label>
-              <input id="flower-position" type="range" min="0" max="1" step="0.001" value={progress} disabled={failed}
-                aria-valuetext={`${Math.round(progress * 100)} percent, ${flowerPositionLabel(progress)}`}
-                aria-describedby="gradient-animation-help" onChange={event => seek(Number(event.target.value))} />
-              <div className={styles.stops} aria-hidden="true">{defaults.flowerLabels.map(label => <span key={label}>{label}</span>)}</div>
+            <div className={styles.previewFooter}>
+              <div className={styles.timeline}>
+                <label htmlFor="flower-position">Flower position <span>{Math.round(progress * 100)}%</span></label>
+                <input id="flower-position" type="range" min="0" max="1" step="0.001" value={progress} disabled={failed}
+                  aria-valuetext={`${Math.round(progress * 100)} percent, ${flowerPositionLabel(progress)}`}
+                  aria-describedby="gradient-animation-help" onChange={event => seek(Number(event.target.value))} />
+                <div className={styles.stops} aria-hidden="true">{defaults.flowerLabels.map(label => <span key={label}>{label}</span>)}</div>
+              </div>
+              <FullStudioLink href="/assets/gallery/three-gradient-studio/" />
             </div>
-            {failed && <p className={styles.status} role="status">The 3D preview couldn’t start in this browser. <button type="button" onClick={() => setFailed(false)}>Try again</button></p>}
+            {failed && <p className={styles.status} role="status">The 3D preview couldn’t start in this browser. <ActionButton icon="reset" onClick={() => setFailed(false)}>Try again</ActionButton></p>}
             {!ready && !failed && <p className={styles.status} role="status">Preparing your flower…</p>}
           </div>
         </div>

@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import PlaygroundShell from '../playground/PlaygroundShell'
-import { PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
+import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
-import { LANDING_CANVAS_GRADIENT } from '../../../engine/theme'
+import { studioBackdrop } from './engine/colors'
 import { useSystemTheme } from '../../../engine/useSystemTheme'
 import { useUndoHistory } from '../playground/useUndoHistory'
 import styles from '../playground/playground.module.css'
@@ -16,13 +16,19 @@ import { MAX_BALLOONS, type Balloon, type SceneDocument, type Vec2 } from './eng
 
 type Settings = { scene: SceneDocument; selected: string; mode: 'select' | 'orbit' | 'draw' }
 type BalloonSetting = 'color' | 'scale' | 'inflation' | 'roughness'
+function BalloonIcon({ outline }: { outline: Vec2[] }) {
+  const points = outline.map(([x, y]) => `${(12 + 10 * x).toFixed(1)},${(12 - 10 * y).toFixed(1)}`).join(' ')
+  return <svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+    <polygon points={points} />
+  </svg>
+}
 const shapeButtons = (['heart', 'circle', 'star', 'flower', 'blob'] as const).map(kind => {
   const outline = shape(kind)
   return {
     kind,
     label: kind[0].toUpperCase() + kind.slice(1),
     outline,
-    iconPoints: outline.map(([x, y]) => `${(12 + 10 * x).toFixed(1)},${(12 - 10 * y).toFixed(1)}`).join(' '),
+    icon: <BalloonIcon outline={outline} />,
   }
 })
 const initial = (): Settings => {
@@ -44,7 +50,7 @@ export default function LoonzPlayground() {
   const rendererRef = useRef<PlaygroundRenderer | null>(null)
   const { record, undo, canUndo, clear } = useUndoHistory()
   const theme = useSystemTheme()
-  const background = customBackground ?? LANDING_CANVAS_GRADIENT[theme].color2.toLowerCase()
+  const background = customBackground ?? studioBackdrop[theme]
   const displaySettings = useMemo(() => ({
     ...settings, scene: { ...settings.scene, background },
   }), [settings, background])
@@ -183,7 +189,7 @@ export default function LoonzPlayground() {
   return <PlaygroundShell title="Loonz" description="Draw an outline and lift to inflate it into a foil balloon. Fill the canvas with your shapes, then grab one and give it a throw."
     onMenuOpenChange={play.setMenuOpen} controls={<>
       <div className={styles.settings}>
-        <SelectControl label="Canvas tool" value={settings.mode} onChange={mode => {
+        <SelectControl label="Canvas tool" icon={{ draw: 'draw', select: 'grab', orbit: 'orbit' }} value={settings.mode} onChange={mode => {
           setSettings(s => ({ ...s, mode: mode as Settings['mode'] }))
           setNotice('')
         }}>
@@ -195,12 +201,10 @@ export default function LoonzPlayground() {
       <div role="group" aria-label="Add a balloon" className={styles.choiceGroup}>
         <span>Add a balloon</span>
         <div className={styles.choiceButtons} data-columns="3">
-          {shapeButtons.map(({ kind, label, outline, iconPoints }) => <button key={kind} type="button"
+          {shapeButtons.map(({ kind, label, outline, icon }) => <button key={kind} type="button"
             aria-label={`Add ${kind} balloon`} disabled={full || !play.ready || !!play.error}
             onClick={() => addBalloon(outline, { name: `${label} ${String(settings.scene.balloons.length + 1).padStart(2, '0')}` })}>
-            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-              <polygon points={iconPoints} />
-            </svg>
+            {icon}
             {label}
           </button>)}
         </div>
@@ -213,7 +217,10 @@ export default function LoonzPlayground() {
       <PlaybackControls running={play.running} onToggle={play.toggle} onReset={reset} disabled={!play.ready || !!play.error} />
       {notice && <p role="status" className={styles.hint}>{notice}</p>}
       {settings.scene.balloons.length > 0 && <div className={styles.settings}>
-        <SelectControl label="Selected balloon" value={settings.selected} onChange={selected => setSettings(s => ({ ...s, selected }))}>
+        <SelectControl label="Selected balloon" icon={id => {
+          const balloon = settings.scene.balloons.find(body => body.id === id)
+          return balloon && <BalloonIcon outline={balloon.outline} />
+        }} value={settings.selected} onChange={selected => setSettings(s => ({ ...s, selected }))}>
           <option value="">Choose a balloon</option>
           {settings.scene.balloons.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}
         </SelectControl>
@@ -225,12 +232,13 @@ export default function LoonzPlayground() {
           <RangeControl label="Size" value={selectedBalloon.scale} min={.25} max={2} onChange={scale => changeBalloon('scale', scale)} />
           <RangeControl label="Inflation" value={selectedBalloon.inflation} min={.3} max={1.8} onChange={inflation => changeBalloon('inflation', inflation)} />
           <RangeControl label="Roughness" value={selectedBalloon.roughness} min={.08} max={.5} onChange={roughness => changeBalloon('roughness', roughness)} />
-          <button type="button" onClick={removeBalloon}>Remove selected balloon</button>
+          <ActionButton icon="remove" onClick={removeBalloon}>Remove selected balloon</ActionButton>
         </fieldset>
       </details>}
       <PaletteControl label="Background" colors={[background]} onChange={([color]) => changeBackground(color)} />
     </>}>
-    <Preview {...play} viewport={play.ref} label="Interactive floating foil balloons" hint={full && settings.mode === 'draw' ? atCapacity : toolHints[settings.mode]}>
+    <Preview {...play} viewport={play.ref} label="Interactive floating foil balloons" hint={full && settings.mode === 'draw' ? atCapacity : toolHints[settings.mode]}
+      studioHref="/assets/gallery/loonz-studio/">
       {settings.mode === 'draw' && play.ready && !play.error && !full && <DrawingSurface color={drawingColor} onFinish={inflate} />}
     </Preview>
   </PlaygroundShell>

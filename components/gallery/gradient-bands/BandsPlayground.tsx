@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import PlaygroundShell from '../playground/PlaygroundShell'
-import { PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
+import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
 import { useUndoHistory } from '../playground/useUndoHistory'
@@ -12,6 +12,7 @@ import type { BandSettings, Brush } from './renderer'
 import styles from '../playground/playground.module.css'
 
 const drawingStudy = -1
+const styleIcons = { Silk: 'flow', Radiant: 'rays', Neon: 'glow' } as const
 const backgroundColors = [
   ['#f8f7f4', '#181624'], // Daydream
   ['#faf1ed', '#251b33'], // Afterglow
@@ -131,23 +132,24 @@ export default function BandsPlayground() {
 
   return <PlaygroundShell title="Gradient Bands" description="Draw a path and watch it fill with color. Layer ribbons, then set them in motion." onMenuOpenChange={play.setMenuOpen} controls={<>
     <div className={styles.settings}>
-      <SelectControl label="Canvas tool" value={tool} onChange={value => setSettings(current => ({ ...current, tool: value as BandSettings['tool'] }))}>
+      <SelectControl label="Canvas tool" icon={{ draw: 'draw', move: 'move' }} value={tool} onChange={value => setSettings(current => ({ ...current, tool: value as BandSettings['tool'] }))}>
         <option value="draw">Draw a band</option>
         <option value="move" disabled={!scene.bands.length}>Select &amp; move</option>
       </SelectControl>
       <UndoButton onUndo={undo} canUndo={canUndo} />
-      {!drawing && <SelectControl label="Selected band" value={selected} onChange={value => setSettings(current => ({ ...current, selected: value }))}>
+      {!drawing && <SelectControl label="Selected band" icon={Object.fromEntries(scene.bands.map(band => [band.id, styleIcons[band.style]]))}
+        value={selected} onChange={value => setSettings(current => ({ ...current, selected: value }))}>
         {scene.bands.map(band => <option value={band.id} key={band.id}>{band.name}</option>)}
       </SelectControl>}
     </div>
     {active && <>
       <PaletteControl label={drawing ? 'Brush colors' : 'Band colors'} colors={active.colors} onChange={colors => updateBrush('colors', colors)} />
       <div className={styles.settings}>
-        <SelectControl label="Band style" value={active.style} onChange={value => updateBrush('style', value as Band['style'])}>
+        <SelectControl label="Band style" icon={styleIcons} value={active.style} onChange={value => updateBrush('style', value as Band['style'])}>
           {['Silk', 'Radiant', 'Neon'].map(name => <option key={name}>{name}</option>)}
         </SelectControl>
         <RangeControl label="Width" value={active.width} min={20} max={300} step={1} onChange={width => updateBrush('width', width)} />
-        {!drawing && <button type="button" onClick={() => removeBand(selected)}>Remove selected band</button>}
+        {!drawing && <ActionButton icon="remove" onClick={() => removeBand(selected)}>Remove selected band</ActionButton>}
       </div>
     </>}
     <PlaybackControls running={play.running} onToggle={play.toggle} onReset={() => { applyPreset(drawingStudy, true); play.reset() }} disabled={!play.ready || !!play.error} />
@@ -163,9 +165,10 @@ export default function BandsPlayground() {
         <RangeControl label="Wave amount" value={active.amplitude} max={60} step={1} onChange={amplitude => updateBrush('amplitude', amplitude)} />
       </>}
       <PaletteControl label="Background" colors={[background]} onChange={colors => updateBackground(colors[0])} />
-      {customBackground && <button type="button" onClick={() => updateBackground(null)}>Use theme background</button>}
+      {customBackground && <ActionButton icon="theme" onClick={() => updateBackground(null)}>Use theme background</ActionButton>}
     </fieldset></details>
   </>}>
-    <Preview {...play} viewport={play.ref} label="Interactive luminous gradient ribbons" hint={hint} />
+    <Preview {...play} viewport={play.ref} label="Interactive luminous gradient ribbons" hint={hint}
+      studioHref="/assets/gallery/gradient-bands-studio/" />
   </PlaygroundShell>
 }

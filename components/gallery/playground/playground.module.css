@@ -32,6 +32,10 @@
 .hint { color: var(--color-text-muted); font-size: 0.68rem; line-height: 1.7; }
 .actions { display: flex; gap: 0.5rem; }
 .actions button:first-child { flex: 1; }
+.actionButton { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.controlIcon { display: block; width: 19px; height: 19px; flex: none; }
+.undoIcon { background-color: currentColor; mask: url('/toolbar/undo-icon.svg') center / contain no-repeat; }
+.typeSample { font-size: 19px; line-height: 1; }
 .details { border-top: 1px solid var(--color-border); padding-top: 1rem; }
 .details summary { cursor: pointer; line-height: 1.7; }
 .details fieldset { padding-top: 1.2rem; }
@@ -43,7 +47,12 @@
 .canvas canvas { display: block; width: 100%; height: 100%; }
 .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .flowerName { position: absolute; bottom: 1.1rem; left: 1.4rem; font-size: 0.7rem; color: var(--color-text-muted); pointer-events: none; }
-.timeline { padding: 1.1rem 1.4rem; border-top: 1px solid var(--color-border); }
+.timeline { flex: 1 1 19rem; min-width: 0; }
+.previewFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 1rem; border-top: 1px solid var(--color-border); }
+.previewFooter .hint { flex: 1 1 15rem; }
+.studioLink { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .45rem .75rem; border: 1px solid var(--color-input-border); border-radius: 8px; background: var(--color-action-bg); color: var(--color-text); font-size: .76rem; text-decoration: none; }
+.studioLink:hover { background: var(--color-action-bg-hover); }
+.studioLink svg { width: 1rem; height: 1rem; flex: none; }
 .timeline label { display: flex; justify-content: space-between; font-size: 0.7rem; }
 .timeline label span { color: var(--color-text-faint); font-variant-numeric: tabular-nums; }
 .stops { display: flex; justify-content: space-between; color: var(--color-text-faint); font-size: 0.6rem; }

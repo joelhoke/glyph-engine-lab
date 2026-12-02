@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { GalleryArtwork, GalleryItem } from './galleryTypes'
 import { GALLERY_PALETTES } from '../../content/galleryArtwork'
+import { CaptionActionLink } from '../work/WorkMediaLightbox'
 import PixelArtwork from './PixelArtwork'
 import styles from './sphere.module.css'
 
@@ -111,7 +112,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
         {palette && <><p>Move or drag to bend the glyphs. Click or press Space to ripple.</p>
           <div className={styles.swatches}>{palette.colors.map(color => <span key={color} style={{ background: color }} title={color}><span className={styles.srOnly}>{color}</span></span>)}</div></>}
         {media && 'caption' in media && <p>{media.caption}</p>}
-        {media && 'captionAction' in media && media.captionAction && <a href={media.captionAction.href}>{media.captionAction.label} ↗</a>}
+        {media && 'captionAction' in media && media.captionAction && <CaptionActionLink action={media.captionAction} />}
         {browseGallery && <a className={styles.browseGallery} href="/gallery">Browse the gallery</a>}
       </footer>
       {!watchingReel && fullscreenButton}

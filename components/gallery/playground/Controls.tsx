@@ -1,6 +1,8 @@
 'use client'
 
-import { Children, isValidElement, type ReactNode } from 'react'
+import { Children, isValidElement, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { PlaygroundIcon, type PlaygroundIconName } from './PlaygroundIcon'
+import PopOutIcon from '../../icons/PopOutIcon'
 import styles from './playground.module.css'
 
 export function PaletteControl({ colors, onChange, disabled = false, label = 'Color palette' }: { colors: readonly string[]; onChange(colors: string[]): void; disabled?: boolean; label?: string }) {
@@ -30,7 +32,7 @@ export function SelectControl({ label, value, onChange, children, buttons, icon 
   onChange(value: string): void
   children: ReactNode
   buttons?: boolean
-  icon?(value: string): ReactNode
+  icon?: Readonly<Record<string, PlaygroundIconName>> | ((value: string) => ReactNode)
 }) {
   const options = Children.toArray(children).flatMap(option => {
     if (!isValidElement<OptionProps>(option) || option.type !== 'option') return []
@@ -43,7 +45,7 @@ export function SelectControl({ label, value, onChange, children, buttons, icon 
       <div className={styles.choiceButtons} data-columns={options.length === 4 ? 2 : Math.min(options.length, 3)}>
         {options.map(option => <button key={option.id} type="button" disabled={option.disabled}
           aria-pressed={String(value) === option.id} onClick={() => onChange(option.id)}>
-          {icon?.(option.id)}{option.name}
+          {typeof icon === 'function' ? icon(option.id) : icon?.[option.id] && <PlaygroundIcon name={icon[option.id]} />}{option.name}
         </button>)}
       </div>
     </div>
@@ -51,13 +53,24 @@ export function SelectControl({ label, value, onChange, children, buttons, icon 
   return <label>{label}<select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>{children}</select></label>
 }
 
+export function ActionButton({ icon, children, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: PlaygroundIconName }) {
+  return <button type="button" {...props} className={[styles.actionButton, className].filter(Boolean).join(' ')}>
+    <PlaygroundIcon name={icon} />{children}
+  </button>
+}
+
+export function FullStudioLink({ href }: { href: string }) {
+  return <a className={styles.studioLink} href={href} target="_blank" rel="noopener noreferrer"
+    title="Open full studio in a new tab"><PopOutIcon />Open full studio</a>
+}
+
 export function PlaybackControls({ running, onToggle, onReset, disabled = false }: { running: boolean; onToggle(): void; onReset(): void; disabled?: boolean }) {
   return <div className={styles.actions}>
-    <button type="button" disabled={disabled} onClick={onToggle}>{running ? 'Pause animation' : 'Play animation'}</button>
-    <button type="button" onClick={onReset}>Reset</button>
+    <ActionButton icon={running ? 'pause' : 'play'} disabled={disabled} onClick={onToggle}>{running ? 'Pause animation' : 'Play animation'}</ActionButton>
+    <ActionButton icon="reset" onClick={onReset}>Reset</ActionButton>
   </div>
 }
 
 export function UndoButton({ canUndo, onUndo }: { canUndo: boolean; onUndo(): void }) {
-  return <button type="button" disabled={!canUndo} onClick={onUndo} aria-keyshortcuts="Control+Z Meta+Z" title="Undo the last edit (⌘Z or Ctrl+Z)">Undo</button>
+  return <ActionButton icon="undo" disabled={!canUndo} onClick={onUndo} aria-keyshortcuts="Control+Z Meta+Z" title="Undo the last edit (⌘Z or Ctrl+Z)">Undo</ActionButton>
 }

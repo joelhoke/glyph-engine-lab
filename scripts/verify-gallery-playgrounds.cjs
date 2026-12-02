@@ -369,8 +369,48 @@ async function verifyWater(page) {
   await button(page, 'Play animation').click()
   await canvas(page).click({ position: { x: 200, y: 150 } })
   await ready(page)
-  const studio = page.getByRole('link', exact('Open full studio'))
-  assert.equal((await page.request.get(new URL(await studio.getAttribute('href'), base).href)).status(), 200)
+}
+
+async function verifyStudioFromDialog(page, content, slug) {
+  const link = content.getByRole('link', exact('Open full studio'))
+  const [studio] = await Promise.all([
+    page.context().waitForEvent('page'),
+    link.press('Enter'),
+  ])
+  try {
+    await studio.waitForURL(new URL(`/assets/gallery/${slug}-studio/`, base).href)
+    if (slug === 'darkwater') {
+      const lights = studio.getByRole('button', { name: /^Lights/ })
+      const before = await lights.innerText()
+      await studio.getByRole('button', { name: /Add light/ }).click()
+      assert.notEqual(await lights.innerText(), before, 'The full light editor adds a light')
+    } else if (slug === 'neon-trip') {
+      await button(studio, 'Save preset').click()
+      await studio.getByLabel('Preset name').waitFor()
+    } else if (slug === 'three-gradient') {
+      await button(studio, 'Key gradient').click()
+      await studio.locator('.authored-lane button.timeline-key').first().waitFor()
+    } else {
+      await button(studio, 'Export').click()
+      if (slug === 'loonz') {
+        await studio.getByLabel('PNG resolution').waitFor()
+        const [download] = await Promise.all([
+          studio.waitForEvent('download'),
+          button(studio.locator('.export-popover'), 'Save editable scene').click(),
+        ])
+        const scene = JSON.parse(await fs.readFile(await download.path(), 'utf8'))
+        assert.equal(scene.balloons.length, 7, 'The full studio opens with all seven starter balloons')
+        const starterColors = new Set(scene.balloons.map(balloon => balloon.color))
+        assert.deepEqual(starterColors, new Set(['#c5d4ea', '#8fe3f5', '#f2b28a', '#528ed1', '#0c5e7d']))
+      } else {
+        await studio.getByRole('button', { name: /Save project/ }).waitFor()
+      }
+    }
+  } finally {
+    await studio.close()
+  }
+  assert(await link.isVisible(), 'Opening the full studio preserves the gallery dialog')
+  console.log(`PASS: ${slug} opens its functional full studio from the gallery dialog`)
 }
 
 async function verifyGallery(page) {
@@ -412,7 +452,7 @@ async function verifyGallery(page) {
   await droplet.locator('video').waitFor({ state: 'detached' })
   assert(await droplet.locator('img').isVisible(), 'Droplet keeps its poster when motion is reduced')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  for (const [slug, title] of projects) {
+  for (const [slug, title] of [...projects, ['three-gradient', 'Three.Gradient']]) {
     const tile = grid.locator(`a[href="/gallery/${slug}"]`)
     assert.equal(await tile.count(), 1, `Listed ${title} once`)
     await tile.scrollIntoViewIfNeeded()
@@ -425,6 +465,7 @@ async function verifyGallery(page) {
     const content = iframe.contentFrame()
     await ready(content)
     await content.locator('[data-embedded=true]').waitFor()
+    await verifyStudioFromDialog(page, content, slug)
     if (slug === 'loonz') {
       const add = button(content, 'Add star balloon')
       await add.click()
@@ -455,6 +496,9 @@ async function main() {
     for (const [slug, title] of projects) {
       console.log(`Checking ${title}`)
       await page.goto(`${base}/gallery/${slug}`); await ready(page); await pause(page)
+      const studioLink = page.getByRole('link', exact('Open full studio'))
+      assert.equal(await studioLink.getAttribute('href'), `/assets/gallery/${slug}-studio/`)
+      assert(await studioLink.locator('svg[aria-hidden="true"]').isVisible(), 'Studio link pairs an icon with its label')
       assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), title)
       const firstColor = page.locator('input[type=color]').first()
       const original = await firstColor.inputValue()

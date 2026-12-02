@@ -1,0 +1,47 @@
+import RefreshCcwAlt3Icon from '../../icons/RefreshCcwAlt3Icon'
+import styles from './playground.module.css'
+
+const glyphs = {
+  play: <path d="m7 4 13 8-13 8Z" />,
+  pause: <path d="M8 4v16m8-16v16" strokeWidth="3" />,
+  add: <path d="M12 4v16M4 12h16" />,
+  remove: <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />,
+  draw: <path d="m4 15 11-11a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Zm9-9 5 5" />,
+  move: <path d="M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3" />,
+  grab: <path d="M5 12V8a1.5 1.5 0 0 1 3 0v3-6a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8l2-2a1.5 1.5 0 0 1 2 2l-4 6c-1 1-2 2-4 2h-2c-3 0-5-2-6-5l-2-4a1.5 1.5 0 0 1 2-1Z" />,
+  orbit: <><circle cx="12" cy="12" r="5" /><ellipse cx="12" cy="12" rx="11" ry="3.5" transform="rotate(-30 12 12)" /></>,
+  drop: <><path d="M12 2v11m-4-4 4 4 4-4" /><ellipse cx="12" cy="18" rx="8" ry="3" /></>,
+  ripple: <><ellipse cx="12" cy="13" rx="10" ry="5" /><ellipse cx="12" cy="13" rx="5" ry="2.4" /></>,
+  sphere: <><circle cx="12" cy="12" r="9" /><path d="M6 11c0-2.5 2-5 4-5" /></>,
+  pyramid: <path d="m12 2 10 15-8 5L2 17Zm0 0 2 20" />,
+  cube: <path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10" />,
+  surface: <path d="M3 10h18M3 15q2-2 4 0t4 0t4 0t4 0" />,
+  overhead: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="12" cy="12" r="4" /></>,
+  underwater: <><path d="M2 6q2-2 4 0t4 0t4 0t4 0t4 0" /><circle cx="9" cy="17" r="3" /><circle cx="15" cy="12" r="1.5" /></>,
+  shapes: <><circle cx="8" cy="8" r="5" /><path d="M14 11h7v10H10v-7" /></>,
+  text: <path d="M4 7V4h16v3m-8-3v16m-4 0h8" />,
+  roll: <path d="M4 13a8 8 0 1 1 3 6m-3-1v-6h6" />,
+  breathe: <path d="m3 3 6 6M3 8V3h5m13 18-6-6m6 1v5h-5" />,
+  flow: <path d="M2 9c6 0 5 9 11 9 5 0 4-9 9-9M2 5c6 0 5 9 11 9 5 0 4-9 9-9" />,
+  rays: <path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l3 3m7 7 3 3m0-13-3 3m-7 7-3 3" />,
+  glow: <><path d="m3 15 5-7 7 8 6-8" strokeWidth="5" opacity=".3" /><path d="m3 15 5-7 7 8 6-8" /></>,
+  theme: <><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></>,
+  time: <><circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" /></>,
+  scroll: <><rect x="6" y="2" width="12" height="20" rx="6" /><path d="M12 6v4" /></>,
+  bands: <path d="m3 9 17-5M3 15l18-6M4 20l17-5" />,
+  radial: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  noise: <path d="m3 10 3 3 4-7 3 11 3-6 3 3 2-5" />,
+  elements: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
+  object: <rect x="3" y="3" width="18" height="18" rx="3" />,
+}
+
+export type PlaygroundIconName = keyof typeof glyphs | 'reset' | 'undo'
+
+export function PlaygroundIcon({ name }: { name: PlaygroundIconName }) {
+  if (name === 'reset') return <RefreshCcwAlt3Icon className={styles.controlIcon} />
+  if (name === 'undo') return <span aria-hidden="true" className={`${styles.controlIcon} ${styles.undoIcon}`} />
+  return <svg className={styles.controlIcon} aria-hidden="true" focusable="false" viewBox="0 0 24 24"
+    width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    {glyphs[name]}
+  </svg>
+}
