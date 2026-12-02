@@ -6,8 +6,7 @@
 .heading { min-width: 0; }
 .controls { pointer-events: auto; }
 .dock .viewSwitch, .resetView { background: transparent; height: 44px; box-sizing: border-box; }
-.heading h1 { margin: 0; font: 500 clamp(1.8rem, 2.7vw, 2.5rem)/1.1 var(--font-display), sans-serif; letter-spacing: -0.06em; }
-.heading h1 > span { color: var(--color-accent); }
+.heading h1 { margin: 0; font: 700 clamp(1.8rem, 2.7vw, 2.5rem)/1.1 var(--font-display), var(--font-mono); letter-spacing: -0.03em; }
 .heading p { font-size: 0.65rem; color: var(--color-text-muted); margin: 0.45rem 0 0; line-height: 1.5; }
 .controls { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .gallery button, .dialog button { font: inherit; cursor: pointer; }
