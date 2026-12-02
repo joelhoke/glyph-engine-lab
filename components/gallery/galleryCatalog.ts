@@ -14,7 +14,7 @@ const clips: Record<string, string> = {
   'type-lab/orbit-toy': 'orbit-toy', 'type-lab/glass-playground': 'glass-playground',
   'type-lab/logo-studio': 'logo-studio', 'golden-age-collectables/mild': 'golden-age-mild',
   'golden-age-collectables/medium': 'golden-age-medium',
-  'october-2026': 'october-2026',
+  'november-2026': 'november-2026', 'october-2026': 'october-2026',
   'droplet': 'droplet', 'cars': 'cars',
 }
 const preview = (id: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.mp4?v=2` : undefined
@@ -41,7 +41,7 @@ export function buildGalleryCatalog(): CatalogItem[] {
   }))
   const recaps: CatalogItem[] = HOME_HIGHLIGHTS.map(h => ({ id: h.id, title: h.title, category: 'Monthly recap',
     publishedAt: h.publishedAt, collection: 'Monthly recap', summary: h.caption,
-    href: `/gallery?project=${encodeURIComponent(h.id)}`, thumbnail: h.sources.landscape.poster, requiresPassword: false,
+    href: `/gallery?project=${encodeURIComponent(h.id)}`, thumbnail: poster(h.id, h.sources.landscape.poster), requiresPassword: false,
     poster: poster(h.id, h.sources.landscape.poster), preview: preview(h.id),
     action: { kind: 'media', media: h.media === 'video' ? {
       kind: 'video', id: h.id, src: h.sources.landscape.src, poster: h.sources.landscape.poster,

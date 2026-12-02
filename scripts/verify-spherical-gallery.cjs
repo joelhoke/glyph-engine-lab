@@ -129,7 +129,7 @@ try {
   const expected = [
     'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
     'joelops/demo', 'type-lab/orbit-toy', 'type-lab/glass-playground', 'type-lab/logo-studio',
-    'golden-age-collectables/mild', 'golden-age-collectables/medium', 'october-2026',
+    'golden-age-collectables/mild', 'golden-age-collectables/medium', 'november-2026', 'october-2026',
   ]
   const ids = catalog.map(item => item.id)
   for (const id of expected) assert(ids.includes(id), `Missing gallery entry: ${id}`)
