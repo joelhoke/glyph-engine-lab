@@ -51,5 +51,9 @@ for (const [name, files] of teasers) {
   await poster(name); console.log(`Prepared ${name}`)
 }
 run(['-ss', '8', '-i', absolute('public/assets/home/highlights/october-2026-landscape.mp4'), '-t', '6', '-vf', `${fit},fps=24`, ...encoding, path.join(out, 'october-2026.mp4')])
-await poster('october-2026')
+// Match November's month-title framing instead of using the vehicle hover frame.
+const octoberTitle = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', '1',
+  '-i', absolute('public/assets/home/highlights/october-2026-portrait.mp4'), '-frames:v', '1',
+  '-vf', 'scale=960:-1,crop=960:720:0:492', '-f', 'image2pipe', '-c:v', 'png', '-'], { maxBuffer: 8 * 1024 * 1024 })
+await sharp(octoberTitle).webp({ quality: 85 }).toFile(path.join(out, 'october-2026.webp'))
 console.log('Project previews and matching light/dark posters are ready.')

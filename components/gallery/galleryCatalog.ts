@@ -18,7 +18,8 @@ const clips: Record<string, string> = {
   'droplet': 'droplet', 'cars': 'cars',
 }
 const preview = (id: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.mp4?v=2` : undefined
-const poster = (id: string, fallback: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.webp?v=2` : fallback
+const posterRevisions: Record<string, string> = { 'october-2026': '40ea7643b57e' }
+const poster = (id: string, fallback: string) => clips[id] ? `/assets/gallery/previews/${clips[id]}.webp?v=${posterRevisions[id] ?? '2'}` : fallback
 
 export function galleryProjectItem(project: HomeGalleryProject): CatalogItem {
   const media = getProjectPreview(project.href, project.thumbnail)
