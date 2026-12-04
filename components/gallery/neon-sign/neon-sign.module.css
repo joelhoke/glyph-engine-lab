@@ -1,0 +1,40 @@
+.createTools { display: grid; gap: .65rem; }
+.createTools > span { color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .12em; }
+.toolGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.toolGrid button { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .7rem .35rem; }
+.fields { grid-template-columns: minmax(0, 1fr); }
+.fields label { width: 100%; }
+.viewControls { padding: .8rem 1rem; border-bottom: 1px solid var(--color-border); }
+.viewControls [role=group] { gap: .4rem; }
+.viewControls [role=group] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.workbench { display: grid; grid-template-columns: minmax(0, 1fr); }
+.workbench[data-view=design] .neonPane, .workbench[data-view=preview] .editor { display: none; }
+.neonPane, .editor { min-width: 0; display: flex; flex-direction: column; }
+.neonPane { border-top: 1px solid var(--color-border); }
+.paneHeading, .editor :global(.pane-header) { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: .5rem; padding: .35rem .8rem; color: var(--color-text-muted); font-size: .7rem; }
+.paneHeading > span:last-child, .editor :global(.pane-header small) { font-size: .6rem; padding: .15rem .3rem; border: 1px solid var(--color-border); border-radius: 3px; }
+.editor :global(.pane-header > span) { display: flex; align-items: center; gap: .5rem; }
+.editor :global(.pane-header button) { padding: .3rem; min-height: 32px; border: none; background: none; }
+.neonViewport, .editor :global(.editor-surface) { position: relative; height: clamp(16rem, 34svh, 22rem); min-width: 0; overflow: hidden; }
+.neonViewport canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.selectionOutline { position: absolute; pointer-events: none; border: 1px dashed var(--color-accent); border-radius: 3px; }
+.editor :global(.design-svg) { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; outline-offset: -3px; }
+.editor :global(.tool-draw), .editor :global(.tool-pen), .editor :global(.tool-line), .editor :global(.tool-rectangle), .editor :global(.tool-ellipse) { cursor: crosshair; }
+.editor :global(.tool-pan) { cursor: grab; }
+.editor :global(.tool-pan:active) { cursor: grabbing; }
+.editor :global(.locked) { pointer-events: none; }
+.editor :global(.canvas-tools) { position: absolute; left: 50%; bottom: .6rem; transform: translateX(-50%); display: flex; gap: .25rem; padding: .25rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); }
+.editor :global(.canvas-tools button) { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: .3rem .55rem; font-size: .7rem; border: none; }
+.editor :global(.finish-path) { position: absolute; bottom: .65rem; right: .65rem; display: flex; align-items: center; gap: .4rem; font-size: .7rem; }
+.paneHint, .editor :global(.pane-footer) { display: flex; align-items: flex-start; gap: .4rem; padding: .65rem .8rem; margin: 0; min-height: 48px; font-size: .68rem; line-height: 1.6; color: var(--color-text-muted); }
+.editor :global(.pane-footer svg) { width: 14px; height: 14px; margin-top: .2rem; flex: none; }
+.workbench[data-view=design] .editor :global(.editor-surface), .workbench[data-view=preview] .neonViewport { height: clamp(22rem, 58svh, 40rem); }
+@media (min-width: 1200px) {
+  .workbench[data-view=split] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .workbench[data-view=split] .neonPane { border-top: none; border-left: 1px solid var(--color-border); }
+  .workbench[data-view=split] .neonViewport, .workbench[data-view=split] .editor :global(.editor-surface) { height: clamp(24rem, 55svh, 36rem); }
+}
+@media (max-width: 767px) {
+  .workbench[data-view=design] .editor :global(.editor-surface), .workbench[data-view=preview] .neonViewport { height: 24rem; }
+  .editor :global(.finish-path) { bottom: 3.6rem; }
+}
