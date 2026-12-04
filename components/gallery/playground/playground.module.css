@@ -97,8 +97,20 @@
 .shell[data-embedded=true] .controls, .shell[data-embedded=true] .stage { top: 1rem; }
 .shell[data-embedded=true] .controls { max-height: calc(100svh - 2rem); }
 .shell[data-embedded=true] .viewport { height: clamp(17rem, calc(100svh - 10rem), 50rem); }
-@media (max-width: 800px) { .shell[data-embedded=true] .controls { max-height: none; } }
+@media (max-width: 767px) { .shell[data-embedded=true] .controls { max-height: none; } }
 .shell[data-embedded=true] .footer { display: none; }
+
+@media (min-width: 768px) {
+  /* Fit ordinary split previews to the frame; only overflowing controls scroll.
+     Three.Gradient's scroll animation deliberately keeps its document track. */
+  .shell[data-embedded=true] .main:has(.workspace:not([data-animation-mode='scroll'])) { height: 100dvh; padding: 1rem; }
+  .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) { height: 100%; min-height: 0; }
+  .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) .controls { position: relative; top: auto; min-height: 0; max-height: 100%; overscroll-behavior-y: none; }
+  .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) .track { height: 100%; min-height: 0; }
+  .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) .stage { position: relative; top: auto; display: flex; flex-direction: column; max-height: 100%; overflow-y: auto; overscroll-behavior-y: none; }
+  .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) .viewport { min-height: 0; flex-shrink: 1; }
+  .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) :is(.previewFooter, .status) { flex-shrink: 0; }
+}
 
 @media (max-width: 767px) {
   .shell[data-embedded=true] .workspace:not([data-animation-mode]) .viewport { height: clamp(13rem, 44svh, 26rem); }
