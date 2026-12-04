@@ -4,6 +4,8 @@
 .toolGrid button { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .7rem .35rem; }
 .fields { grid-template-columns: minmax(0, 1fr); }
 .fields label { width: 100%; }
+.fields textarea { width: 100%; min-height: 44px; padding: .6rem; color: var(--color-text); background: var(--color-page); border: 1px solid var(--color-input-border); border-radius: 8px; font: inherit; resize: vertical; }
+.fields textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .viewControls { padding: .8rem 1rem; border-bottom: 1px solid var(--color-border); }
 .viewControls [role=group] { gap: .4rem; }
 .viewControls [role=group] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -37,4 +39,53 @@
 @media (max-width: 767px) {
   .workbench[data-view=design] .editor :global(.editor-surface), .workbench[data-view=preview] .neonViewport { height: 24rem; }
   .editor :global(.finish-path) { bottom: 3.6rem; }
+}
+
+/* Match the contour fonts, with explicit metrics for a predictable canvas baseline. */
+@font-face {
+  font-family: Neon-barlow;
+  src: url('/assets/gallery/neon-sign-studio/fonts/barlow.woff') format('woff');
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Neon-space;
+  src: url('/assets/gallery/neon-sign-studio/fonts/space.woff') format('woff');
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Neon-dm;
+  src: url('/assets/gallery/neon-sign-studio/fonts/dm.woff') format('woff');
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+.editor :global(.design-svg .canvas-text-input) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 1px solid var(--color-accent);
+  outline-offset: 6px;
+  background: var(--color-surface);
+  line-height: 1.25;
+  font-weight: 400;
+  font-kerning: normal;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  caret-color: var(--color-text);
+  cursor: text;
+  user-select: text;
+  touch-action: auto;
+}
+.editor :global(.canvas-text-input::selection) {
+  color: #fff;
+  background: var(--color-accent);
 }

@@ -1,8 +1,9 @@
 'use client';
-// Studio editor adapted from joelhoke/neon-sign-studio, revision 0f61e02.
+// Studio editor adapted from joelhoke/neon-sign-studio, revision b360a2f.
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { PlaygroundIcon } from '../playground/PlaygroundIcon';
 import styles from './neon-sign.module.css';
+import CanvasTextInput from './CanvasTextInput';
 import {
   pathD,
   pathNode,
@@ -27,6 +28,11 @@ type Props = {
   onBegin: () => void;
   onCommit: () => void;
   onAdd: (node: NeonNode) => void;
+  textInputSize: (node: NeonNode) => { width: number; height: number };
+  editingTextId: string | null;
+  onEditText: (id: string) => void;
+  onTextChange: (value: string) => void;
+  onTextFinish: (cancel?: boolean) => void;
   expanded: boolean;
   onExpand: () => void;
 };
@@ -40,6 +46,11 @@ export default function Editor({
   onBegin,
   onCommit,
   onAdd,
+  textInputSize,
+  editingTextId,
+  onEditText,
+  onTextChange,
+  onTextFinish,
   expanded,
   onExpand,
 }: Props) {
@@ -53,6 +64,9 @@ export default function Editor({
     index: number;
   } | null>(null);
   const [viewport, setViewport] = useState({ width: 600, height: 450 });
+  const editingText = doc.nodes.find(
+    (n) => n.id === editingTextId && n.kind === 'text' && n.visible && !n.locked,
+  );
   useEffect(() => {
     if (!svg.current) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -403,8 +417,17 @@ export default function Editor({
           onLostPointerCapture={() => {
             if (drag.current) cancelGesture();
           }}
-          onDoubleClick={() => {
+          onDoubleClick={(e) => {
             if (tool === 'pen') finishPen();
+            // Drag gestures capture the pointer on the SVG, so the double-click's
+            // target can be the canvas. Hit-test the object under the pointer.
+            if (tool === 'select' || tool === 'nodes') {
+              const target = document
+                .elementFromPoint(e.clientX, e.clientY)
+                ?.closest('[data-object-id]');
+              const node = doc.nodes.find((n) => n.id === target?.getAttribute('data-object-id'));
+              if (node?.kind === 'text' && !node.locked) onEditText(node.id);
+            }
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -412,6 +435,16 @@ export default function Editor({
               setActiveAnchor(null);
             }
             if (e.key === 'Enter' && tool === 'pen') finishPen();
+            if (
+              e.key === 'Enter' &&
+              tool === 'select' &&
+              chosen.length === 1 &&
+              chosen[0].kind === 'text'
+            ) {
+              e.preventDefault();
+              e.stopPropagation();
+              onEditText(chosen[0].id);
+            }
             if ((e.key === 'Delete' || e.key === 'Backspace') && tool === 'nodes' && activeAnchor) {
               e.preventDefault();
               e.stopPropagation();
@@ -463,9 +496,33 @@ export default function Editor({
               <g
                 data-node-id={n.id}
                 key={n.id}
+                data-object-id={n.id}
                 onPointerDown={(e) => startNode(e, n)}
+                onDoubleClickCapture={(e) => {
+                  if (n.kind !== 'text' || n.locked || !['select', 'nodes'].includes(tool)) return;
+                  e.stopPropagation();
+                  onEditText(n.id);
+                }}
                 className={n.locked ? 'locked' : ''}
               >
+                {n.kind === 'text' &&
+                  n.text &&
+                  n.id !== editingTextId &&
+                  (() => {
+                    const b = selectionBounds([n]);
+                    return (
+                      <rect
+                        data-text-target={n.id}
+                        x={n.paths.length ? b.x : n.transform.x}
+                        y={n.paths.length ? b.y : n.transform.y - n.text.size * n.transform.scaleY}
+                        width={Math.max(b.width, 30 * unitsPerPixel)}
+                        height={Math.max(b.height, 24 * unitsPerPixel)}
+                        fill="transparent"
+                      >
+                        <title>Double-click to edit text</title>
+                      </rect>
+                    );
+                  })()}
                 {n.kind === 'reference' && n.image ? (
                   <image
                     href={n.image.data}
@@ -493,6 +550,7 @@ export default function Editor({
                           strokeLinejoin="round"
                           fill="none"
                           opacity={n.locked ? 0.45 : 1}
+                          visibility={n.id === editingTextId ? 'hidden' : undefined}
                         />
                       </g>
                     );
@@ -500,7 +558,7 @@ export default function Editor({
                 )}
               </g>
             ))}
-          {chosen.length > 0 && (tool === 'select' || tool === 'nodes') && (
+          {!editingText && chosen.length > 0 && (tool === 'select' || tool === 'nodes') && (
             <g pointerEvents="none">
               <rect
                 x={box.x - selectionPadding}
@@ -576,6 +634,15 @@ export default function Editor({
                 </>
               )}
             </g>
+          )}
+          {editingText && (
+            <CanvasTextInput
+              key={editingText.id}
+              node={editingText}
+              measure={textInputSize}
+              onChange={onTextChange}
+              onFinish={onTextFinish}
+            />
           )}
           {tool === 'nodes' &&
             chosen
@@ -674,18 +741,20 @@ export default function Editor({
       </div>
       <div className="pane-footer">
         <PlaygroundIcon name="select" />
-        <span>
-          {tool === 'draw'
-            ? 'Draw a line. Lift to make it light.'
-            : tool === 'pen'
-              ? 'Click to place points. Drag for curves. Enter to finish.'
-              : tool === 'nodes'
-                ? 'Drag points or handles. Double-click a path to add a point.'
-                : tool === 'select'
-                  ? 'Drag to move · drag a corner to resize · Shift-click to select more.'
-                  : tool === 'pan'
-                    ? 'Drag to move the canvas.'
-                    : 'Drag to create a shape.'}
+        <span id="canvas-text-hint">
+          {editingText
+            ? 'Type your words · Enter for a new line · ⌘/Ctrl+Enter to finish · Esc to cancel.'
+            : tool === 'draw'
+              ? 'Draw a line. Lift to make it light.'
+              : tool === 'pen'
+                ? 'Click to place points. Drag for curves. Enter to finish.'
+                : tool === 'nodes'
+                  ? 'Drag points or handles. Double-click a path to add a point.'
+                  : tool === 'select'
+                    ? 'Drag to move · corner to resize · double-click text to type · Shift-click to select more.'
+                    : tool === 'pan'
+                      ? 'Drag to move the canvas.'
+                      : 'Drag to create a shape.'}
         </span>
       </div>
     </section>

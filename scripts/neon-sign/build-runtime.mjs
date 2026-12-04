@@ -112,6 +112,10 @@ renderer = renderer.slice(0, framingStart) + `  let autoFrame = true;
 ` + renderer.slice(framingEnd);
 await fs.writeFile(path.join(temp, 'src/core/renderer.ts'), renderer);
 let gallery = await fs.readFile(path.join(temp, 'src/gallery.ts'), 'utf8');
+const fontExport = 'export { loadFonts };';
+if (!gallery.includes(fontExport)) throw Error('Studio font API changed; review canvas text metrics.');
+gallery = gallery.replace(fontExport, fontExport +
+  "\nexport { textInputSize } from './core/importers';");
 const renderMarker = '    render: renderer.render,';
 if (!gallery.includes(renderMarker)) throw Error('Studio gallery lifecycle changed; review the adapter.');
 gallery = gallery.replace(renderMarker, `    pick: renderer.pick,

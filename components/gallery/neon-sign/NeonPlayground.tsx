@@ -8,6 +8,7 @@ import { usePlayground, type EngineFactory } from '../playground/usePlayground';
 import { useUndoHistory } from '../playground/useUndoHistory';
 import { useLightTheme } from '../playground/useLightTheme';
 import Editor, { type Tool } from './Editor';
+import defaultScene from './defaultScene';
 import { attachPreviewInteraction, type NeonEngine, type RenderSettings } from './previewInteraction';
 import { startingDocument, textNode, type NeonDocument, type NeonNode } from './model';
 import shared from '../playground/playground.module.css';
@@ -17,11 +18,12 @@ type Runtime = {
   createGalleryEngine: (canvas: HTMLCanvasElement, settings: RenderSettings, onChange: () => void, fail: (message: string) => void) => Promise<NeonEngine>;
   loadFonts: (base: string) => Promise<void>;
   normalizeDocument: (doc: NeonDocument) => NeonDocument;
+  textInputSize: (node: NeonNode) => { width: number; height: number };
   handoff: (doc: NeonDocument, id?: string) => Promise<string>;
 };
 let runtimePromise: Promise<Runtime> | undefined;
 function runtime(): Promise<Runtime> {
-  const url = '/assets/gallery/neon-sign-studio/neon-engine.js?v=5428db2b666e';
+  const url = '/assets/gallery/neon-sign-studio/neon-engine.js?v=4328508b673e';
   return (runtimePromise ??= import(/* webpackIgnore: true */ url));
 }
 const tools: { id: Tool; label: string; icon: PlaygroundIconName; key: string }[] = [
@@ -38,9 +40,13 @@ const tools: { id: Tool; label: string; icon: PlaygroundIconName; key: string }[
 export default function NeonPlayground() {
   const light = useLightTheme();
   const { record, undo, canUndo, clear } = useUndoHistory();
-  const [doc, setDoc] = useState(startingDocument);
+  // Keep server/client object IDs identical during hydration, then instantiate
+  // this visitor's document on mount before they begin editing.
+  const [doc, setDoc] = useState<NeonDocument>(() => structuredClone(defaultScene));
   const docRef = useRef(doc);
   const [selected, setSelected] = useState<string[]>([]);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const textSession = useRef<{ documentId: string; node: NeonNode } | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [view, setView] = useState('split');
   const [editorRevision, setEditorRevision] = useState(0);
@@ -70,6 +76,7 @@ export default function NeonPlayground() {
   const remember = useCallback((previous: NeonDocument, group?: string) => {
     record(() => change(previous), group);
   }, [change, record]);
+  useEffect(() => { change(startingDocument()); }, [change]);
   const edit = (update: (current: NeonDocument) => NeonDocument, group?: string) => {
     remember(docRef.current, group);
     change(update(docRef.current));
@@ -113,6 +120,7 @@ export default function NeonPlayground() {
   const editableText = active?.kind === 'text' ? active : doc.nodes.find(n => n.kind === 'text');
   const stylingSelection = tool === 'select' || tool === 'nodes';
   function chooseTool(next: Tool) {
+    finishTextEditing();
     setTool(next);
     setView(current => current === 'preview' && next !== 'select' && next !== 'pan' ? 'design' : current);
   }
@@ -122,8 +130,35 @@ export default function NeonPlayground() {
     setSelected([node.id]);
   }
   function addText() {
-    addNode(textNode('NEON'));
-    chooseTool('select');
+    finishTextEditing();
+    const node = textNode('NEON');
+    addNode(node);
+    setView(current => current === 'preview' ? 'split' : current);
+    startTextEditing(node.id);
+  }
+  function startTextEditing(id: string) {
+    const node = docRef.current.nodes.find(n => n.id === id);
+    if (!node?.text || node.kind !== 'text' || node.locked || !node.visible) return;
+    finishTextEditing();
+    textSession.current = { documentId: docRef.current.id, node: structuredClone(node) };
+    setEditingTextId(id); setSelected([id]); setTool('select');
+  }
+  function changeCanvasText(value: string) {
+    const session = textSession.current;
+    if (!session || session.documentId !== docRef.current.id) return;
+    const next = value.slice(0, 300);
+    change({ ...docRef.current, nodes: docRef.current.nodes.map(n => n.id === session.node.id
+      ? { ...n, name: next.split('\n')[0] || 'Text', text: { ...n.text!, value: next } } : n) });
+  }
+  function finishTextEditing(cancel = false) {
+    const session = textSession.current;
+    textSession.current = null;
+    setEditingTextId(null);
+    if (!session || session.documentId !== docRef.current.id) return;
+    const node = docRef.current.nodes.find(n => n.id === session.node.id);
+    if (!node || JSON.stringify(node) === JSON.stringify(session.node)) return;
+    const restored = { ...docRef.current, nodes: docRef.current.nodes.map(n => n.id === session.node.id ? session.node : n) };
+    if (cancel) change(restored); else remember(restored);
   }
   function updateText(value: string) {
     edit(current => ({ ...current, nodes: editableText
@@ -146,6 +181,7 @@ export default function NeonPlayground() {
     setSelected([]);
   }
   function reset() {
+    textSession.current = null; setEditingTextId(null);
     clear(); change(startingDocument()); setSelected([]); setTool('select');
     setColor('#ff365c'); setDiameter(6); setCustomBackground(null);
     setEditorRevision(n => n + 1); gesture.current = null; play.reset();
@@ -171,7 +207,7 @@ export default function NeonPlayground() {
         <SelectControl label="Selected tube" value={active?.id ?? ''} onChange={id => { setSelected([id]); chooseTool('select'); }}>
           <option value="">Choose a tube</option>{doc.nodes.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}
         </SelectControl>
-        <label>Your text<input type="text" aria-label="Your text" maxLength={80} value={editableText?.text?.value ?? ''} onChange={e => updateText(e.target.value)} /></label>
+        <label>Your text<textarea aria-label="Your text" rows={2} maxLength={300} value={editableText?.text?.value ?? ''} onChange={e => updateText(e.target.value)} /></label>
       </div>
       {chosen.length > 0 && <ActionButton icon="remove" onClick={removeSelected}>Remove selected tube</ActionButton>}
       {tool === 'nodes' && chosen.some(n => n.kind === 'text') && <>
@@ -208,6 +244,11 @@ export default function NeonPlayground() {
       if ((e.key === 'Delete' || e.key === 'Backspace') && tool !== 'nodes') { e.preventDefault(); removeSelected(); }
     }}>
       <Editor key={editorRevision} doc={doc} selected={selected} tool={tool} color={color} onSelect={setSelected}
+        editingTextId={editingTextId} onEditText={startTextEditing} onTextChange={changeCanvasText} onTextFinish={finishTextEditing}
+        textInputSize={node => runtimeRef.current?.textInputSize(node) ?? {
+          width: Math.max(2, ...node.text!.value.split('\n').map(line => line.length)) * node.text!.size,
+          height: Math.max(1, node.text!.value.split('\n').length) * node.text!.size * 1.25 + node.text!.size * .1,
+        }}
         onChange={change} onBegin={() => { gesture.current = docRef.current; }}
         onCommit={() => { const old = gesture.current; gesture.current = null; if (old && JSON.stringify(old) !== JSON.stringify(docRef.current)) remember(old); }}
         onAdd={addNode} expanded={view === 'design'} onExpand={() => setView(view === 'design' ? 'split' : 'design')} />

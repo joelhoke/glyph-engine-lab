@@ -11,7 +11,7 @@ await context.route('**/neon-engine.js*', async route => {
   url.searchParams.set('observed','1');
   await route.fulfill({ contentType:'application/javascript', body: `
     import * as runtime from ${JSON.stringify(url.href)};
-    export const loadFonts=runtime.loadFonts, normalizeDocument=runtime.normalizeDocument, handoff=runtime.handoff;
+    export const loadFonts=runtime.loadFonts, normalizeDocument=runtime.normalizeDocument, handoff=runtime.handoff, textInputSize=runtime.textInputSize;
     export async function createGalleryEngine(...args) {
       const engine=await runtime.createGalleryEngine(...args);
       window.__neon=engine; window.__settings=args[1]; window.__ignitions=[]; window.__frames=[];
