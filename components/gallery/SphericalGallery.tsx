@@ -1,164 +1,226 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useGalleryTransition } from '../gallery-transition/context'
+import { SphericalGallery } from '@joelhoke/spherical-gallery/react'
+import { createMeshBackground, PALETTES } from '@joelhoke/mesh-backgrounds'
+import type { GalleryController, GalleryItem as PackageItem, PlaceholderContext, Selection } from '@joelhoke/spherical-gallery'
+import { JH_MARK_PATHS, JH_MARK_VIEWBOX } from '../JHMarkPaths'
 import { fetchListedCreations } from '../../engine/creationClient'
-import { GALLERY_PALETTES } from '../../content/galleryArtwork'
-import { galleryPattern, projectTile, tileTransform, visibleTiles } from './galleryGeometry'
-import { useGalleryMotion } from './useGalleryMotion'
-import type { GalleryArtwork, GalleryItem, GalleryLayout } from './galleryTypes'
+import { getProjectPreview } from '../../content/projectPreviews'
+import { APPROVED_PLAYGROUND_DEFAULTS } from '../../engine/playgroundConfig'
+import type { GalleryItem } from './galleryTypes'
 import type { GallerySelection } from './GalleryDialog'
-import GalleryTileMedia from './GalleryTileMedia'
-import PixelArtwork from './PixelArtwork'
-import styles from './sphere.module.css'
+import '@joelhoke/spherical-gallery/styles.css'
+import '@joelhoke/mesh-backgrounds/styles.css'
+import adapter from './packageAdapter.module.css'
 
 const GalleryDialog = dynamic(() => import('./GalleryDialog'))
-const STORAGE_KEY = 'jh-gallery-view-v1'
 
-export default function SphericalGallery({ items: initialItems }: { items: GalleryItem[] }) {
-  const [items, setItems] = useState(initialItems)
-  const layout: GalleryLayout = 'regular'
-  const [view, setView] = useState<'sphere' | 'grid'>('grid')
-  const [ready, setReady] = useState(false), [reduced, setReduced] = useState(true)
-  const [coarse, setCoarse] = useState(false), [visible, setVisible] = useState(true)
-  const [activeKey, setActiveKey] = useState<string | null>(null)
-  const [selection, setSelection] = useState<GallerySelection | null>(null)
+const label = (artwork: { palette: number }) => ({
+  title: PALETTES[artwork.palette % PALETTES.length].name,
+  category: 'Generative study',
+})
+function placeholder(context: PlaceholderContext) {
+  const host = document.createElement('span')
+  host.className = adapter.artwork
+  const palette = PALETTES[context.artwork.palette % PALETTES.length]
+  // Branding and the portfolio font remain entirely in this adapter.
+  const overlay = document.createElement('span')
+  overlay.className = adapter.mark
+  overlay.style.color = palette.colors[context.artwork.seed % palette.colors.length]
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', JH_MARK_VIEWBOX)
+  svg.setAttribute('aria-hidden', 'true')
+  for (const d of JH_MARK_PATHS) {
+    const path = document.createElementNS(svg.namespaceURI, 'path')
+    path.setAttribute('d', d)
+    path.setAttribute('fill', 'currentColor')
+    svg.append(path)
+  }
+  overlay.append(svg)
+  const mesh = createMeshBackground(host, {
+    seed: context.artwork.seed,
+    palette,
+    active: context.active,
+    renderer: 'ascii',
+    font: APPROVED_PLAYGROUND_DEFAULTS.glyphFont,
+    interactive: context.preview,
+    pointer: context.pointer,
+    overlay,
+  })
+  mesh.element.classList.add(adapter.artwork)
+  mesh.element.style.position = 'absolute'
+  mesh.element.style.inset = '0'
+  return {
+    element: mesh.element,
+    update: (state: { active: boolean }) => mesh.setActive(state.active),
+    destroy: () => mesh.destroy(),
+  }
+}
+function adapt(item: GalleryItem, origin: string): PackageItem {
+  const themed = getProjectPreview(item.action.kind === 'link' ? item.action.href : undefined, item.poster)
+  const common = {
+    id: item.id,
+    title: item.title,
+    category: item.category,
+    accessLabel: item.requiresPassword ? 'Password required' : undefined,
+    alt: item.action.kind === 'media' ? item.action.media.alt : `Preview of ${item.title}`,
+    poster: themed ? { light: themed.poster, dark: themed.darkPoster } : item.poster,
+    preview: themed ? { light: themed.video ?? item.preview ?? '', dark: themed.darkVideo } : item.preview,
+  }
+  if (item.action.kind === 'link') {
+    const href = item.action.href
+    return {
+      ...common,
+      destination: {
+        kind: 'preview',
+        href,
+        embed: origin
+          ? {
+              origin,
+              src: `${href}${href.includes('?') ? '&' : '?'}gallery-embed=1`,
+              sandbox:
+                'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-pointer-lock',
+              allow: 'fullscreen',
+            }
+          : undefined,
+      },
+    }
+  }
+  const media = item.action.media
+  return {
+    ...common,
+    destination: {
+      kind: 'preview',
+      href: media.src,
+      media: media.kind,
+      alt: media.alt,
+      poster: media.kind === 'video' ? media.poster : undefined,
+      captions: media.kind === 'video' ? media.captionsSrc : undefined,
+      caption: media.caption,
+      captionLink: media.captionAction,
+    },
+  }
+}
+export default function PortfolioGallery({ items: initialItems }: { items: GalleryItem[] }) {
+  const { galleryReady } = useGalleryTransition()
+  const controller = useRef<GalleryController | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
-  const { surfaceRef, size, position, moving, restore, animateTo } = useGalleryMotion(view === 'sphere' && !selection, reduced)
-
+  const [selection, setSelection] = useState<GallerySelection | null>(null)
+  const [reduced, setReduced] = useState(true), [visible, setVisible] = useState(true)
+  const ready = useCallback((value: GalleryController | null) => {
+    controller.current = value
+    galleryReady(value)
+  }, [galleryReady])
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('project')
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const updateMotion = () => setReduced(motion.matches)
+    const updateVisibility = () => setVisible(!document.hidden)
+    updateMotion(); updateVisibility()
+    motion.addEventListener('change', updateMotion)
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => {
+      motion.removeEventListener('change', updateMotion)
+      document.removeEventListener('visibilitychange', updateVisibility)
+    }
+  }, [])
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('project')
     const item = initialItems.find(item => item.id === id)
     if (item) setSelection({ item })
   }, [initialItems])
-
   useEffect(() => {
-    const motion = matchMedia('(prefers-reduced-motion: reduce)'), pointer = matchMedia('(pointer: coarse)')
-    const updateMotion = () => { setReduced(motion.matches); if (motion.matches) setView('grid') }
-    const updatePointer = () => setCoarse(pointer.matches)
-    const updateVisibility = () => setVisible(!document.hidden)
-    updateMotion(); updatePointer(); updateVisibility()
-    let storedView: 'sphere' | 'grid' = 'sphere'
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null')
-      if (saved) {
-        if (saved.view === 'grid') storedView = 'grid'
-        if (saved.layout !== 'mixed' && Number.isFinite(saved.x) && Number.isFinite(saved.y)) restore({ x: saved.x, y: saved.y })
-      }
-    } catch { /* Storage is optional (private browsing, stale data). */ }
-    setView(motion.matches ? 'grid' : storedView); setReady(true)
-    motion.addEventListener('change', updateMotion); pointer.addEventListener('change', updatePointer)
-    document.addEventListener('visibilitychange', updateVisibility)
-    return () => {
-      motion.removeEventListener('change', updateMotion); pointer.removeEventListener('change', updatePointer)
-      document.removeEventListener('visibilitychange', updateVisibility)
-    }
-  }, [restore])
-
+    const gallery = controller.current
+    if (!selection || !gallery) return
+    // The portfolio keeps its existing player/reel dialog; pause the reusable
+    // surface underneath it, including previews and arriving catalog entries.
+    void gallery.prepareTransition()
+    return () => gallery.finishTransition()
+  }, [selection])
+  const [items, setItems] = useState(initialItems),
+    [origin, setOrigin] = useState('')
+  useEffect(() => setOrigin(location.origin), [])
   useEffect(() => {
     let live = true
-    fetchListedCreations().then(creations => {
+    fetchListedCreations().then((creations) => {
       if (!live) return
-      const entries: GalleryItem[] = creations.map(c => {
-        const date = new Date(c.capturedAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-        const common = { id: `creation-${c.id}`, width: 1280, height: 720, alt: `Playground creation from ${date}`,
-          caption: `Saved from the vibe playground · ${date}`, captionAction: { href: `/?memento=${encodeURIComponent(c.id)}#vibe`, label: 'Open in playground' } }
-        return { id: common.id, title: `Playground / ${date}`, category: 'Community creation', poster: c.thumbUrl ?? '',
-          preview: c.kind === 'clip' ? c.mediaUrl ?? undefined : undefined,
-          action: { kind: 'media', media: c.kind === 'clip' && c.mediaUrl
-            ? { ...common, kind: 'video', src: c.mediaUrl, poster: c.thumbUrl ?? '', transcript: 'Ambient playground capture. No dialogue.' }
-            : { ...common, kind: 'image', src: c.thumbUrl ?? '' } } }
+      const entries: GalleryItem[] = creations.map((c) => {
+        const date = new Date(c.capturedAt * 1000).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+        const common = {
+          id: `creation-${c.id}`,
+          width: 1280,
+          height: 720,
+          alt: `Playground creation from ${date}`,
+          caption: `Saved from the vibe playground · ${date}`,
+          captionAction: { href: `/?memento=${encodeURIComponent(c.id)}#vibe`, label: 'Open in playground' },
+        }
+        return {
+          id: common.id,
+          title: `Playground / ${date}`,
+          category: 'Community creation',
+          poster: c.thumbUrl ?? '',
+          preview: c.kind === 'clip' ? (c.mediaUrl ?? undefined) : undefined,
+          action: {
+            kind: 'media',
+            media:
+              c.kind === 'clip' && c.mediaUrl
+                ? {
+                    ...common,
+                    kind: 'video',
+                    src: c.mediaUrl,
+                    poster: c.thumbUrl ?? '',
+                    transcript: 'Ambient playground capture. No dialogue.',
+                  }
+                : { ...common, kind: 'image', src: c.thumbUrl ?? '' },
+          },
+        }
       })
       if (entries.length) setItems([...initialItems, ...entries])
     })
-    return () => { live = false }
+    return () => {
+      live = false
+    }
   }, [initialItems])
 
-  useEffect(() => {
-    if (!ready || moving) return
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ layout, view, ...position })) } catch { /* Optional. */ }
-  }, [ready, moving, layout, view, position])
-
-  const pattern = useMemo(() => galleryPattern(items.length, layout), [items.length, layout])
-  const tiles = useMemo(() => visibleTiles(pattern, position, size.width, size.height, layout), [pattern, position, size, layout])
-  const canonical = useMemo(() => {
-    const best = new Map<string, string>(), distances = new Map<string, number>()
-    for (const tile of tiles) if (tile.distance < (distances.get(tile.id) ?? Infinity)) {
-      best.set(tile.id, tile.key); distances.set(tile.id, tile.distance)
+  const select = useCallback((value: Selection) => {
+    trigger.current = document.activeElement as HTMLElement | null
+    if ('artwork' in value) setSelection({ artwork: value.artwork })
+    else {
+      const item = items.find(item => item.id === value.item.id)
+      if (item) setSelection({ item })
     }
-    return best
-  }, [tiles])
-  const nearest = tiles.reduce<(typeof tiles)[number] | null>((best, t) => !best || t.distance < best.distance ? t : best, null)
-  const playing = visible && !moving && !selection && !reduced
-  const activated = coarse && view === 'sphere' ? nearest?.key : activeKey
-  const open = (element: HTMLElement, value: GallerySelection) => { trigger.current = element; setSelection(value) }
-  const openExperience = (event: MouseEvent<HTMLAnchorElement>, item: GalleryItem) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    open(event.currentTarget, { item })
-  }
-
-  function tileContent(item?: GalleryItem, artwork?: GalleryArtwork, active = false) {
-    const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
-    return <>
-      {item ? <GalleryTileMedia item={item} active={active} /> : artwork && <PixelArtwork artwork={artwork} active={active} />}
-      <span className={styles.caption}>
-        <span>{item?.category ?? 'Generative study'}{item?.requiresPassword ? ' · Password required' : ''}</span>
-        <strong>{item?.title ?? palette?.name}</strong>
-      </span>
-    </>
-  }
-
-  return <main id="main-content" className={`${styles.gallery} ${view === 'sphere' ? styles.spherical : styles.flat}`}>
-    <div className={styles.dock}>
-    <div className={styles.toolbar}>
-      <div className={styles.heading}><h1>Gallery</h1>
-        <p id="gallery-instructions">{view === 'grid' ? 'Scroll to browse · Select a project to open' : coarse ? 'Drag to explore · Tap to open' : 'Drag, swipe or scroll · Arrow keys to explore'}</p>
-      </div>
-      <div className={styles.controls}>
-        {view === 'sphere' && <button type="button" className={styles.resetView} aria-label="Back to start" title="Back to start"
-          onClick={() => { animateTo({ x: 0, y: 0 }); surfaceRef.current?.focus({ preventScroll: true }) }}><span className={styles.resetLabel}>Back to start </span><span aria-hidden="true">↺</span></button>}
-        {ready && <button type="button" className={styles.viewSwitch} onClick={() => { setActiveKey(null); setView(view === 'sphere' ? 'grid' : 'sphere') }}>
-          <span aria-hidden="true">{view === 'sphere' ? '▦' : '◉'}</span> {view === 'sphere' ? 'Grid view' : 'Explore'}</button>}
-      </div>
-    </div>
-    </div>
-    {view === 'sphere' ? <>
-      <div ref={surfaceRef} className={styles.surface} tabIndex={0} role="region" aria-label="Explore gallery"
-        aria-describedby="gallery-instructions" data-layout={layout} data-moving={moving} data-x={position.x.toFixed(2)} data-y={position.y.toFixed(2)}
-        onPointerLeave={() => setActiveKey(null)}>
-        {tiles.map(tile => {
-          const item = tile.itemIndex !== undefined ? items[tile.itemIndex] : undefined
-          const projection = projectTile(tile.left, tile.top, size.width, size.height)
-          const duplicate = canonical.get(tile.id) !== tile.key
-          const inView = Math.abs(projection.x) < size.width / 2 - 30 && Math.abs(projection.y) < size.height / 2 - 25
-          const style: CSSProperties = { width: tile.width, height: tile.height,
-            transform: tileTransform(tile.left, tile.top, tile.width, tile.height, size.width, size.height) }
-          const shared = {
-            className: styles.tile, tabIndex: duplicate || !inView ? -1 : 0, 'data-tile-key': tile.key,
-            'data-nearest': tile.key === nearest?.key ? 'true' : undefined,
-            onPointerEnter: () => { if (!coarse) setActiveKey(tile.key) },
-            onPointerMove: () => { if (!coarse && !moving) setActiveKey(tile.key) },
-            onFocus: () => setActiveKey(tile.key), onBlur: () => setActiveKey(null),
-            'aria-label': item ? `${item.title} — ${item.category}${item.requiresPassword ? ', password required' : ''}` : `${GALLERY_PALETTES[tile.artwork!.palette].name} — generative study`,
-          }
-          return <div className={styles.placement} key={tile.key} style={style} aria-hidden={duplicate || !inView || undefined}>
-            {item?.action.kind === 'link' ? <a {...shared} href={item.action.href} onClick={e => openExperience(e, item)}>{tileContent(item, undefined, playing && inView && activated === tile.key)}</a>
-              : <button {...shared} type="button" onClick={e => open(e.currentTarget, item ? { item } : { artwork: tile.artwork! })}>
-                {tileContent(item, tile.artwork, playing && inView && activated === tile.key)}</button>}
-          </div>
-        })}
-      </div>
-    </> : <ul className={styles.grid} aria-label="All gallery works">
-      {items.map(item => {
-        const shared = { className: styles.tile, onPointerEnter: () => setActiveKey(item.id), onPointerLeave: () => setActiveKey(null),
-          onFocus: () => setActiveKey(item.id), onBlur: () => setActiveKey(null) }
-        return <li key={item.id}>{item.action.kind === 'link'
-          ? <a {...shared} href={item.action.href} onClick={e => openExperience(e, item)}>{tileContent(item, undefined, playing && activeKey === item.id)}</a>
-          : <button {...shared} type="button" onClick={e => open(e.currentTarget, { item })}>{tileContent(item, undefined, playing && activeKey === item.id)}</button>}</li>
-      })}
-    </ul>}
-    {selection && <GalleryDialog selection={selection} onClose={() => setSelection(null)} trigger={trigger.current} reduced={reduced} visible={visible} />}
-  </main>
+  }, [items])
+  const catalog = useMemo(() => items.map((item) => adapt(item, origin)), [items, origin])
+  return (
+    <main id="main-content" className={adapter.root} onClick={event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const tile = (event.target as Element).closest<HTMLElement>('.sg-tile')
+      if (!tile) return
+      trigger.current = tile
+      // onSelect opens the portfolio dialog; keep ordinary modified links native.
+      event.preventDefault()
+    }}>
+      <SphericalGallery
+        onReady={ready}
+        previews={false}
+        onSelect={select}
+        items={catalog}
+        title="Gallery"
+        sizing="viewport"
+        theme="system"
+        storageKey="jh-gallery-view-v1"
+        renderPlaceholder={placeholder}
+        placeholderLabel={label}
+      />
+      {selection && <GalleryDialog selection={selection} trigger={trigger.current}
+        onClose={() => setSelection(null)} reduced={reduced} visible={visible} />}
+    </main>
+  )
 }

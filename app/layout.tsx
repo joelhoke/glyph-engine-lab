@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Cabin } from 'next/font/google'
+import GalleryTransition from '../components/gallery-transition/GalleryTransition'
 import ThemeReady from '../components/ThemeReady'
 import { RECRUITER_LINKS } from '../content/site'
 import './globals.css'
@@ -127,7 +128,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
-        {children}
+        <GalleryTransition>{children}</GalleryTransition>
         <noscript>
           {/* No-JS navigation (phase 6): the menu trigger is inert without
               JavaScript, so prerendered plain links carry every destination

@@ -1,0 +1,29 @@
+.gallery-morph-content { display: contents; }
+.gallery-morph-layer { position: fixed; inset: 0; z-index: 35; pointer-events: none; overflow: hidden; }
+.gallery-morph-layer[hidden] { display: none; }
+.gallery-morph-tile { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: var(--color-surface); will-change: transform, opacity; }
+.gallery-morph-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-morph-placeholder { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; color: var(--color-text); }
+[data-morph-hidden] { opacity: 0 !important; }
+html[data-gallery-morph] .home-project-image * { animation-play-state: paused !important; }
+html[data-gallery-morph] .home-project-image video { visibility: hidden; }
+html[data-gallery-morph=enter] :is(.home-gallery-heading, .home-project-body) { animation: gallery-morph-exit 120ms ease both; }
+@keyframes gallery-morph-exit { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .gallery-morph-layer { display: none; }
+  html[data-gallery-morph] :is(.home-gallery-heading, .home-project-body) { animation: none; }
+}
+
+/* Conceal the destination until its geometry is captured; animation effects
+   and the final handoff override these non-important opacity defaults. */
+html[data-gallery-morph=enter] :is(.sg-placement, .sg-dock) { opacity: 0; }
+html[data-gallery-morph=leave] :is(.home-project-image, .home-gallery-heading > *, .home-project-body) { opacity: 0; }
+
+html[data-gallery-morph=leave]:not([data-gallery-morph-phase]) :is(.sg-dock, .sg-placement:not([data-morph-hidden])) { animation: gallery-morph-exit 120ms ease both; }
+
+/* Carry the outgoing gutters across the route commit, until the coordinator
+   eases the new header toward its own responsive margins. */
+html[data-gallery-morph-header] .gallery-morph-content .site-header {
+  padding-left: var(--gallery-morph-header-left);
+  padding-right: var(--gallery-morph-header-right);
+}

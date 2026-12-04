@@ -6,6 +6,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import type { GalleryItem } from '../gallery/galleryTypes'
 import type { HomeGalleryProject } from './galleryProjects'
 import { galleryLoopOffset } from './galleryLoop'
+import { useGalleryTransition } from '../gallery-transition/context'
 import ProjectThumbnail from '../ProjectThumbnail'
 
 const GalleryDialog = dynamic(() => import('../gallery/GalleryDialog'))
@@ -26,6 +27,8 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
 }) {
   const trackRef = useRef<HTMLUListElement>(null)
   const trackId = useId()
+  const { carouselReady } = useGalleryTransition()
+  useEffect(() => { carouselReady(trackRef.current); return () => carouselReady(null) }, [carouselReady])
   const looping = projects.length > 1
   const [copiesBefore, setCopiesBefore] = useState(2)
   const [dialog, setDialog] = useState<{ item: GalleryItem; trigger: HTMLAnchorElement } | null>(null)
@@ -131,7 +134,7 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
       </div>
       <ul className={`home-gallery-track${looping ? ' home-gallery-track--loop' : ''}`} ref={trackRef} id={trackId}>
         {Array.from({ length: looping ? copiesBefore * 2 + 1 : 1 }, (_, copy) => projects.map((project, index) => (
-          <li key={`${copy}-${project.id}`} className="home-gallery-slide"
+          <li key={`${copy}-${project.id}`} className="home-gallery-slide" data-project-id={project.id} data-project-title={project.title} data-instance={`${copy}-${project.id}`}
             aria-hidden={looping && copy !== copiesBefore ? true : undefined}>
             <a className="home-project" href={project.href} aria-haspopup="dialog" onClick={event => openProject(event, project)}
               tabIndex={looping && copy !== copiesBefore ? -1 : undefined}>

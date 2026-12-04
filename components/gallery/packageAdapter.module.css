@@ -1,0 +1,40 @@
+.root {
+  --sg-background: var(--color-page);
+  --sg-color: var(--color-text);
+  --sg-muted: var(--color-text-muted);
+  --sg-border: var(--color-input-border);
+  --sg-accent: var(--color-accent);
+  --sg-panel: var(--color-surface-panel-strong);
+  --sg-font: 'Cutive Mono', ui-monospace, monospace;
+  --sg-display-font: var(--font-display);
+}
+.root :global(.sg-tile) {
+  border-color: var(--color-border-subtle);
+}
+.root :global(.sg-tile:hover),
+.root :global(.sg-tile:focus-visible) {
+  border-color: var(--color-accent);
+}
+.artwork {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.mark {
+  position: absolute;
+  width: 29%;
+  height: 47%;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Preserve the current portfolio captions without redundant action symbols. */
+.root :global(.sg-openArrow) { display: none; }
+.root :global(.sg-heading h1 > span[aria-hidden]) { display: none; }

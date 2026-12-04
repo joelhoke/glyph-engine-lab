@@ -58,6 +58,7 @@ export default function SiteHeader({ active, onNavigate, onMenuOpenChange }: Sit
           landing and gallery routes, so it keeps the neutral panel tone. */}
       <header
         className="site-header"
+        data-destination={active}
         data-scene={
           active === 'work' || active === 'vibe' || active === 'collaborate' ? active : undefined
         }

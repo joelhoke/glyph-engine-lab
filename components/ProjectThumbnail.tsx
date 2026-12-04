@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, startTransition, useEffect, useRef, useState } from 'react'
 import { useSystemTheme } from '../engine/useSystemTheme'
 import { getProjectPreview } from '../content/projectPreviews'
 import styles from './ProjectThumbnail.module.css'
@@ -27,7 +27,9 @@ export default memo(function ProjectThumbnail({ src, href, preview, active, alt 
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
     observer.observe(node)
     const query = matchMedia('(prefers-reduced-motion: reduce)')
-    const updateMotion = () => setMotion(!query.matches)
+    // A large looping catalog can deliver dozens of media-query events at once.
+    // Batch these non-input updates instead of nesting synchronous React renders.
+    const updateMotion = () => startTransition(() => setMotion(!query.matches))
     const updateVisibility = () => setPageVisible(!document.hidden)
     updateMotion(); updateVisibility()
     query.addEventListener('change', updateMotion)

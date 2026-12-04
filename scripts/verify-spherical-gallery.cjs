@@ -127,7 +127,7 @@ try {
   assert.deepEqual(GALLERY_PALETTES.map(p => p.colors.length), [5, 5, 6, 5, 5, 6, 5])
   const catalog = buildGalleryCatalog()
   const expected = [
-    'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
+    'neon-sign', 'pettyshetty', 'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
     'joelops/demo', 'type-lab/orbit-toy', 'type-lab/glass-playground', 'type-lab/logo-studio',
     'golden-age-collectables/mild', 'golden-age-collectables/medium', 'november-2026', 'october-2026',
   ]
@@ -140,7 +140,11 @@ try {
   assert(catalog.some(i => i.id === 'joelops/demo'))
   assert(!JSON.stringify(catalog).match(/passwordHash|pbkdf2|tokenVersion/))
   for (const item of catalog) {
-    assert(item.preview, `${item.id} needs its dedicated preview`)
+    assert(fs.existsSync(path.join(root, 'public', item.poster.split('?')[0])), `Missing ${item.poster}`)
+    if (!item.preview) {
+      assert(item.action.kind === 'link' && item.action.reel && item.action.embedHref, `${item.id} needs a preview or its player/reel presentation`)
+      continue
+    }
     for (const asset of [item.poster, item.preview]) assert(fs.existsSync(path.join(root, 'public', asset.split('?')[0])), `Missing ${asset}`)
     const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', path.join(root, 'public', item.preview.split('?')[0])], { encoding: 'utf8' }))
     assert(info.format.duration >= 4 && info.format.duration <= 8.1)

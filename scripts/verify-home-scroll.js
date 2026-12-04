@@ -8,7 +8,7 @@ const out = fs.mkdtempSync(path.join(root, 'tmp-verify-home-scroll-'))
 try {
   execFileSync(path.join(root, 'node_modules/.bin/tsc'), [
     'engine/homeNavigation.ts', '--outDir', out, '--module', 'commonjs',
-    '--target', 'es2020', '--skipLibCheck',
+    '--target', 'es2020', '--skipLibCheck', '--resolveJsonModule', '--esModuleInterop',
   ], { cwd: root, stdio: 'inherit' })
   const { createHomeScrollRecorder, writeHomeHistoryEntry, readHomeHistoryEntry } = require(path.join(out, 'engine/homeNavigation.js'))
   let now = 0, serial = 0, scrollY = 0

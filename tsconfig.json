@@ -34,6 +34,7 @@
   "exclude": [
     "node_modules",
     "tmp-proto-build",
-    "workers"
+    "workers",
+    "vendor/gallery-packages/source"
   ]
 }
