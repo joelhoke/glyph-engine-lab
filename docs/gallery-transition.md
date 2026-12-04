@@ -124,3 +124,16 @@ The existing `verify-gallery-hover.cjs` card-edge assertion (line 92) also fails
 on the unchanged live site at the same step; it is not a release regression.
 The larger catalog exposed nested reduced-motion thumbnail updates; these are
 now batched with React transitions, and reduced-motion navigation passes.
+
+## Landing catalog readiness
+
+The portfolio only exposes transition readiness after the initial creations
+request settles and the React adapter applies the complete catalog. Otherwise a
+nonempty response queued during the morph changes the spherical pattern at
+`finishTransition()`, moving projects such as November just after they land.
+The existing 350 ms readiness timeout still bounds slow responses; failures use
+the built-in catalog. No package geometry or motion changes are needed.
+
+`verify-gallery-landing.mjs` reproduces the original slot change with a delayed,
+nonempty creations response, and checks stable November endpoints plus slow and
+failed responses in Chromium and WebKit.

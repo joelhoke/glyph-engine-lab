@@ -108,11 +108,14 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
   const { galleryReady } = useGalleryTransition()
   const controller = useRef<GalleryController | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
+  const [catalogReady, setCatalogReady] = useState(false)
   const [selection, setSelection] = useState<GallerySelection | null>(null)
   const [reduced, setReduced] = useState(true), [visible, setVisible] = useState(true)
   const ready = useCallback((value: GalleryController | null) => {
     controller.current = value
-    galleryReady(value)
+    // Mount readiness alone is too early: the initial community response can
+    // change the pattern's spacing after the transition has measured it.
+    if (!value) galleryReady(null)
   }, [galleryReady])
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -182,7 +185,8 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
           },
         }
       })
-      if (entries.length) setItems([...initialItems, ...entries])
+      setItems([...initialItems, ...entries])
+      setCatalogReady(true)
     })
     return () => {
       live = false
@@ -198,6 +202,14 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
     }
   }, [items])
   const catalog = useMemo(() => items.map((item) => adapt(item, origin)), [items, origin])
+  useEffect(() => {
+    if (!catalogReady) return
+    // The child adapter applies catalog updates in its effect before this parent
+    // effect exposes the controller. The coordinator's 350 ms budget still bounds
+    // slow requests, which continue via its ordinary navigation fallback.
+    galleryReady(controller.current)
+    return () => galleryReady(null)
+  }, [catalogReady, catalog, galleryReady])
   return (
     <main id="main-content" className={adapter.root} onClick={event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
