@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collaborate conversation lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20231f;
+      --muted: #686d65;
+      --paper: #f3f0e9;
+      --card: rgba(255, 255, 252, 0.86);
+      --line: rgba(32, 35, 31, 0.16);
+      --current: #617066;
+      --improved: #a05d35;
+      --guided: #6c54a5;
+      --good: #397153;
+      --bad: #9d443c;
+      --shadow: 0 18px 55px rgba(48, 42, 31, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 8%, rgba(160, 93, 53, 0.12), transparent 30rem),
+        radial-gradient(circle at 90% 18%, rgba(108, 84, 165, 0.12), transparent 28rem),
+        var(--paper);
+      font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, textarea, input { font: inherit; }
+    button { color: inherit; }
+    main { width: min(1480px, calc(100% - 32px)); margin: 0 auto; padding: 44px 0 64px; }
+    .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 32px; margin-bottom: 28px; }
+    .eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { max-width: 780px; margin: 0; font: 500 clamp(34px, 5vw, 62px)/1.02 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+    .intro { max-width: 700px; margin: 16px 0 0; color: var(--muted); font-size: 16px; }
+    .status-cluster { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.55); font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .pill.ready .dot { background: var(--good); box-shadow: 0 0 0 3px rgba(57,113,83,.12); }
+    .pill.missing .dot { background: var(--bad); box-shadow: 0 0 0 3px rgba(157,68,60,.12); }
+    .composer { padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: rgba(255,255,252,.72); box-shadow: var(--shadow); backdrop-filter: blur(18px); }
+    .notice { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 16px; color: var(--muted); font-size: 12px; }
+    .lab-options { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+    .lab-options label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+    .lab-options input { accent-color: var(--guided); }
+    .starters { display: flex; gap: 8px; overflow-x: auto; padding: 1px 1px 12px; scrollbar-width: thin; }
+    .starter, .secondary, .rating, .followup {
+      border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.62); cursor: pointer;
+    }
+    .starter { flex: 0 0 auto; padding: 8px 11px; font-size: 12px; }
+    .starter:hover, .secondary:hover, .rating:hover, .followup:hover { background: #fff; border-color: rgba(32,35,31,.32); }
+    textarea { width: 100%; min-height: 96px; resize: vertical; padding: 16px; border: 1px solid var(--line); border-radius: 16px; outline: none; background: rgba(255,255,255,.72); color: var(--ink); }
+    textarea:focus { border-color: var(--guided); box-shadow: 0 0 0 3px rgba(108,84,165,.12); }
+    .composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+    .action-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .primary { border: 0; border-radius: 999px; padding: 10px 16px; color: white; background: var(--ink); cursor: pointer; }
+    .primary:disabled { cursor: wait; opacity: .45; }
+    .secondary { padding: 9px 13px; }
+    .turn-count { color: var(--muted); font-size: 12px; }
+    .error-banner { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; color: var(--bad); background: rgba(157,68,60,.08); font-size: 13px; }
+    .error-banner.visible { display: block; }
+    .trace { display: none; margin-top: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(32,35,31,.035); }
+    .trace.visible { display: block; }
+    .trace-title { margin: 0 0 6px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    .trace-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .trace-list li::before { content: "→"; margin-right: 7px; color: var(--muted); }
+    .trace-list li.done::before { content: "✓"; color: var(--good); }
+    .trace-list li.wait::before { content: "↻"; color: var(--guided); }
+    .handoff-preview { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 11px; }
+    .handoff-preview button { flex: 0 0 auto; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.55); color: var(--muted); }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
+    .card { position: relative; min-height: 390px; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+    .card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--accent); }
+    .card[data-variant="current"] { --accent: var(--current); }
+    .card[data-variant="improved"] { --accent: var(--improved); }
+    .card[data-variant="guided"] { --accent: var(--guided); }
+    .card-head { min-height: 106px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .card h2 { margin: 0; font: 500 25px/1.1 Georgia, "Times New Roman", serif; }
+    .card-desc { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+    .result { padding-top: 18px; }
+    .empty { color: var(--muted); font: italic 16px/1.55 Georgia, "Times New Roman", serif; }
+    .answer-heading { margin: 0 0 10px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+    .answer { margin: 0; white-space: pre-wrap; font: 17px/1.58 Georgia, "Times New Roman", serif; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .sources, .followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .source { padding: 5px 8px; border-radius: 7px; background: rgba(32,35,31,.06); color: var(--muted); font-size: 10px; }
+    .followup { padding: 6px 9px; font-size: 11px; }
+    .route { display: none; margin: 16px 0 0; padding: 12px; border-radius: 12px; background: rgba(108,84,165,.07); }
+    .route.visible { display: block; }
+    .route-grid { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: 11px; }
+    .route-grid dt { color: var(--muted); }
+    .route-grid dd { margin: 0; text-align: right; font-weight: 650; }
+    .loading { animation: pulse 1.25s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .45; } }
+    .evaluation { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,252,.58); }
+    .rating-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .rating { padding: 7px 10px; font-size: 12px; }
+    .rating.selected { color: white; border-color: var(--ink); background: var(--ink); }
+    .rating:disabled { cursor: not-allowed; opacity: .38; }
+    .notes { min-width: 180px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.66); }
+    @media (max-width: 980px) {
+      .masthead { grid-template-columns: 1fr; }
+      .status-cluster { justify-content: flex-start; }
+      .cards { grid-template-columns: 1fr; }
+      .card { min-height: 0; }
+      .card-head { min-height: 0; }
+      .evaluation { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Local experiment · nothing is published</p>
+        <h1>Which version feels most like a real conversation?</h1>
+        <p class="intro">Compare the current portfolio guide with a warmer, discovery-oriented version that welcomes professional and everyday conversations.</p>
+      </div>
+      <div class="status-cluster" aria-live="polite">
+        <span class="pill" id="typesafe-status"><span class="dot"></span><span>Checking Jev…</span></span>
+        <span class="pill" id="model-status"><span class="dot"></span><span>Checking model…</span></span>
+      </div>
+    </header>
+
+    <section class="composer" aria-label="Test prompt">
+      <div class="notice">
+        <span>Use synthetic questions only. The default A/B test makes two serialized model calls.</span>
+        <span id="setup-message"></span>
+      </div>
+      <div class="lab-options">
+        <label><input type="checkbox" id="include-jev"> Include Jev-guided C <span>(adds one routing call and one full model generation)</span></label>
+      </div>
+      <div class="starters" aria-label="Suggested tests">
+        <button class="starter" type="button">I knew Joel years ago—what’s he up to now?</button>
+        <button class="starter" type="button">I’m not sure what I need yet. Can you help me think it through?</button>
+        <button class="starter" type="button">What is Joel actually like to work with?</button>
+        <button class="starter" type="button">I may have an opportunity he’d find interesting.</button>
+      </div>
+      <form id="composer-form">
+        <textarea id="prompt" maxlength="800" placeholder="Ask the same question of both versions…" required></textarea>
+        <div class="composer-actions">
+          <span class="turn-count" id="turn-count">Turn 1 of 12</span>
+          <div class="action-group">
+            <button class="secondary" type="button" id="reset">Reset</button>
+            <button class="secondary" type="button" id="copy">Copy session</button>
+            <button class="primary" type="submit" id="compare">Compare responses</button>
+          </div>
+        </div>
+        <div class="error-banner" id="error"></div>
+        <div class="trace" id="trace">
+          <p class="trace-title">Live operational trace</p>
+          <ul class="trace-list" id="trace-list"></ul>
+        </div>
+        <div class="handoff-preview">
+          <button type="button" disabled>Share conversation with Joel</button>
+          <span>Production consent handoff preview only. This local lab stores nothing.</span>
+        </div>
+      </form>
+    </section>
+
+    <section class="cards" aria-live="polite">
+      <article class="card" data-variant="current">
+        <div class="card-head">
+          <p class="eyebrow">A · Baseline</p>
+          <h2>Current</h2>
+          <p class="card-desc">Production prompt, complete profile aliases, keyword routing behavior.</p>
+        </div>
+        <div class="result" id="result-current"><p class="empty">Your first comparison will appear here.</p></div>
+      </article>
+      <article class="card" data-variant="improved">
+        <div class="card-head">
+          <p class="eyebrow">B · Prompt treatment</p>
+          <h2>Improved</h2>
+          <p class="card-desc">Everyday language, shorter replies, and organic discovery without turning the visitor into a lead form.</p>
+        </div>
+        <div class="result" id="result-improved"><p class="empty">This isolates the effect of prompt composition.</p></div>
+      </article>
+      <article class="card" data-variant="guided">
+        <div class="card-head">
+          <p class="eyebrow">C · Routed treatment</p>
+          <h2>Jev-guided</h2>
+          <p class="card-desc">Improved prompt plus typed intent, response move, and continuity judgments.</p>
+        </div>
+        <div class="route" id="route"></div>
+        <div class="result" id="result-guided"><p class="empty">Optional. Enable Jev above to include this treatment.</p></div>
+      </article>
+    </section>
+
+    <section class="evaluation" aria-label="Evaluation notes">
+      <strong>Best this turn</strong>
+      <div class="rating-group" id="ratings">
+        <button class="rating" type="button" data-rating="current">Current</button>
+        <button class="rating" type="button" data-rating="improved">Improved</button>
+        <button class="rating" type="button" data-rating="guided">Jev-guided</button>
+        <button class="rating" type="button" data-rating="tie">No clear winner</button>
+      </div>
+      <input class="notes" id="notes" placeholder="What felt different?">
+    </section>
+  </main>
+
+  <script>
+    const variants = ['current', 'improved', 'guided']
+    const histories = { current: [], improved: [], guided: [] }
+    const session = []
+    const form = document.querySelector('#composer-form')
+    const prompt = document.querySelector('#prompt')
+    const compare = document.querySelector('#compare')
+    const error = document.querySelector('#error')
+    const routePanel = document.querySelector('#route')
+    const turnCount = document.querySelector('#turn-count')
+    const includeJev = document.querySelector('#include-jev')
+    const trace = document.querySelector('#trace')
+    const traceList = document.querySelector('#trace-list')
+    let selectedRating = null
+    let ready = false
+    let typesafeReady = false
+    let modelReady = false
+    let comparisonHealthy = true
+
+    function label(value) {
+      return String(value ?? '').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+    }
+
+    function statusPill(element, isReady, readyText, missingText) {
+      element.classList.toggle('ready', isReady)
+      element.classList.toggle('missing', !isReady)
+      element.querySelector('span:last-child').textContent = isReady ? readyText : missingText
+    }
+
+    function updateReady() {
+      ready = modelReady && (!includeJev.checked || typesafeReady)
+      compare.disabled = !ready || !comparisonHealthy
+      document.querySelector('#setup-message').textContent = ready
+        ? 'Ready for live comparison.'
+        : includeJev.checked && !typesafeReady
+          ? 'Add the TypeSafe key, then restart.'
+          : 'Add model credentials, then restart.'
+    }
+
+    function updateModeUI() {
+      document.querySelector('[data-rating="guided"]').disabled = !includeJev.checked
+      prompt.placeholder = includeJev.checked
+        ? 'Ask the same question of all three versions…'
+        : 'Ask the same question of both versions…'
+      if (!histories.current.length) {
+        document.querySelector('#result-guided').innerHTML = includeJev.checked
+          ? '<p class="empty">Routing metadata will appear with the answer.</p>'
+          : '<p class="empty">Optional. Enable Jev above to include this treatment.</p>'
+      }
+      updateReady()
+    }
+
+    async function loadStatus() {
+      try {
+        const response = await fetch('/api/status')
+        const status = await response.json()
+        typesafeReady = status.typesafeReady
+        modelReady = status.modelReady
+        statusPill(document.querySelector('#typesafe-status'), typesafeReady, 'Jev ready', 'Jev key missing')
+        statusPill(document.querySelector('#model-status'), modelReady, `Model ready · ${status.candidates[0]}`, 'Model credentials missing')
+        updateReady()
+      } catch (statusError) {
+        showError(statusError.message)
+      }
+    }
+
+    function showError(message = '') {
+      error.textContent = message
+      error.classList.toggle('visible', Boolean(message))
+    }
+
+    function clearTrace() {
+      clearElement(traceList)
+      trace.classList.remove('visible')
+    }
+
+    function addTrace(message, state = '') {
+      trace.classList.add('visible')
+      const item = document.createElement('li')
+      item.className = state
+      item.textContent = message
+      traceList.append(item)
+    }
+
+    function variantLabel(variant) {
+      return variant === 'current' ? 'Current' : variant === 'improved' ? 'Improved' : 'Jev-guided'
+    }
+
+    function renderProgress(event) {
+      const name = variantLabel(event.variant)
+      if (event.status === 'routing') addTrace('Jev is classifying intent, move, and continuity…')
+      if (event.status === 'requesting') addTrace(`${name}: provider request ${event.attempt} started`)
+      if (event.status === 'retrying') addTrace(`${name}: ${event.reason}; retrying in ${(event.delayMs / 1000).toFixed(1)}s`, 'wait')
+      if (event.status === 'validated') addTrace(`${name}: response validated in ${(event.latencyMs / 1000).toFixed(1)}s`, 'done')
+    }
+
+    function clearElement(element) {
+      while (element.firstChild) element.removeChild(element.firstChild)
+    }
+
+    function renderLoading(variant) {
+      const root = document.querySelector(`#result-${variant}`)
+      clearElement(root)
+      const text = document.createElement('p')
+      text.className = 'empty loading'
+      text.textContent = variant === 'guided' ? 'Jev is reading the exchange, then directing the response…' : 'Composing a grounded response…'
+      root.append(text)
+    }
+
+    function renderVariant(variant, result) {
+      const root = document.querySelector(`#result-${variant}`)
+      clearElement(root)
+      if (!result?.ok) {
+        const text = document.createElement('p')
+        text.className = 'empty'
+        text.textContent = result?.error ?? 'This variant failed.'
+        root.append(text)
+        return false
+      }
+      const heading = document.createElement('h3')
+      heading.className = 'answer-heading'
+      heading.textContent = result.heading
+      const answer = document.createElement('p')
+      answer.className = 'answer'
+      answer.textContent = result.answer
+      root.append(heading, answer)
+
+      const sources = document.createElement('div')
+      sources.className = 'sources'
+      for (const source of result.sourceCards ?? []) {
+        const item = document.createElement('span')
+        item.className = 'source'
+        item.textContent = source.label
+        sources.append(item)
+      }
+      root.append(sources)
+
+      const followups = document.createElement('div')
+      followups.className = 'followups'
+      for (const followUp of result.followUps ?? []) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'followup'
+        button.textContent = followUp
+        button.title = 'Use this as the next question for all variants'
+        button.addEventListener('click', () => { prompt.value = followUp; prompt.focus() })
+        followups.append(button)
+      }
+      root.append(followups)
+
+      const meta = document.createElement('div')
+      meta.className = 'meta'
+      const values = [result.modelClass, `${result.latencyMs} ms`, result.usage?.inputTokens ? `${result.usage.inputTokens} in` : null, result.usage?.outputTokens ? `${result.usage.outputTokens} out` : null]
+      for (const value of values.filter(Boolean)) {
+        const item = document.createElement('span')
+        item.textContent = value
+        meta.append(item)
+      }
+      root.append(meta)
+      return true
+    }
+
+    function renderRoute(routing) {
+      clearElement(routePanel)
+      routePanel.classList.toggle('visible', Boolean(routing))
+      if (!routing) return
+      const list = document.createElement('dl')
+      list.className = 'route-grid'
+      const rows = [
+        ['Intent', `${label(routing.intent.choice)} · ${(routing.intent.confidence * 100).toFixed(0)}%`],
+        ['Move', `${label(routing.move.choice)} · ${(routing.move.confidence * 100).toFixed(0)}%`],
+        ['Continuity', `${(routing.continuity * 100).toFixed(0)}%`],
+        ['Jev latency', `${routing.latencyMs} ms`],
+      ]
+      for (const [name, value] of rows) {
+        const term = document.createElement('dt')
+        term.textContent = name
+        const description = document.createElement('dd')
+        description.textContent = value
+        list.append(term, description)
+      }
+      routePanel.append(list)
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      if (!ready || !comparisonHealthy) return
+      const message = prompt.value.trim()
+      if (!message) return
+      const useJev = includeJev.checked
+      const activeVariants = useJev ? variants : ['current', 'improved']
+      showError('')
+      clearTrace()
+      compare.disabled = true
+      compare.textContent = 'Comparing one at a time…'
+      document.querySelector('#setup-message').textContent = `Running ${activeVariants.length} serialized model calls; results appear as each finishes.`
+      activeVariants.forEach((variant) => {
+        histories[variant].push({ role: 'user', content: message })
+        renderLoading(variant)
+      })
+      if (!useJev) {
+        const guided = document.querySelector('#result-guided')
+        guided.innerHTML = '<p class="empty">Skipped in quality-focus mode. Enable Jev after Reset to compare routing.</p>'
+      }
+      renderRoute(null)
+      const received = {}
+      let routing = null
+      try {
+        const response = await fetch('/api/compare', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ histories, includeJev: useJev }),
+        })
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}))
+          throw new Error(body.error ?? 'Comparison failed')
+        }
+        if (!response.body) throw new Error('This browser cannot read the live response stream.')
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        let complete = false
+        const handleEvent = (item) => {
+          if (item.type === 'progress') renderProgress(item)
+          if (item.type === 'routing') {
+            routing = item.routing
+            renderRoute(routing)
+            addTrace(`Jev: routing completed in ${routing.latencyMs} ms`, 'done')
+          }
+          if (item.type === 'variant') {
+            received[item.variant] = item.result
+            const succeeded = renderVariant(item.variant, item.result)
+            if (succeeded) histories[item.variant].push({ role: 'assistant', content: item.result.answer })
+          }
+          if (item.type === 'error') throw new Error(item.error ?? 'Comparison failed')
+          if (item.type === 'complete') complete = true
+        }
+        while (true) {
+          const chunk = await reader.read()
+          buffer += decoder.decode(chunk.value ?? new Uint8Array(), { stream: !chunk.done })
+          const lines = buffer.split('\n')
+          buffer = lines.pop() ?? ''
+          for (const line of lines) if (line.trim()) handleEvent(JSON.parse(line))
+          if (chunk.done) break
+        }
+        if (buffer.trim()) handleEvent(JSON.parse(buffer))
+        if (!complete) throw new Error('The comparison stream ended early.')
+        const successes = activeVariants.map((variant) => Boolean(received[variant]?.ok))
+        session.push({ question: message, variants: received, routing, includeJev: useJev, rating: null, notes: '' })
+        selectedRating = null
+        document.querySelectorAll('.rating').forEach((button) => button.classList.remove('selected'))
+        document.querySelector('#notes').value = ''
+        prompt.value = ''
+        const turns = histories.current.filter((item) => item.role === 'user').length
+        turnCount.textContent = `Turn ${Math.min(turns + 1, 12)} of 12`
+        includeJev.disabled = true
+        comparisonHealthy = successes.every(Boolean)
+        if (!comparisonHealthy) showError('At least one variant failed. Reset before testing conversational follow-ups.')
+      } catch (requestError) {
+        activeVariants.forEach((variant) => {
+          if (histories[variant].at(-1)?.role === 'user') histories[variant].pop()
+        })
+        comparisonHealthy = false
+        showError(requestError.message)
+      } finally {
+        compare.disabled = !ready || !comparisonHealthy
+        compare.textContent = 'Compare responses'
+        document.querySelector('#setup-message').textContent = 'Ready for live comparison.'
+      }
+    })
+
+    document.querySelectorAll('.starter').forEach((button) => {
+      button.addEventListener('click', () => { prompt.value = button.textContent; prompt.focus() })
+    })
+
+    document.querySelector('#reset').addEventListener('click', () => {
+      variants.forEach((variant) => {
+        histories[variant].length = 0
+        const root = document.querySelector(`#result-${variant}`)
+        root.innerHTML = `<p class="empty">${variant === 'current' ? 'Your first comparison will appear here.' : variant === 'improved' ? 'This isolates the effect of prompt composition.' : 'Routing metadata will appear with the answer.'}</p>`
+      })
+      session.length = 0
+      prompt.value = ''
+      selectedRating = null
+      comparisonHealthy = true
+      includeJev.disabled = false
+      document.querySelectorAll('.rating').forEach((button) => button.classList.remove('selected'))
+      document.querySelector('#notes').value = ''
+      turnCount.textContent = 'Turn 1 of 12'
+      renderRoute(null)
+      showError('')
+      clearTrace()
+      updateModeUI()
+    })
+
+    includeJev.addEventListener('change', updateModeUI)
+
+    document.querySelector('#ratings').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-rating]')
+      if (!button) return
+      selectedRating = button.dataset.rating
+      document.querySelectorAll('.rating').forEach((item) => item.classList.toggle('selected', item === button))
+      if (session.length) session.at(-1).rating = selectedRating
+    })
+
+    document.querySelector('#notes').addEventListener('input', (event) => {
+      if (session.length) session.at(-1).notes = event.target.value
+    })
+
+    document.querySelector('#copy').addEventListener('click', async () => {
+      if (!session.length) return showError('Run a comparison before copying the session.')
+      try {
+        await navigator.clipboard.writeText(JSON.stringify({ generatedAt: new Date().toISOString(), session }, null, 2))
+        showError('')
+        const button = document.querySelector('#copy')
+        const original = button.textContent
+        button.textContent = 'Copied'
+        setTimeout(() => { button.textContent = original }, 1200)
+      } catch (copyError) {
+        showError(`Could not copy: ${copyError.message}`)
+      }
+    })
+
+    updateModeUI()
+    loadStatus()
+  </script>
+</body>
+</html>

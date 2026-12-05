@@ -19,7 +19,9 @@
     "verify:vibe-memento": "node scripts/verify-vibe-memento.js",
     "verify:vibe-session-store": "node scripts/verify-vibe-session-store.js",
     "verify:intro-reveal": "node scripts/verify-intro-reveal.js",
-    "verify:creations-api": "node scripts/verify-creations-api.js"
+    "verify:creations-api": "node scripts/verify-creations-api.js",
+    "eval:jev-routing": "node scripts/evals/jev-routing.mjs",
+    "lab:collaborate": "node scripts/lab/collaborate-lab.mjs"
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.8",
