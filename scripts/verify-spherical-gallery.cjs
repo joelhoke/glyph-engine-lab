@@ -10,10 +10,10 @@ try {
   execFileSync(path.join(root, 'node_modules/.bin/tsc'), ['components/gallery/galleryGeometry.ts', 'components/gallery/galleryCatalog.ts', 'content/galleryArtwork.ts', 'content/projectPreviews.ts',
     '--outDir', out, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--esModuleInterop', '--jsx', 'react-jsx', '--resolveJsonModule'], { cwd: root, stdio: 'inherit' })
   const { galleryPattern, galleryMetrics, visibleTiles, projectTile, projectedCorners, tileTransform, unprojectTilePoint, diagonalWheel, createGalleryWheelInput, seededRandom, wrap } = require(path.join(out, 'components/gallery/galleryGeometry.js'))
-  const { buildGalleryCatalog } = require(path.join(out, 'components/gallery/galleryCatalog.js'))
+  const { buildGalleryCatalog, buildHomeGalleryProjects } = require(path.join(out, 'components/gallery/galleryCatalog.js'))
   const { GALLERY_PALETTES } = require(path.join(out, 'content/galleryArtwork.js'))
   const { PROJECT_PREVIEWS, getProjectPreview } = require(path.join(out, 'content/projectPreviews.js'))
-  const revisionedAssets = ['/gallery/loonz', '/gallery/particle-flow'].flatMap(href => Object.values(PROJECT_PREVIEWS[href]))
+  const revisionedAssets = [...['/gallery/loonz', '/gallery/particle-flow'].flatMap(href => Object.values(PROJECT_PREVIEWS[href])), PROJECT_PREVIEWS['/gallery/pettyshetty'].video]
   for (const asset of revisionedAssets) {
     const url = new URL(asset, 'http://localhost')
     const bytes = fs.readFileSync(path.join(root, 'public', url.pathname))
@@ -126,6 +126,9 @@ try {
   for (let i = 0; i < 100; i++) { assert.equal(a(), b()); assert.notEqual(b(), c()); a() }
   assert.deepEqual(GALLERY_PALETTES.map(p => p.colors.length), [5, 5, 6, 5, 5, 6, 5])
   const catalog = buildGalleryCatalog()
+  for (const home of buildHomeGalleryProjects()) {
+    assert.equal(home.preview, catalog.find(item => item.id === home.id).preview, `${home.id}: homepage retains the catalog preview`)
+  }
   const expected = [
     'neon-sign', 'pettyshetty', 'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
     'joelops/demo', 'type-lab/orbit-toy', 'type-lab/glass-playground', 'type-lab/logo-studio',

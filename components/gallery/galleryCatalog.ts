@@ -65,6 +65,6 @@ export function buildGalleryCatalog(): CatalogItem[] {
 
 /** Explicit public projection; never send the prototype manifest to the client. */
 export function buildHomeGalleryProjects(): HomeGalleryProject[] {
-  return buildGalleryCatalog().map(({ id, publishedAt, title, collection, summary, href, embedHref, reel, thumbnail, requiresPassword, action }) =>
-    ({ id, publishedAt, title, collection, summary, href, embedHref, reel, thumbnail, requiresPassword, galleryAction: action }))
+  return buildGalleryCatalog().map(({ id, publishedAt, title, collection, summary, href, embedHref, reel, thumbnail, preview, requiresPassword, action }) =>
+    ({ id, publishedAt, title, collection, summary, href, embedHref, reel, thumbnail, preview, requiresPassword, galleryAction: action }))
 }

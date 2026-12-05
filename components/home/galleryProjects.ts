@@ -15,5 +15,7 @@ export type HomeGalleryProject = {
   /** Shared gallery behavior, including media-only entries such as monthly recaps. */
   galleryAction?: GalleryItem['action']
   thumbnail: string
+  /** Short public hover clip, including entries without a project route. */
+  preview?: string
   requiresPassword: boolean
 }
