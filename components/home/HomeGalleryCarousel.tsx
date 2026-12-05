@@ -13,7 +13,7 @@ const GalleryDialog = dynamic(() => import('../gallery/GalleryDialog'))
 function ProjectImage({ project }: { project: HomeGalleryProject }) {
   return (
     <span className="home-project-image">
-      <ProjectThumbnail src={project.thumbnail} href={project.href} title={project.title} />
+      <ProjectThumbnail src={project.thumbnail} href={project.href} preview={project.preview} title={project.title} />
     </span>
   )
 }
@@ -25,6 +25,8 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
   portrait: ReactNode
 }) {
   const trackRef = useRef<HTMLUListElement>(null)
+  const moveRef = useRef<(direction: number) => void>(() => {})
+  const progressRef = useRef(0)
   const trackId = useId()
   const looping = projects.length > 1
   const [copiesBefore, setCopiesBefore] = useState(2)
@@ -55,65 +57,90 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
   useEffect(() => {
     const track = trackRef.current
     if (!track || !looping) return
+    let step = 0
     let period = 0
     let settleTimer: ReturnType<typeof setTimeout>
-    let snapFrame = 0
-    const jump = (offset: number) => {
-      // Reposition between identical copies without animating or snapping
-      // through the intervening projects.
-      cancelAnimationFrame(snapFrame)
-      track.style.scrollSnapType = 'none'
-      track.scrollLeft = offset
-      snapFrame = requestAnimationFrame(() => { track.style.scrollSnapType = '' })
+    let touching = false
+    let lastInput = 0
+    let lastScroll = 0
+    let target: number | null = null
+    const idleDelay = 200
+    const behavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' as const : 'smooth' as const
+    const jump = (left: number) => track.scrollTo({ left, behavior: 'instant' })
+    const schedule = () => {
+      clearTimeout(settleTimer)
+      if (!touching) settleTimer = setTimeout(settle, Math.max(0, idleDelay - (performance.now() - Math.max(lastInput, lastScroll))))
     }
     const settle = () => {
-      clearTimeout(settleTimer)
+      if (touching || !step) return
+      if (performance.now() - Math.max(lastInput, lastScroll) < idleDelay) { schedule(); return }
+      target = null
+      // Preserve the exact released position. Only rebase between identical
+      // copies once input and momentum stop; never snap to a card boundary.
       const offset = galleryLoopOffset(track.scrollLeft, period, copiesBefore)
       if (Math.abs(offset - track.scrollLeft) > 1) jump(offset)
+      progressRef.current = (offset - copiesBefore * period) / period
+    }
+    const interrupt = () => {
+      lastInput = performance.now()
+      if (target !== null) { target = null; jump(track.scrollLeft) }
+      schedule()
+    }
+    const touchStart = () => { touching = true; interrupt() }
+    const touchEnd = () => { touching = false; interrupt() }
+    const onScroll = () => { lastScroll = performance.now(); schedule() }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Tab'].includes(event.key)) interrupt()
     }
     const measure = () => {
       const card = track.firstElementChild
       if (!card) return
-      const css = getComputedStyle(track)
-      const gap = parseFloat(css.columnGap) || 0
-      const nextPeriod = (card.getBoundingClientRect().width + gap) * projects.length
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0
+      const nextStep = card.getBoundingClientRect().width + gap
+      const nextPeriod = nextStep * projects.length
       if (!nextPeriod) return
-      // Keep enough copies on both sides even on unusually wide screens.
       const needed = Math.max(2, Math.ceil(track.clientWidth / nextPeriod) + 1)
+      if (period) progressRef.current = (galleryLoopOffset(track.scrollLeft, period, copiesBefore) - copiesBefore * period) / period
       if (needed !== copiesBefore) { setCopiesBefore(needed); return }
-      const progress = period ? galleryLoopOffset(track.scrollLeft, period, copiesBefore) / period - copiesBefore : 0
+      if (step === nextStep) return
+      target = null
+      step = nextStep
       period = nextPeriod
-      jump((copiesBefore + progress) * period)
+      jump((copiesBefore + progressRef.current) * period)
+      lastScroll = performance.now()
+      schedule()
     }
-    const onScroll = () => {
-      clearTimeout(settleTimer)
-      // Allow touch momentum and smooth arrow scrolling to finish first.
-      // Recenter early only when a large gesture approaches a physical edge.
-      if (track.scrollLeft < period / 2 || track.scrollLeft + track.clientWidth > track.scrollWidth - period / 2) settle()
-      else settleTimer = setTimeout(settle, 160)
+    moveRef.current = direction => {
+      if (!step) return
+      lastInput = performance.now()
+      // Keep repeated arrow presses relative to the pending destination.
+      target = (target ?? track.scrollLeft) + direction * step
+      target = Math.max(0, Math.min(track.scrollWidth - track.clientWidth, target))
+      track.scrollTo({ left: target, behavior: behavior() })
+      schedule()
     }
     const observer = new ResizeObserver(measure)
     observer.observe(track)
     track.addEventListener('scroll', onScroll, { passive: true })
-    track.addEventListener('scrollend', settle)
+    track.addEventListener('wheel', interrupt, { passive: true })
+    track.addEventListener('touchstart', touchStart, { passive: true })
+    track.addEventListener('touchend', touchEnd, { passive: true })
+    track.addEventListener('touchcancel', touchEnd, { passive: true })
+    track.addEventListener('keydown', onKeyDown)
     measure()
     return () => {
       observer.disconnect()
       clearTimeout(settleTimer)
-      cancelAnimationFrame(snapFrame)
-      track.style.scrollSnapType = ''
+      moveRef.current = () => {}
       track.removeEventListener('scroll', onScroll)
-      track.removeEventListener('scrollend', settle)
+      track.removeEventListener('wheel', interrupt)
+      track.removeEventListener('touchstart', touchStart)
+      track.removeEventListener('touchend', touchEnd)
+      track.removeEventListener('touchcancel', touchEnd)
+      track.removeEventListener('keydown', onKeyDown)
     }
   }, [projects.length, looping, copiesBefore])
-  const move = (direction: number) => {
-    const track = trackRef.current
-    const card = track?.firstElementChild
-    if (!track || !card) return
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0
-    track.scrollBy({ left: direction * (card.getBoundingClientRect().width + gap),
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }
+  const move = (direction: number) => moveRef.current(direction)
   return (
     <div className="home-gallery-carousel" role="region" aria-label="Gallery projects" aria-roledescription="carousel">
       <div id="home/gallery" className="home-section-inner home-gallery-heading home-section-anchor">

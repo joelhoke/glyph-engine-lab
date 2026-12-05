@@ -2,12 +2,20 @@
 
 Review locally at http://127.0.0.1:8788/gallery and http://127.0.0.1:8788/#home/gallery.
 
+If local Pages serves MP4 range requests as `200` instead of `206`, WebKit cannot decode the clips. For Safari review, run Next on port 3100 alongside Pages on 8788 and use http://127.0.0.1:3100/#home/gallery. Next serves range-capable media and forwards API requests to Pages.
+
 - Switch the system appearance between Light and Dark: Vehicle playground and Global Operations should change both their still image and active motion preview.
 - In spherical and Grid views, hover a project, then leave it: only the active preview should play. Repeat in the homepage carousel and legacy collection pages.
 - Open Global Operations in the portfolio: its linked prototype teaser uses the same themed artwork. Documentary case-study screenshots retain their original appearance.
 - With reduced motion enabled, thumbnails remain still. Failed video playback retains the themed poster.
+- Swipe slowly backward and forward in the homepage carousel, reverse direction, and interrupt an arrow animation with a swipe. Movement should follow the gesture and stop freely between cards after momentum ends, without snapping. Arrow buttons advance by one card from the current position. Repeat across the first/last project boundary in Safari.
+- Hover or keyboard-focus Particle Flow, November, October and PettyShetty. Each should play; leaving pauses it. A temporary playback interruption must not disable future hovers.
+
+Run `node scripts/verify-home-carousel.cjs` for Chromium/WebKit gesture and playback regressions (defaults to port 3100; set `GALLERY_PREVIEW_URL` for the Pages preview). Existing `verify-gallery-hover.cjs`, `verify-gallery-loop.js` and `verify-spherical-gallery.cjs` cover wrapping, accessibility and media/catalog integrity.
 
 ## Media provenance
+
+PettyShetty's six-second, audio-free hover clip is captured from the existing local public game by `scripts/capture-pettyshetty-preview.cjs`. It shows two keyboard flips and successful catches without changing the game or submitting scores. The existing poster remains in use. After recapturing, review the carousel and grid crops and update the clip's SHA-256 URL revision in `content/projectPreviews.ts`.
 
 Vehicle's dark poster and eight-second muted clip are captured from the existing public garage runtime with `setNight(true)`, then encoded by `scripts/build-gallery-previews.mjs`. This uses the actual night lighting, road and headlights, without an image filter.
 
