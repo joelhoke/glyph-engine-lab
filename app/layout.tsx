@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { Cabin } from 'next/font/google'
 import ThemeReady from '../components/ThemeReady'
 import { RECRUITER_LINKS } from '../content/site'
@@ -99,14 +100,15 @@ export const metadata: Metadata = {
     }],
   },
   icons: {
-    icon: { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
-    apple: { url: '/apple-icon-180x180.png', type: 'image/png', sizes: '180x180' },
+    icon: { url: '/favicon-32x32.png?v=jh-vector-3', type: 'image/png', sizes: '32x32' },
+    apple: { url: '/apple-icon-180x180.png?v=jh-vector-3', type: 'image/png', sizes: '180x180' },
   },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <Script src="/assets/branding/favicon.js?v=jh-vector-3" strategy="afterInteractive" />
       <body className={cabin.variable}>
         {/* Inline first so the branded chrome never flashes unstyled when the
             external stylesheet is slow, blocked, or rejected. */}

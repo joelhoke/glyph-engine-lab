@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brandStagedSource, finishBranding } from '../../../scripts/studio-branding/branding.mjs';
 
 const revision = 'c4f66779efcc3bfa7bdb616b900449363635ee8c';
 if (!process.argv[2]) throw Error('Supply the GradientBuilder checkout with its locked dependencies installed.');
@@ -24,10 +25,12 @@ try {
   }
   await cp(join(here, 'presets.ts'), join(stage, 'src/core/presets.ts'));
   await cp(join(here, 'presets'), join(stage, 'src/core/presets'), { recursive: true });
+  await brandStagedSource('gradient-studio', stage);
   execFileSync('npm', ['run', 'build:gallery'], { cwd: stage, stdio: 'inherit' });
   // Only replace generated files after both engine and editor have built.
   await rm(join(target, 'assets'), { recursive: true, force: true });
   await cp(join(stage, 'gallery-dist'), target, { recursive: true });
+  await finishBranding('gradient-studio', target);
   await cp(join(stage, 'engine-dist/gradient-engine.js'), join(target, 'gradient-engine.js'));
   const hash = createHash('sha256').update(await readFile(join(target, 'gradient-engine.js'))).digest('hex').slice(0, 12);
   const runtime = join(here, 'runtime.ts');

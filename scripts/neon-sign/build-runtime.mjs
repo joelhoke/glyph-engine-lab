@@ -5,6 +5,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { brandStagedSource, finishBranding } from '../studio-branding/branding.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const source = path.resolve(process.argv[2] || '../NeonSign');
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'neon-runtime-'));
@@ -14,12 +15,14 @@ await fs.symlink(path.join(source, 'node_modules'), path.join(temp, 'node_module
 // Keep both bundled experiences on the user-approved host default.
 await fs.copyFile(path.join(root, 'components/gallery/neon-sign/defaultScene.ts'), path.join(temp, 'src/core/defaultScene.ts'));
 if (process.argv.includes('--studio')) {
+  await brandStagedSource('neon-sign', temp);
   for (const file of ['vite.config.ts', 'package.json', 'index.html']) await fs.copyFile(path.join(source, file), path.join(temp, file));
   await fs.cp(path.join(source, 'public'), path.join(temp, 'public'), { recursive: true });
   execFileSync(process.execPath, [path.join(source, 'node_modules/vite/bin/vite.js'), 'build', '--mode', 'gallery', '--configLoader', 'runner'], { cwd: temp, stdio: 'inherit' });
   const destination = path.join(root, 'public/assets/gallery/neon-sign-studio');
   await fs.rm(path.join(destination, 'assets'), { recursive: true, force: true });
   await fs.cp(path.join(temp, 'dist'), destination, { recursive: true });
+  await finishBranding('neon-sign', destination);
 }
 
 let renderer = await fs.readFile(path.join(temp, 'src/core/renderer.ts'), 'utf8');

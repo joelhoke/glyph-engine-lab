@@ -48,6 +48,10 @@ Neon Trip credits [TatsuyaM](https://x.com/tatsuyabot/status/2119268136855962042
 
 ## Small edits
 
+Full studio logos, name accents, export entry buttons, and favicons use the shared
+portfolio branding build adapters. See `scripts/studio-branding/README.md` for
+palette settings, regeneration, and the pinned Neon Trip/DarkWater build helpers.
+
 - Gallery titles, summaries, order, and image paths: `content/galleryPlaygrounds.ts`.
 - Shared spacing, breakpoint, artwork height: `playground.module.css`. Desktop
   controls are 20rem wide; the single-column layout begins below 768px.
