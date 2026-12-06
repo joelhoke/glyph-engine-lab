@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
+import { brandStagedSource, finishBranding } from '../../../scripts/studio-branding/branding.mjs'
 
 if (process.argv.length !== 4) throw new Error('Pass the original Loonz checkout and the isolated build dependency directory.')
 const source = resolve(process.argv[2])
@@ -25,6 +26,7 @@ try {
   const archive = execFileSync('git', ['-C', source, 'archive', revision, '--', 'app/globals.css', 'app/page.tsx', 'components/loonz', 'lib/loonz', 'public/favicon.svg'])
   execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
   execFileSync('git', ['apply', '--no-index', patch], { cwd: stage })
+  await brandStagedSource('loonz', stage)
   await symlink(dependencies, join(stage, 'node_modules'), 'dir')
   await writeFile(join(stage, 'tsconfig.json'), JSON.stringify({ compilerOptions: { jsx: 'react-jsx', module: 'esnext', target: 'es2022', moduleResolution: 'bundler' } }))
   await writeFile(join(stage, 'main.tsx'), `import { createRoot } from 'react-dom/client'
@@ -66,6 +68,7 @@ createRoot(document.getElementById('root')!).render(<Playground />)
 
   const assets = new Set(await readdir(join(dist, 'assets')))
   await cp(dist, output, { recursive: true })
+  await finishBranding('loonz', output)
   for (const name of await readdir(join(output, 'assets'))) {
     if (!assets.has(name) && /^(index|physics\.worker)-[\w-]+\.(js|css)$/.test(name)) {
       await rm(join(output, 'assets', name))

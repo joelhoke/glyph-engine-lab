@@ -8,6 +8,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { brandSource, finishBranding } from '../../../scripts/studio-branding/branding.mjs'
 
 if (process.argv.length !== 4) throw new Error('Pass the Aurora source checkout and build dependency directory.')
 const source = resolve(process.argv[2])
@@ -33,7 +34,7 @@ const result = await build({
         const original = await readFile(path, 'utf8')
         const contents = original.replace('href="/" aria-label="Aurora home"', 'href="/gallery/gradient-bands" aria-label="Back to Gradient Bands"')
         if (contents === original) throw new Error('Check the Aurora home link against the new source.')
-        return { contents, loader: 'tsx', resolveDir: join(source, 'app') }
+        return { contents: brandSource('gradient-bands', contents), loader: 'tsx', resolveDir: join(source, 'app') }
       })
     },
   }],
@@ -88,3 +89,4 @@ files.set('index.html', `<!doctype html>
 `)
 await mkdir(output, { recursive: true })
 for (const [name, bytes] of files) await writeFile(join(output, name), bytes)
+await finishBranding('gradient-bands', output)

@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Portfolio build of joelhoke/DarkWater @ 0d207080ebb992e98d30d10369bd7b0243301ae9. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090a0e">
+  <title>DarkWater — Full studio</title>
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import './studio.js'
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && !window.darkWater?.settings.paused) {
+      window.darkWater?.actions.pause()
+    }
+  </script>
+</body>
+</html>

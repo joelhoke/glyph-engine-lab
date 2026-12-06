@@ -5,6 +5,7 @@ import { appendFile, copyFile, mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { brandSource, finishBranding } from '../../../scripts/studio-branding/branding.mjs'
 
 const revision = 'f3f105e45564f5083cef99d7299aadf153ce5917'
 const base = '/assets/gallery/three-gradient-studio/'
@@ -28,6 +29,7 @@ await build({
     name: 'portfolio-decoder-paths',
     enforce: 'pre',
     transform(code, id) {
+      if (id === join(source, 'src/App.tsx')) return brandSource('three-gradient', code)
       if (id !== join(source, 'src/assets.ts')) return
       const paths = code.match(/'\/decoders\//g)
       if (paths?.length !== 3) throw Error('Check the upstream decoder paths before packaging.')
@@ -38,6 +40,7 @@ await build({
     },
   }],
 })
+await finishBranding('three-gradient', out)
 
 // Only the loaders' runtime files are needed. Encoder binaries and the
 // upstream test fixture never enter the public build.
