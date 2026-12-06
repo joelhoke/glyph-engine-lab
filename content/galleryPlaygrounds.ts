@@ -11,6 +11,7 @@ export const GALLERY_PLAYGROUNDS: HomeGalleryProject[] = [{
   thumbnail: '/assets/home/flower/plumeria.webp',
   requiresPassword: false,
 }, ...[
+  { id: 'gradient-studio', publishedAt: '2026-12-05', title: 'Gradient Studio', summary: 'Stir a field of color, shape a gradient, and take its motion into your next project.' },
   { id: 'neon-sign', publishedAt: '2026-12-04', title: 'Neon Sign', summary: 'Draw a tube, add your words, and bring a custom neon sign to light.' },
   { id: 'particle-flow', publishedAt: '2026-12-02', title: 'Particle Flow', summary: 'Pull particles toward your pointer or push them away. Watch the mesh gradient follow their motion.' },
   { id: 'neon-trip', publishedAt: '2026-11-20', title: 'Neon Trip', summary: 'Shape luminous color. Explore glowing forms, type, and animated light.' },

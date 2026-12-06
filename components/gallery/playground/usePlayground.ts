@@ -58,6 +58,7 @@ export function usePlayground<S>(settings: S, create: EngineFactory<S>) {
     return () => cancelAnimationFrame(frame)
   }, [ready, active, running, error])
   return { canvas, ref, ready, error, reduced, running, setMenuOpen,
+    pause: () => setIntent('pause'),
     toggle: () => setIntent(running ? 'pause' : 'play'),
     reset: () => { setIntent('auto'); setRevision(value => value + 1) },
   }

@@ -5,10 +5,10 @@ import { PlaygroundIcon, type PlaygroundIconName } from './PlaygroundIcon'
 import PopOutIcon from '../../icons/PopOutIcon'
 import styles from './playground.module.css'
 
-export function PaletteControl({ colors, onChange, disabled = false, label = 'Color palette' }: { colors: readonly string[]; onChange(colors: string[]): void; disabled?: boolean; label?: string }) {
+export function PaletteControl({ colors, onChange, disabled = false, label = 'Color palette', columns = colors.length }: { colors: readonly string[]; onChange(colors: string[]): void; disabled?: boolean; label?: string; columns?: number }) {
   return <fieldset disabled={disabled} className={styles.palette}>
     <legend>{label}</legend>
-    <div className={styles.swatches} style={{ gridTemplateColumns: `repeat(${colors.length}, minmax(0, 1fr))` }}>
+    <div className={styles.swatches} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {colors.map((color, index) => <label key={index} className={styles.swatch}>
         <span className={styles.srOnly}>{label} color {index + 1}</span>
         <input type="color" value={color} onChange={event => onChange(colors.map((value, i) => i === index ? event.target.value : value))} />
@@ -59,7 +59,9 @@ export function ActionButton({ icon, children, className, ...props }: ButtonHTML
   </button>
 }
 
-export function FullStudioLink({ href }: { href: string }) {
+export function FullStudioLink({ href }: { href?: string }) {
+  if (!href) return <span className={styles.studioLink} aria-disabled="true" aria-busy="true"
+    title="Preparing full studio"><PopOutIcon />Open full studio</span>
   return <a className={styles.studioLink} href={href} target="_blank" rel="noopener noreferrer"
     title="Open full studio in a new tab"><PopOutIcon />Open full studio</a>
 }

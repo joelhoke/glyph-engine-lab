@@ -130,7 +130,7 @@ try {
     assert.equal(home.preview, catalog.find(item => item.id === home.id).preview, `${home.id}: homepage retains the catalog preview`)
   }
   const expected = [
-    'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
+    'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'gradient-studio', 'particle-flow', 'droplet', 'cars',
     'joelops/demo', 'type-lab/orbit-toy', 'type-lab/glass-playground', 'type-lab/logo-studio',
     'golden-age-collectables/mild', 'golden-age-collectables/medium', 'november-2026', 'october-2026',
   ]
