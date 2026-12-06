@@ -2,6 +2,8 @@ import RefreshCcwAlt3Icon from '../../icons/RefreshCcwAlt3Icon'
 import styles from './playground.module.css'
 
 const glyphs = {
+  inspect: <><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6M7 10h6M10 7v6" /></>,
+  copy: <><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V3H3v13h5" /></>,
   power: <><path d="M12 2v10M6 5a9 9 0 1 0 12 0" /></>,
   select: <path d="m4 3 6 18 3-7 7-3Z" />,
   pen: <><path d="m4 3 12 4 4 12-9-4Z M4 3l9 9" /><circle cx="13" cy="12" r="2" /></>,

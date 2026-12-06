@@ -1,0 +1,6 @@
+.inspector { display: grid; gap: .55rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: 10px; }
+.sample { height: 3rem; border-radius: 6px; border: 1px solid var(--color-border); }
+.inspector p, .inspector span { color: var(--color-text-muted); font-size: .68rem; line-height: 1.5; }
+.inspector output { user-select: text; font-size: .9rem; }
+.inspector [role=status]:empty { display: none; }
+.objectReset { align-self: end; }
