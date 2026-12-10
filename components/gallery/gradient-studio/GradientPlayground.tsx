@@ -14,7 +14,7 @@ import { usePlayground, type EngineFactory } from "../playground/usePlayground";
 import { useUndoHistory } from "../playground/useUndoHistory";
 import { useLightTheme } from "../playground/useLightTheme";
 import { CANVAS_THEMES } from "../../../engine/theme";
-import { clone, type GradientDocument, type SurfaceKind } from "./model";
+import { clone, isLineSurface, surfaceKinds, surfaceLabels, type GradientDocument, type SurfaceKind } from "./model";
 import { fromPreset, presets, applyPalette } from "./presets";
 import styles from "../playground/playground.module.css";
 import localStyles from "./gradient.module.css";
@@ -111,6 +111,8 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
     setDoc(next);
   }
   const l = doc.layers[0];
+  const lineSurface = l && isLineSurface(l.surface.kind);
+  const inkSurface = lineSurface || l?.surface.kind === "dither";
   const controls = (
     <>
       <div className={styles.settings}>
@@ -154,10 +156,19 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
       {inspected && !hit && <p role="status" className={styles.hint}>No color here. Select a filled area.</p>}
       {l && (
         <>
-          <SelectControl label="Surface" value={l.surface.kind} icon={{ soft: 'glow', halftone: 'noise', tiles: 'elements' }}
+          <SelectControl label="Surface" value={l.surface.kind} buttons icon={{ soft: 'glow', halftone: 'noise', tiles: 'elements',
+            dither: 'noise', 'organic-lines': 'flow', 'straight-lines': 'line', hatching: 'bands' }}
             onChange={value => update(d => { d.layers[0].surface.kind = value as SurfaceKind; })}>
-            <option value="soft">Soft field</option><option value="halftone">Dots</option><option value="tiles">Tiles</option>
+            {surfaceKinds.map(kind => <option key={kind} value={kind}>{kind === "halftone" ? "Dots" : surfaceLabels[kind]}</option>)}
           </SelectControl>
+          {inkSurface && <div className={styles.settings}>
+            <RangeControl label={lineSurface ? "Spacing" : "Pixel size"} value={l.surface.spacing} min={2} max={40} step={1}
+              onChange={v => update(d => { d.layers[0].surface.spacing = v; }, "spacing")} />
+            <RangeControl label="Ink amount" value={l.surface.ink} min={0.05}
+              onChange={v => update(d => { d.layers[0].surface.ink = v; }, "ink")} />
+            {lineSurface && <RangeControl label="Line angle (°)" value={l.surface.lineAngle} min={-180} max={180} step={1}
+              onChange={v => update(d => { d.layers[0].surface.lineAngle = v; }, "lineAngle")} />}
+          </div>}
           <PaletteControl
             columns={4}
             colors={

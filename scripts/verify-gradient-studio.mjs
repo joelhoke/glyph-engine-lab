@@ -189,17 +189,30 @@ try {
   assert.deepEqual(chromatic.layers[0].points.map(p => p.color), approved.layers[0].points.map(p => p.color));
   const surface = page.getByRole('group', { name: 'Surface', exact: true });
   const surfaceFrames = new Set();
-  for (const name of ['Soft field', 'Dots', 'Tiles']) {
+  for (const [name, kind] of Object.entries({
+    'Soft field': 'soft', Dots: 'halftone', Tiles: 'tiles', Dither: 'dither',
+    'Organic lines': 'organic-lines', 'Straight lines': 'straight-lines', Hatching: 'hatching',
+  })) {
     await button(surface, name).click();
     const changed = await documentAt(page);
+    assert.equal(changed.layers[0].surface.kind, kind);
     assert.deepEqual(changed.layers[0].points, chromatic.layers[0].points);
     assert.deepEqual(changed.layers[0].motion, chromatic.layers[0].motion);
     surfaceFrames.add(await page.getByLabel('Interactive gradient', { exact: true }).evaluate(c => c.toDataURL()));
   }
-  assert.equal(surfaceFrames.size, 3, 'Surface choices visibly change the same color field');
+  assert.equal(surfaceFrames.size, 7, 'Surface choices visibly change the same color field');
   await button(page, 'Undo').click();
-  assert.equal((await documentAt(page)).layers[0].surface.kind, 'halftone');
-  await button(surface, 'Tiles').click();
+  assert.equal((await documentAt(page)).layers[0].surface.kind, 'straight-lines');
+  await button(surface, 'Dither').click();
+  await page.getByRole('slider', { name: 'Pixel size' }).fill('14');
+  await page.getByRole('slider', { name: 'Ink amount' }).fill('0.73');
+  await button(surface, 'Hatching').click();
+  await page.getByRole('slider', { name: 'Line angle (°)' }).fill('45');
+  const pattern = await documentAt(page);
+  assert.equal(pattern.layers[0].surface.spacing, 14);
+  assert.equal(pattern.layers[0].surface.ink, 0.73);
+  assert.equal(pattern.layers[0].surface.lineAngle, 45);
+  await openStudio(page, pattern);
   await verifyObjects(page, true);
   console.log('PASS: Presets, actual gesture recording, palette/motion edits, Undo, Reset, themes, reduced motion, and full-studio handoff/3D');
   await page.setViewportSize({ width: 390, height: 844 });

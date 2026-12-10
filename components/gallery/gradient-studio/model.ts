@@ -1,6 +1,19 @@
 export type GradientKind = "linear" | "radial" | "mesh";
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
-export type SurfaceKind = "soft" | "halftone" | "tiles";
+export const surfaceKinds = ["soft", "halftone", "tiles", "dither", "organic-lines", "straight-lines", "hatching"] as const;
+export type SurfaceKind = typeof surfaceKinds[number];
+export const surfaceLabels: Record<SurfaceKind, string> = {
+  soft: "Soft field", halftone: "Halftone", tiles: "Tiles", dither: "Dither",
+  "organic-lines": "Organic lines", "straight-lines": "Straight lines", hatching: "Hatching",
+};
+export function isLineSurface(kind: SurfaceKind) {
+  return kind === "organic-lines" || kind === "straight-lines" || kind === "hatching";
+}
+export function needsSurfaceLayout(kind: SurfaceKind) {
+  return kind === "halftone" || kind === "tiles" || kind === "dither";
+}
+const defaultInk = 0.5;
+const defaultLineAngle = -30;
 export type Vec = { x: number; y: number };
 export type Stop = {
   id: string;
@@ -53,6 +66,8 @@ export interface Layer {
     kind: SurfaceKind;
     halftoneMode: "dots" | "overlay";
     dotSize: number;
+    ink: number;
+    lineAngle: number;
     grain: number;
     dither: number;
     glow: number;
@@ -141,6 +156,8 @@ export function makeLayer(kind: GradientKind = "mesh"): Layer {
       kind: "soft",
       halftoneMode: "dots",
       dotSize: 0.84,
+      ink: defaultInk,
+      lineAngle: defaultLineAngle,
       grain: 0.025,
       dither: 1,
       glow: 0.05,
@@ -352,7 +369,9 @@ export function validateDocument(input: unknown): GradientDocument {
           decay: num(i.decay, 0.1, 3, "Decay"),
         },
         surface: {
-          kind: choice(s.kind, ["soft", "halftone", "tiles"]),
+          kind: choice(s.kind, surfaceKinds),
+          ink: num(s.ink === undefined ? defaultInk : s.ink, 0.05, 1, "Ink amount"),
+          lineAngle: num(s.lineAngle === undefined ? defaultLineAngle : s.lineAngle, -180, 180, "Line angle"),
           halftoneMode: choice(s.halftoneMode, ["dots", "overlay"]),
           dotSize: num(s.dotSize, 0.1, 0.98, "Dot diameter"),
           grain: num(s.grain, 0, 0.3, "Grain"),

@@ -32,13 +32,14 @@ try {
   await page.route('**/__gradient-capture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><style>body{margin:0;background:black}canvas{display:block}</style>' }));
   await page.goto(base + '/__gradient-capture');
   await page.evaluate(async ({ doc, runtimeUrl }) => {
-    const { createRenderer } = await import(runtimeUrl);
+    const { createRenderer, validateDocument } = await import(runtimeUrl);
+    const artwork = validateDocument(doc);
     const engines = {};
     for (const [name, kind, view] of [
       ['tiles', 'tiles', '2d'], ['soft', 'soft', '2d'], ['halftone', 'halftone', '2d'],
       ['cube', 'soft', 'cube'], ['sphere', 'tiles', 'sphere'], ['torus', 'halftone', 'torus'],
     ]) {
-      const source = structuredClone(doc);
+      const source = structuredClone(artwork);
       source.layers[0].surface.kind = kind;
       const canvas = document.createElement('canvas');
       const renderer = createRenderer(canvas, source);

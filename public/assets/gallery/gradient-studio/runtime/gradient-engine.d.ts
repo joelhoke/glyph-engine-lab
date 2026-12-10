@@ -48,7 +48,7 @@ export interface SampleOptions {
 }
 export type GradientKind = "linear" | "radial" | "mesh";
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
-export type SurfaceKind = "soft" | "halftone" | "tiles";
+export type SurfaceKind = typeof surfaceKinds[number];
 export type Vec = {
     x: number;
     y: number;
@@ -108,6 +108,8 @@ export interface Layer {
         kind: SurfaceKind;
         halftoneMode: "dots" | "overlay";
         dotSize: number;
+        ink: number;
+        lineAngle: number;
         grain: number;
         dither: number;
         glow: number;

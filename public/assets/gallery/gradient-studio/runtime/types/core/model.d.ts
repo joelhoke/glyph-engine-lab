@@ -1,6 +1,10 @@
 export type GradientKind = "linear" | "radial" | "mesh";
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
-export type SurfaceKind = "soft" | "halftone" | "tiles";
+export declare const surfaceKinds: readonly ["soft", "halftone", "tiles", "dither", "organic-lines", "straight-lines", "hatching"];
+export type SurfaceKind = typeof surfaceKinds[number];
+export declare const surfaceLabels: Record<SurfaceKind, string>;
+export declare function isLineSurface(kind: SurfaceKind): kind is "organic-lines" | "straight-lines" | "hatching";
+export declare function needsSurfaceLayout(kind: SurfaceKind): kind is "halftone" | "tiles" | "dither";
 export type Vec = {
     x: number;
     y: number;
@@ -60,6 +64,8 @@ export interface Layer {
         kind: SurfaceKind;
         halftoneMode: "dots" | "overlay";
         dotSize: number;
+        ink: number;
+        lineAngle: number;
         grain: number;
         dither: number;
         glow: number;
