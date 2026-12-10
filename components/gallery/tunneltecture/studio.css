@@ -1,0 +1,36 @@
+/* The editor sets color-scheme for System, Light, and Dark. Map its semantic
+   interface colors to the portfolio; the viewer owns both limestone materials. */
+:root[data-studio="tunneltecture"] {
+  --ink: var(--studio-ink);
+  --brand: var(--studio-accent);
+  --muted: light-dark(#44536a, #c5d4ea);
+  --secondary: var(--muted);
+  --paper: light-dark(#fff, #0e1620);
+  --workspace: light-dark(#f4f6f9, #090c12);
+  --field: var(--paper);
+  --control: light-dark(#f4f6f9, #1b2129);
+  --line: light-dark(#dce0e5, #374452);
+  --track: var(--line);
+  --overlay: light-dark(#ffffffeb, #141c26eb);
+  --accent-bg: var(--studio-soft);
+  --accent-text: var(--studio-accent);
+  --thumbnail: light-dark(#8794a5, #aab5c2);
+  --thumbnail-selected: var(--studio-accent);
+  --grid-bg: var(--control);
+  --grid-line: var(--line);
+  --point: var(--paper);
+  --point-stroke: var(--studio-accent);
+  --opening: var(--workspace);
+  --opening-selected: var(--studio-soft);
+}
+.brand { text-decoration: none; }
+.eyebrow, .autosave { color: var(--studio-accent); }
+.marquee { fill: color-mix(in srgb, var(--studio-accent) 18%, transparent); }
+.surface-targets button[aria-pressed=true] { background: var(--studio-soft); color: var(--studio-accent); }
+@media (max-width: 390px) {
+  .topbar { gap: 4px; }
+  .brand span { font-size: 17px; }
+}
+@media (max-width: 359px) {
+  .brand > span:last-child { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+}

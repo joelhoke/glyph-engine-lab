@@ -468,7 +468,7 @@ async function verifyStudioFromDialog(page, content, slug) {
       await button(studio, 'Key gradient').click()
       await studio.locator('.authored-lane button.timeline-key').first().waitFor()
     } else if (slug === 'particle-flow') {
-      await button(studio, 'Export effect').click()
+      await button(studio.locator('header'), 'Export').click()
       const size = studio.getByRole('combobox', exact('Long edge'))
       await size.selectOption('320')
       assert.equal(await size.inputValue(), '320')

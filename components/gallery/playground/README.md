@@ -35,12 +35,15 @@ the project page or gallery dialog. The studio builds live under
 
 | Project | Source revision |
 | --- | --- |
+| Tunneltecture | `joelhoke/tunneltecture`, `e6572b6689dae0b6e7ac4b108655902254ea5c67` |
 | Three.Gradient | `joelhoke/Three.Gradient`, `f3f105e45564f5083cef99d7299aadf153ce5917` |
 | Neon Trip | Private Site `neon-shape-studio`, `bc4365ec82ccc91c1a2e072f14c9f6e12fb2909e` |
 | Loonz | Private Site `loonz-air-studio`, `ab92b396bc4957fbad6a45a13595de855a3310dc` |
 | DarkWater | `joelhoke/DarkWater`, `0d207080ebb992e98d30d10369bd7b0243301ae9` |
 | Gradient Bands | `joelhoke/aurora-bands`, `d82d105c92c33ffafb293cdd2261b7927002cf9d` |
 | Particle Flow | `joelhoke/particle-flow`, `d95becbd1fc6d1608368e0c0f87d77eec99fe862` |
+
+Tunneltecture shares its geometry and on-demand viewer between the playground and full editor. Run `node components/gallery/tunneltecture/build-studio.mjs <checkout>` with the pinned checkout and its locked dependencies installed. The playground follows the system appearance. The full editor also offers a saved Light or Dark preference. Regenerate both posters and seven-second zoom loops with `node scripts/capture-tunneltecture.mjs <checkout>`, then update their SHA-256 revisions in `content/projectPreviews.ts`.
 
 DarkWater's original MIT license and third-party notices live in its `engine/`
 directory. Loonz uses the same `poly2tri` dependency for polygon triangulation.

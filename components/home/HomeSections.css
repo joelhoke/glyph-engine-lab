@@ -174,11 +174,11 @@
   margin: 0; list-style: none; scrollbar-width: thin;
   scrollbar-color: var(--color-accent) transparent;
 }
-.home-gallery-slide { flex: 0 0 clamp(280px, 40vw, 560px); min-width: 0; }
+.home-gallery-slide { display: grid; flex: 0 0 clamp(280px, 40vw, 560px); min-width: 0; }
 /* A finite scrollbar would suggest an endpoint that the looping track lacks. */
 .home-gallery-track--loop { scrollbar-width: none; }
 .home-gallery-track--loop::-webkit-scrollbar { display: none; }
-.home-project { display: block; text-decoration: none; color: var(--color-text); }
+.home-project { display: flex; flex-direction: column; text-decoration: none; color: var(--color-text); }
 .home-project-image {
   position: relative; display: block; aspect-ratio: 8 / 5; overflow: hidden;
   border-radius: 8px; border: 1px solid var(--color-border);
@@ -195,11 +195,11 @@
 }
 .home-project-placeholder > span { font-size: 0.65rem; }
 .home-project-placeholder strong { font: 600 clamp(1.8rem, 3vw, 3rem)/1.05 var(--font-display); max-width: 12ch; }
-.home-project-body { display: flex; flex-direction: column; gap: 0.65rem; padding: 1.3rem 0.2rem; }
+.home-project-body { flex: 1; display: flex; flex-direction: column; gap: 0.65rem; padding: 1.3rem 0.2rem; }
 .home-project-meta { color: var(--color-text-muted); font-size: 0.62rem; }
 .home-project-title { display: flex; justify-content: space-between; gap: 1rem; font: 600 1.6rem/1.2 var(--font-display); }
 .home-project-summary { color: var(--color-text-muted); font-size: 0.75rem; line-height: 1.7; max-width: 48ch; }
-.home-project-access { margin-top: 0.25rem; font-size: 0.65rem; color: var(--color-accent); }
+.home-project-access { margin-top: auto; padding-top: 0.25rem; font-size: 0.65rem; color: var(--color-accent); }
 .home-section-inner.home-collaborate-layout {
   display: grid; grid-template-columns: 0.9fr 1.1fr;
   align-items: center; gap: 1.5rem;

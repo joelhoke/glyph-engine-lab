@@ -1,6 +1,6 @@
 # Portfolio studio branding
 
-`branding.mjs` owns the eight studio accents, readable theme variants, canonical JH source transforms, and shared icon links. `studios.css` changes interface states only; authored colors and presets remain in each studio's source.
+`branding.mjs` owns the studio accents, readable theme variants, canonical JH source transforms, and shared icon links. `studios.css` changes interface states only; authored colors and presets remain in each studio's source.
 
 All studio headers use matching 24px horizontal insets, reduced to 16px at widths of 740px and below. Every JH lockup links to the same-origin homepage (`/`) with the accessible name “Joel Hoke home”; local previews therefore return to the local homepage too.
 
@@ -24,4 +24,4 @@ For CSS-only edits, regenerate branding without recompiling renderers:
 node --input-type=module -e "import {root,studios,finishBranding} from './scripts/studio-branding/branding.mjs'; for(const s of studios) await finishBranding(s.id,root+'public/assets/gallery/'+(s.id==='gradient-studio'?s.id:s.id+'-studio'));"
 ```
 
-Review all eight editors at desktop and narrow sizes, active controls and keyboard focus, and the actual Safari tab icon in both appearances. The standalone projects and hosted Sites are not updated by these helpers.
+Review all editors at desktop and narrow sizes, active controls and keyboard focus, and the actual Safari tab icon in both appearances. The standalone projects and hosted Sites are not updated by these helpers.

@@ -17,6 +17,9 @@ export const studios = [
   ['darkwater', 'dark', 'src/studio/ui.js'],
 ].map(([id, theme, source], i) => ({ id, theme, source, accent: mix('#8abaff', '#0c5e7d', i / 7) }))
 
+// Keep the eight original accents in place. Tunneltecture uses the midpoint of the same ramp.
+studios.push({ id: 'tunneltecture', theme: 'light', source: 'src/main.tsx', accent: mix('#8abaff', '#0c5e7d', .5) })
+
 function mix(a, b, t) {
   const rgb = hex => hex.slice(1).match(/../g).map(x => parseInt(x, 16))
   return '#' + rgb(a).map((v, i) => Math.round(v * (1 - t) + rgb(b)[i] * t).toString(16).padStart(2, '0')).join('')
@@ -58,6 +61,8 @@ function brandLogo(id, code) {
   const svg = `<span class="jh-studio-badge">${markSvg({ className: 'jh-studio-mark' })}</span>`
   const jsx = svg.replaceAll('class=', 'className=')
   switch (id) {
+    case 'tunneltecture': return replaceOnce(code, /<div className="brand">\s*<Mark \/>\s*<span>Tunneltecture<\/span>\s*<\/div>/,
+      `<a className="brand" href="/">${jsx}<span>Tunneltecture</span></a>`, id)
     case 'three-gradient': return replaceOnce(code, /<span className="wordmark">Three<span>\.<\/span>Gradient<\/span>/, `<a className="jh-studio-lockup" href="/" aria-label="Joel Hoke home">${jsx}<span className="wordmark">Three<span>.</span>Gradient</span></a>`, id)
     case 'gradient-studio': return replaceOnce(code, /<span className="brand-icon">\s*<i\s*\/>\s*<i\s*\/>\s*<i\s*\/>\s*<\/span>/, jsx, id)
     case 'neon-sign': return replaceOnce(code, /<span className="brand-mark">\s*<Zap size=\{20\} fill="currentColor" \/>\s*<\/span>/, jsx, id)
@@ -71,6 +76,10 @@ function brandLogo(id, code) {
 }
 const downloadSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"/></svg>'
 export function brandSource(id, code) {
+  if (id === 'tunneltecture') {
+    code = replaceOnce(code, /className="project-btn"/, 'className="project-btn" aria-label="Project"', id + ' project menu')
+    code += '\nimport "./portfolio.css";\n'
+  }
   code = brandLogo(id, code)
   if (id !== 'three-gradient') {
     // Gradient Studio's original logo intentionally cancelled navigation.
@@ -89,7 +98,10 @@ export function brandSource(id, code) {
   let header = code.slice(start, end)
   const jsxIcon = downloadSvg.replace('stroke-width', 'strokeWidth').replace('stroke-linecap', 'strokeLinecap').replace('stroke-linejoin', 'strokeLinejoin')
   // Change presentation only. Existing handlers, menus, busy/disabled conditions, and formats remain intact.
-  if (id === 'particle-flow') {
+  if (id === 'tunneltecture') {
+    header = replaceOnce(header, /className="export-btn" onClick=\{glb\} disabled=\{busy\}>\s*<ArrowDownToLine size=\{16\} \/>\s*\{busy \? "Exporting…" : "Export GLB"\}/,
+      `className="export-btn jh-export-button" title="Export GLB" aria-label="Export GLB" onClick={glb} disabled={busy}>${jsxIcon}<span>{busy ? "Exporting…" : "Export"}</span>`, id + ' export')
+  } else if (id === 'particle-flow') {
     header = replaceOnce(header, /<button class="button export-button"[^>]*>[\s\S]*?<\/button>/,
       (() => { const button = header.match(/<button class="button export-button"[^>]*>/)?.[0]; return button?.replace('button export-button', 'button export-button jh-export-button') + downloadSvg + '<span>Export</span></button>' })(), id + ' export')
   } else {
@@ -120,8 +132,7 @@ export function iconLinks() {
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png?v=${iconVersion}">
   <script defer src="/assets/branding/favicon.js?v=${iconVersion}"></script>`
 }
-export async function finishBranding(id, output) {
-  const studio = studios.find(s => s.id === id)
+function studioVariables(studio) {
   const t = tokens(studio)
   let action = tokens({ ...studio, theme: 'light' }).accent
   // A common white-label button, with enough separation from the dark editors.
@@ -129,8 +140,15 @@ export async function finishBranding(id, output) {
     const base = action
     for (let amount = 0; luminance(action) < .12 && amount <= 1; amount += .02) action = mix(base, '#ffffff', amount)
   }
+  return `--studio-accent:${t.accent};--studio-accent-hover:${t.hover};--studio-soft:${t.soft};--studio-border:${t.border};--studio-on-accent:${t.onAccent};--studio-action:${action};--studio-action-hover:${mix(action, '#101826', .12)};--studio-ink:${studio.theme === 'dark' ? '#f7fbff' : '#101826'};--studio-badge-bg:${studio.theme === 'dark' ? '#1b2129' : '#ffffff'};--studio-badge-border:${studio.theme === 'dark' ? '#ffffff26' : '#10182626'};--studio-peach:${studio.theme === 'dark' ? '#f2b28a' : '#8a3f1a'};--studio-brand:${studio.accent};--accent:var(--studio-accent);--green:var(--studio-accent);--pink:var(--studio-accent);--pink-soft:var(--studio-soft);--accent-dark:var(--studio-soft)`
+}
+
+export async function finishBranding(id, output) {
+  const studio = studios.find(s => s.id === id)
   const shared = await readFile(join(root, 'scripts/studio-branding/studios.css'), 'utf8')
-  const css = `/* Generated by scripts/studio-branding/branding.mjs. */\n:root{--studio-accent:${t.accent};--studio-accent-hover:${t.hover};--studio-soft:${t.soft};--studio-border:${t.border};--studio-on-accent:${t.onAccent};--studio-action:${action};--studio-action-hover:${mix(action, '#101826', .12)};--studio-ink:${studio.theme === 'dark' ? '#f7fbff' : '#101826'};--studio-badge-bg:${studio.theme === 'dark' ? '#1b2129' : '#ffffff'};--studio-badge-border:${studio.theme === 'dark' ? '#ffffff26' : '#10182626'};--studio-peach:${studio.theme === 'dark' ? '#f2b28a' : '#8a3f1a'};--studio-brand:${studio.accent};--accent:var(--studio-accent);--green:var(--studio-accent);--pink:var(--studio-accent);--pink-soft:var(--studio-soft);--accent-dark:var(--studio-soft)}\n${shared}`
+  const palettes = [`:root{${studioVariables(studio)}}`]
+  if (id === 'tunneltecture') palettes.push(`:root[data-theme="dark"]{${studioVariables({ ...studio, theme: 'dark' })}}`)
+  const css = `/* Generated by scripts/studio-branding/branding.mjs. */\n${palettes.join('\n')}\n${shared}`
   await mkdir(output, { recursive: true })
   await writeFile(join(output, 'portfolio-brand.css'), css)
   const cssVersion = createHash('sha256').update(css).digest('hex').slice(0, 12)
