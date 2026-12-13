@@ -1,20 +1,22 @@
+diff --git a/src/engine/index.ts b/src/engine/index.ts
+index 3819d8d..c4c2c2a 100644
 --- a/src/engine/index.ts
 +++ b/src/engine/index.ts
-@@ -21,6 +21,8 @@
-   play(): void;
-   pause(): void;
+@@ -29,6 +29,8 @@ export interface ParticleFlow {
+   captureState(): ParticleFlowState | null;
+   restoreState(state: ParticleFlowState): void;
    restart(): void;
 +  /** Advance a host-owned canvas by elapsed seconds on its own frame clock. */
 +  advance(seconds: number): void;
    getConfig(): ParticleConfig;
    getStats(): ParticleStats;
    destroy(): void;
-@@ -29,19 +31,24 @@
+@@ -54,19 +56,24 @@ export interface ParticleFlowState {
  /** A standalone effect. The container must have a nonzero width and height.
   * Emits `particleflow:stats` and `particleflow:warning` CustomEvents on the container.
   */
--export function createParticleFlow(container: HTMLElement, input: Partial<ParticleConfig> = {}): ParticleFlow {
-+export function createParticleFlow(container: HTMLElement, input: Partial<ParticleConfig> = {}, hostCanvas?: HTMLCanvasElement): ParticleFlow {
+-export function createParticleFlow(container: HTMLElement, input: Partial<ParticleConfig> = {}, options: ParticleFlowOptions = {}): ParticleFlow {
++export function createParticleFlow(container: HTMLElement, input: Partial<ParticleConfig> = {}, options: ParticleFlowOptions = {}, hostCanvas?: HTMLCanvasElement): ParticleFlow {
    let config = validateConfig(input);
    let renderer: THREE.WebGLRenderer;
    try {
@@ -40,35 +42,41 @@
    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
    const scene = new THREE.Scene();
    const background = createParticleBackground(scene, renderer);
-@@ -162,11 +169,8 @@
+@@ -202,13 +209,10 @@ export function createParticleFlow(container: HTMLElement, input: Partial<Partic
      background.prepareStir(camera, elapsedSeconds);
      renderer.render(scene, camera);
    }
 -  function tick(now: number) {
 -    raf = 0;
 -    if (!isActive()) return;
--    const elapsed = lastFrame ? Math.min((now - lastFrame) / 1000, 0.1) : 0;
+-    const wallDelta = lastFrame ? Math.max(0, (now - lastFrame) / 1000) : 0;
++  function advance(wallDelta: number) {
++    if (destroyed || contextLost) return false;
+     const sculpting = hostPointer !== null || returnUntil !== null;
+     const elapsed = Math.min(wallDelta, 0.1) * playbackRate;
 -    lastFrame = now;
-+  function advance(elapsed: number) {
-+    if (destroyed || contextLost) return;
-     if (config.mode === 'flow' && gpu && positionVariable && velocityVariable) {
-       accumulator += elapsed * config.speed;
-       let steps = 0;
-@@ -189,6 +193,13 @@
-       uniforms.positions.value = gpu.getCurrentRenderTarget(positionVariable).texture;
-     } else time += elapsed;
-     render(elapsed);
+     if (sculpting && gpu && positionVariable) {
+       desktopSeconds += wallDelta;
+       uniforms.desktopSeconds.value = desktopSeconds;
+@@ -253,8 +257,16 @@ export function createParticleFlow(container: HTMLElement, input: Partial<Partic
+       fps = 0;
+       emitStats();
+       options.onDesktopSettled?.();
+-      return;
++      return false;
+     }
++    return true;
 +  }
 +  function tick(now: number) {
 +    raf = 0;
 +    if (!isActive()) return;
-+    const elapsed = lastFrame ? Math.min((now - lastFrame) / 1000, 0.1) : 0;
++    const wallDelta = lastFrame ? Math.max(0, (now - lastFrame) / 1000) : 0;
 +    lastFrame = now;
-+    advance(elapsed);
++    if (!advance(wallDelta)) return;
      frameCount++;
      if (now - sampleStart >= 1000) {
        fps = Math.round(frameCount * 1000 / (now - sampleStart));
-@@ -200,7 +211,7 @@
+@@ -266,7 +278,7 @@ export function createParticleFlow(container: HTMLElement, input: Partial<Partic
    function schedule() {
      if (raf) cancelAnimationFrame(raf);
      raf = 0; lastFrame = 0; sampleStart = performance.now(); frameCount = 0;
@@ -77,7 +85,7 @@
      else fps = 0;
      emitStats();
    }
-@@ -232,7 +243,7 @@
+@@ -303,7 +315,7 @@ export function createParticleFlow(container: HTMLElement, input: Partial<Partic
    }
    function onContextRestored() { contextLost = false; buildParticles(); resize(); schedule(); }
    try { buildParticles(); } catch (error) {
@@ -86,15 +94,15 @@
    }
    const resizeObserver = new ResizeObserver(resize);
    resizeObserver.observe(container);
-@@ -260,6 +271,7 @@
-     play() { if (!destroyed) { playing = true; schedule(); } },
-     pause() { if (!destroyed) { playing = false; schedule(); } },
+@@ -416,6 +428,7 @@ export function createParticleFlow(container: HTMLElement, input: Partial<Partic
+       render(); emitStats();
+     },
      restart() { if (!destroyed) { buildParticles(); render(); schedule(); } },
 +    advance,
      getConfig: () => ({ ...config }),
      getStats,
      destroy() {
-@@ -273,7 +285,8 @@
+@@ -429,7 +442,8 @@ export function createParticleFlow(container: HTMLElement, input: Partial<Partic
        canvas.removeEventListener('pointerleave', pointerLeave);
        canvas.removeEventListener('webglcontextlost', onContextLost);
        canvas.removeEventListener('webglcontextrestored', onContextRestored);

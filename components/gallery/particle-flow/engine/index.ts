@@ -11,13 +11,13 @@ interface Effect {
   destroy(): void
 }
 interface ParticleModule {
-  createParticleFlow(host: HTMLElement, settings: ParticleSettings, canvas: HTMLCanvasElement): Effect
+  createParticleFlow(host: HTMLElement, settings: ParticleSettings, options: object, canvas: HTMLCanvasElement): Effect
   validateConfig(settings: ParticleSettings): ParticleConfig
   randomizeConfig(settings: ParticleConfig, seed: number): ParticleConfig
 }
 
 // Both gallery and studio load the same self-contained renderer on demand.
-const url = '/assets/gallery/particle-flow-studio/embed/particle-flow.js?v=d95becb-2'
+const url = '/assets/gallery/particle-flow-studio/embed/particle-flow.js?v=138176c'
 let loadedRuntime: ParticleModule | undefined
 
 /** The gallery enables Randomize once its renderer is ready. */
@@ -31,7 +31,7 @@ export const createParticleEngine: EngineFactory<ParticleSettings> = async (canv
   loadedRuntime = runtime
   const host = canvas.parentElement
   if (!host) throw new Error('Particle Flow needs a canvas in the preview.')
-  const effect = runtime.createParticleFlow(host, initial, canvas)
+  const effect = runtime.createParticleFlow(host, initial, {}, canvas)
   if (initial.mode !== 'loop' && !effect.getStats().simulationSupported) {
     fail('Interactive particle forces need floating-point WebGL 2. Try a browser with hardware acceleration.')
   }

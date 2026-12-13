@@ -41,7 +41,7 @@ the project page or gallery dialog. The studio builds live under
 | Loonz | Private Site `loonz-air-studio`, `ab92b396bc4957fbad6a45a13595de855a3310dc` |
 | DarkWater | `joelhoke/DarkWater`, `0d207080ebb992e98d30d10369bd7b0243301ae9` |
 | Gradient Bands | `joelhoke/aurora-bands`, `d82d105c92c33ffafb293cdd2261b7927002cf9d` |
-| Particle Flow | `joelhoke/particle-flow`, `d95becbd1fc6d1608368e0c0f87d77eec99fe862` |
+| Particle Flow | `joelhoke/particle-flow`, `138176c8381005e41299a1d818d7337408552750` |
 
 Tunneltecture shares its geometry and on-demand viewer between the playground and full editor. Run `node components/gallery/tunneltecture/build-studio.mjs <checkout>` with the pinned checkout and its locked dependencies installed. The playground follows the system appearance. The full editor also offers a saved Light or Dark preference. Regenerate both posters and seven-second zoom loops with `node scripts/capture-tunneltecture.mjs <checkout>`, then update their SHA-256 revisions in `content/projectPreviews.ts`.
 
