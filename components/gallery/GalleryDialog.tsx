@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { GalleryArtwork, GalleryItem } from './galleryTypes'
 import { GALLERY_PALETTES } from '../../content/galleryArtwork'
@@ -9,6 +9,8 @@ import PixelArtwork from './PixelArtwork'
 import styles from './sphere.module.css'
 
 export type GallerySelection = { artwork: GalleryArtwork } | { item: GalleryItem }
+type Edge = 'top' | 'bottom'
+
 export default function GalleryDialog({ selection, onClose, trigger, reduced = true, visible = true, startWithReel = false, browseGallery = false }: {
   selection: GallerySelection; onClose: () => void; trigger: HTMLElement | null; reduced?: boolean; visible?: boolean; startWithReel?: boolean; browseGallery?: boolean
 }) {
@@ -17,6 +19,8 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const frameRef = useRef<HTMLIFrameElement>(null)
   const reelRef = useRef<HTMLIFrameElement>(null)
   const [expanded, setExpanded] = useState(false)
+  const [revealed, setRevealed] = useState<Edge | null>(null)
+  const hideTimer = useRef<number>(undefined)
   const [loaded, setLoaded] = useState(false)
   const artwork = 'artwork' in selection ? selection.artwork : null
   const item = 'item' in selection ? selection.item : null
@@ -56,7 +60,35 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
     window.addEventListener('message', message)
     return () => window.removeEventListener('message', message)
   }, [onClose, expanded])
-  const toggleFullscreen = () => setExpanded(value => !value)
+  useEffect(() => () => window.clearTimeout(hideTimer.current), [expanded])
+  const toggleFullscreen = () => {
+    // Start the next Tab at the dialog without interrupting a focused game.
+    if (!expanded && document.activeElement !== frameRef.current) ref.current?.focus({ preventScroll: true })
+    setRevealed(null)
+    setExpanded(value => !value)
+  }
+  const edgeControls = (edge: Edge) => {
+    if (!expanded) return
+    const hideAfter = (delay: number) => {
+      window.clearTimeout(hideTimer.current)
+      hideTimer.current = window.setTimeout(() => setRevealed(null), delay)
+    }
+    return {
+      'data-revealed': revealed === edge,
+      onPointerEnter: (event: PointerEvent) => {
+        if (event.pointerType === 'touch') return
+        window.clearTimeout(hideTimer.current)
+        setRevealed(edge)
+      },
+      onPointerLeave: (event: PointerEvent) => { if (event.pointerType !== 'touch') hideAfter(120) },
+      // Wait for the complete tap before moving the handle away from the iframe.
+      onClick: (event: MouseEvent) => {
+        if (event.target !== event.currentTarget || revealed === edge) return
+        setRevealed(edge)
+        hideAfter(3200)
+      },
+    }
+  }
   const switchView = (button: HTMLButtonElement) => {
     if (watchingReel) {
       flushSync(() => { setGameRequested(true); setWatchingReel(false) })
@@ -82,7 +114,8 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   }}
     onClick={e => { if (e.target === e.currentTarget) onClose() }}>
     <section className={styles.dialogBody}>
-      <header className={reel ? styles.playerHeader : undefined}><div><p>{watchingReel ? 'Highlight reel' : artwork ? 'Generative study' : item?.category}</p>
+      <header className={reel ? styles.playerHeader : undefined} {...edgeControls('top')}>
+        <div><p>{watchingReel ? 'Highlight reel' : artwork ? 'Generative study' : item?.category}</p>
         <h2 id="gallery-preview-title">{palette ? `${palette.name} / ${String(artwork!.seed).slice(-4)}` : item?.title}</h2></div>
         <div className={styles.dialogActions}>
           {reel && <button type="button" onClick={e => switchView(e.currentTarget)}>{watchingReel ? 'Back to game' : 'Watch reel'}</button>}
@@ -107,15 +140,15 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
           {media.captionsSrc && <track kind="captions" src={media.captionsSrc} label="English" srcLang="en" />}
         </video>}
       </div>
-      <footer className={watchingReel ? styles.reelFooter : undefined}>
+      <footer className={watchingReel ? styles.reelFooter : undefined} {...edgeControls('bottom')}>
         {watchingReel && reel && <a href={reel.href} target="_blank" rel="noopener noreferrer">Open in TikTok ↗</a>}
         {palette && <><p>Move or drag to bend the glyphs. Click or press Space to ripple.</p>
           <div className={styles.swatches}>{palette.colors.map(color => <span key={color} style={{ background: color }} title={color}><span className={styles.srOnly}>{color}</span></span>)}</div></>}
         {media && 'caption' in media && <p>{media.caption}</p>}
         {media && 'captionAction' in media && media.captionAction && <CaptionActionLink action={media.captionAction} />}
         {browseGallery && <a className={styles.browseGallery} href="/gallery">Browse the gallery</a>}
+        {!watchingReel && fullscreenButton}
       </footer>
-      {!watchingReel && fullscreenButton}
     </section>
   </dialog>
 }

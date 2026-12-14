@@ -70,7 +70,7 @@
 .dialog { width: min(1440px, calc(100vw - 3rem)); max-width: none; }
 .dialog::backdrop { background: rgb(0 0 0 / .78); backdrop-filter: blur(6px); }
 .dialogBody { position: relative; }
-.dialogBody > footer:empty { display: none; }
+.dialog[data-expanded=false] .dialogBody > footer:has(> .fullscreenButton:only-child) { display: contents; }
 .dialog[data-experience=true] { height: calc(100dvh - 4rem); overflow: hidden; }
 .dialog[data-experience=true] .dialogBody { height: 100%; display: flex; flex-direction: column; }
 .dialog[data-experience=true] .dialogStage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
@@ -84,9 +84,62 @@
 .dialogBody > footer { padding-right: 5rem; min-height: 4.5rem; box-sizing: border-box; }
 .dialogBody > .reelFooter { justify-content: center; min-height: 44px; padding: 0 .75rem; }
 .reelFooter a { display: inline-flex; align-items: center; min-height: 44px; }
-.dialog[data-expanded=true] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
-.dialog[data-expanded=true] .dialogBody { height: 100%; display: flex; flex-direction: column; }
+.dialog[data-expanded=true] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; overflow: hidden; }
+.dialog[data-expanded=true] .dialogBody { height: 100%; display: flex; flex-direction: column; overflow: clip; }
 .dialog[data-expanded=true] .dialogStage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
+
+/* Overlay the project so revealing a bar never resizes an embedded viewport. */
+.dialogBody > [data-revealed] {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  background: var(--color-surface-panel-strong);
+  backdrop-filter: blur(14px);
+  transform: translateY(var(--hidden-offset));
+  transition: transform 200ms cubic-bezier(.2, .75, .25, 1);
+}
+.dialogBody > header[data-revealed] {
+  --hidden-offset: calc(-100% - 1px);
+  top: 0;
+  border-top: env(safe-area-inset-top, 0px) solid transparent;
+}
+.dialogBody > footer[data-revealed] {
+  --hidden-offset: calc(100% + 1px);
+  bottom: 0;
+  border-bottom: env(safe-area-inset-bottom, 0px) solid transparent;
+}
+.dialogBody > [data-revealed=true],
+.dialogBody > [data-revealed]:has(:focus-visible) { transform: none; }
+
+/* Keep just the hit area over the iframe when the controls are offscreen. */
+.dialogBody > [data-revealed]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 13px;
+}
+.dialogBody > header[data-revealed]::after { top: 100%; }
+.dialogBody > footer[data-revealed]::after { bottom: 100%; }
+@media (hover: none) {
+  .dialogBody > [data-revealed]::after {
+    margin-inline: auto;
+    box-sizing: content-box;
+    width: 36px;
+    height: 4px;
+    border: 11px solid transparent;
+    border-radius: 999px;
+    background: currentColor content-box;
+    filter: drop-shadow(0 1px 2px var(--color-page));
+    opacity: .65;
+  }
+  .dialogBody > header[data-revealed]::after { margin-top: env(safe-area-inset-top, 0px); }
+  .dialogBody > footer[data-revealed]::after { margin-bottom: env(safe-area-inset-bottom, 0px); }
+  .dialogBody > [data-revealed=true]::after,
+  .dialogBody > [data-revealed]:has(:focus-visible)::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialogBody > [data-revealed] { transition: none; }
+}
 @media (max-width: 600px) {
   .dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
   .dialog[data-experience=true][data-expanded=false] { height: calc(100dvh - 1rem); }

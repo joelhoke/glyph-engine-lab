@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Review visual and interaction changes
+
+Use the [review-before-push skill](.agents/skills/review-before-push/SKILL.md) whenever a change affects how the site looks or behaves, even if the user hasn't asked to commit or push. When the changes are ready, verify the local preview, leave it running, and share the exact URL and a short checklist of what to try. Wait for the user's approval before committing, merging, or pushing unless they explicitly waive review.
