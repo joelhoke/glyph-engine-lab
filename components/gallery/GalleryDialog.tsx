@@ -31,6 +31,9 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const [watchingReel, setWatchingReel] = useState(Boolean(reel && startWithReel))
   const [gameRequested, setGameRequested] = useState(!(reel && startWithReel))
   const frameHref = player ?? href
+  // The atlas timeline needs the full bottom edge. The homepage already
+  // reserves a footer, and expanded views use the shared auto-hiding bars.
+  const atlasHeader = item?.id === 'treely' && !browseGallery && !expanded
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current
@@ -73,13 +76,17 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
       window.clearTimeout(hideTimer.current)
       hideTimer.current = window.setTimeout(() => setRevealed(null), delay)
     }
+    const reveal = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
+      window.clearTimeout(hideTimer.current)
+      setRevealed(edge)
+    }
     return {
       'data-revealed': revealed === edge,
-      onPointerEnter: (event: PointerEvent) => {
-        if (event.pointerType === 'touch') return
-        window.clearTimeout(hideTimer.current)
-        setRevealed(edge)
-      },
+      onPointerEnter: reveal,
+      // WebKit can keep the pointer inside the header when its fullscreen
+      // button disappears. Moving straight to that edge skips pointerenter.
+      onPointerMove: revealed === edge ? undefined : reveal,
       onPointerLeave: (event: PointerEvent) => { if (event.pointerType !== 'touch') hideAfter(120) },
       // Wait for the complete tap before moving the handle away from the iframe.
       onClick: (event: MouseEvent) => {
@@ -119,7 +126,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
         <h2 id="gallery-preview-title">{palette ? `${palette.name} / ${String(artwork!.seed).slice(-4)}` : item?.title}</h2></div>
         <div className={styles.dialogActions}>
           {reel && <button type="button" onClick={e => switchView(e.currentTarget)}>{watchingReel ? 'Back to game' : 'Watch reel'}</button>}
-          {watchingReel && fullscreenButton}
+          {(watchingReel || atlasHeader) && fullscreenButton}
           <button autoFocus type="button" onClick={onClose} aria-label="Close preview"><span className={reel ? styles.closeLabel : undefined}>Close </span><span aria-hidden="true">×</span></button>
         </div>
       </header>
@@ -140,7 +147,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
           {media.captionsSrc && <track kind="captions" src={media.captionsSrc} label="English" srcLang="en" />}
         </video>}
       </div>
-      <footer className={watchingReel ? styles.reelFooter : undefined} {...edgeControls('bottom')}>
+      {!atlasHeader && <footer className={watchingReel ? styles.reelFooter : undefined} {...edgeControls('bottom')}>
         {watchingReel && reel && <a href={reel.href} target="_blank" rel="noopener noreferrer">Open in TikTok ↗</a>}
         {palette && <><p>Move or drag to bend the glyphs. Click or press Space to ripple.</p>
           <div className={styles.swatches}>{palette.colors.map(color => <span key={color} style={{ background: color }} title={color}><span className={styles.srOnly}>{color}</span></span>)}</div></>}
@@ -148,7 +155,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
         {media && 'captionAction' in media && media.captionAction && <CaptionActionLink action={media.captionAction} />}
         {browseGallery && <a className={styles.browseGallery} href="/gallery">Browse the gallery</a>}
         {!watchingReel && fullscreenButton}
-      </footer>
+      </footer>}
     </section>
   </dialog>
 }

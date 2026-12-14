@@ -42,20 +42,40 @@ async function checkFullscreen(page, touch = false) {
 }
 
 for (const [name, type] of Object.entries({ chromium, webkit })) {
-  const browser = await type.launch({ headless: true })
+  // The full Chromium build can use the GPU for Treely's WebGL 2 scenes.
+  const browser = await type.launch({ headless: true, channel: type === chromium ? 'chromium' : undefined })
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/gallery`)
-    await page.locator('.sg-grid').waitFor()
-    for (const slug of ['jh-through-the-decades', 'neon-sign', 'particle-flow', 'pettyshetty']) {
-      await page.locator(`.sg-tile[data-tile-key][href="/gallery/${slug}"]`).click()
+    for (const slug of ['treely', 'jh-through-the-decades', 'neon-sign', 'particle-flow', 'pettyshetty']) {
+      const tile = page.locator(`.sg-tile[data-tile-key][href="/gallery/${slug}"]`)
+      await tile.click()
       const dialog = page.locator('dialog[open]')
       await dialog.waitFor()
       assert.equal(new URL(page.url()).pathname, '/gallery', 'ordinary clicks retain the gallery')
       const src = await dialog.locator('iframe').first().getAttribute('src')
       assert(src.includes(slug === 'pettyshetty' ? '/play/pettyshetty/' : `/gallery/${slug}`))
+      if (slug === 'treely') {
+        const atlas = dialog.frameLocator('iframe')
+        await atlas.getByRole('heading', { name: 'Stone pine' }).waitFor()
+        await atlas.getByRole('button', { name: 'Play lifecycle' }).click()
+        await atlas.getByRole('button', { name: 'Pause growth' }).click()
+        await atlas.getByRole('slider', { name: 'Growth stage' }).fill('750')
+        await atlas.getByText('75%', { exact: true }).waitFor()
+        await atlas.getByRole('button', { name: 'Species', exact: true }).click()
+        const plates = atlas.locator('#cards img')
+        assert.equal(await plates.count(), 40)
+        await plates.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+        await atlas.getByRole('button', { name: 'Flowers & fruit' }).click()
+        assert.equal(await atlas.locator('#cards img:visible').count(), 18)
+        await plates.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+        await page.keyboard.press('Escape')
+        await atlas.locator('#panel').waitFor({ state: 'hidden' })
+        assert(await dialog.isVisible(), 'Escape closes the atlas panel before the preview')
+        await checkFullscreen(page)
+      }
       if (slug === 'jh-through-the-decades') {
         await dialog.frameLocator('iframe').locator('#slot13 svg').waitFor()
         await checkFullscreen(page)
@@ -63,6 +83,7 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
       if (slug === 'pettyshetty') assert(await dialog.getByRole('button', { name: 'Watch reel', exact: true }).isVisible())
       await dialog.getByRole('button', { name: 'Close preview', exact: true }).click()
       await page.waitForFunction(() => !document.querySelector('.sg-gallery').inert)
+      assert(await tile.evaluate(el => el === document.activeElement), `${slug} regains keyboard focus`)
     }
     await page.goto(`${base}/gallery?project=pettyshetty`)
     await page.locator('dialog[open] iframe[src*="/play/pettyshetty/"]').waitFor()
@@ -81,6 +102,12 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
     await mobile.goto(`${base}/gallery?project=jh-through-the-decades`)
     await mobile.frameLocator('dialog[open] iframe').locator('#slot13 svg').waitFor()
     await checkFullscreen(mobile, true)
+    await mobile.goto(`${base}/gallery/treely?species=acer-saccharum&season=0.656`)
+    await mobile.getByRole('heading', { name: 'Sugar maple' }).waitFor()
+    await mobile.getByRole('button', { name: 'Habitat' }).tap()
+    assert.equal(new URL(mobile.url()).searchParams.get('setting'), 'habitat')
+    await mobile.getByRole('link', { name: 'Back to gallery' }).tap()
+    await mobile.waitForURL(`${base}/gallery`)
     console.log(`${name}: project dialogs, fullscreen controls, touch, player, reel, deep links, and homepage dialogs passed`)
   } finally { await browser.close() }
 }

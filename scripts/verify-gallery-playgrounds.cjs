@@ -498,22 +498,22 @@ async function verifyStudioFromDialog(page, content, slug) {
 
 async function verifyGallery(page) {
   await page.goto(`${base}/gallery`)
-  const surface = page.getByRole('region', exact('Explore gallery'))
+  const surface = page.getByRole('region', { name: /^Explore gallery\b/ })
   await surface.waitFor()
-  assert.equal(await surface.getByText(/^[+↗]$/).count(), 0, 'Sphere tiles omit decorative corner icons')
+  assert.equal(await surface.getByText(/^[+↗]$/).filter({ visible: true }).count(), 0, 'Sphere tiles hide decorative corner icons')
   await surface.focus()
   const originalX = await surface.getAttribute('data-x')
   await surface.press('ArrowRight')
-  await page.waitForFunction(x => document.querySelector('[aria-label="Explore gallery"]').dataset.x !== x, originalX)
+  await page.waitForFunction(({ el, x }) => el.dataset.x !== x, { el: await surface.elementHandle(), x: originalX })
   await button(page, 'Grid view').click()
   const grid = page.getByRole('list', exact('All gallery works'))
   await grid.waitFor()
-  assert.equal(await grid.getByText(/^[+↗]$/).count(), 0, 'Grid tiles omit decorative corner icons')
+  assert.equal(await grid.getByText(/^[+↗]$/).filter({ visible: true }).count(), 0, 'Grid tiles hide decorative corner icons')
   for (const theme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme: theme })
-    for (const [slug, title] of [...projects, ['droplet', 'Droplet']]) {
+    for (const [slug, title] of [...projects, ['treely', 'Treely'], ['droplet', 'Droplet']]) {
       const tile = grid.locator(`a[href="/gallery/${slug}"]`)
-      const name = theme === 'dark' ? `${slug}-dark` : slug
+      const name = theme === 'dark' && slug !== 'treely' ? `${slug}-dark` : slug
       const posterPath = slug === 'droplet' ? '/assets/gallery/previews/droplet.webp' : `/assets/gallery/${name}.webp`
       const videoPath = `/assets/gallery/previews/${slug === 'droplet' ? 'droplet-gameplay' : name}.mp4`
       await tile.hover()
@@ -532,7 +532,8 @@ async function verifyGallery(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const droplet = grid.locator('a[href="/gallery/droplet"]')
   await droplet.hover()
-  await droplet.locator('video').waitFor({ state: 'detached' })
+  // The gallery package retains the last frame of a paused clip.
+  await page.waitForFunction(el => !el.querySelector('video') || el.querySelector('video').paused, await droplet.elementHandle())
   assert(await droplet.locator('img').isVisible(), 'Droplet keeps its poster when motion is reduced')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   for (const [slug, title] of [...projects, ['three-gradient', 'Three.Gradient']]) {

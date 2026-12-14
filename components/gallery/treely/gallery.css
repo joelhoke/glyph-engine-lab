@@ -1,0 +1,16 @@
+.gallery-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  margin-left: -10px;
+  border-radius: 50%;
+  color: inherit;
+}
+.gallery-back:hover { background: #ffffff1c; }
+@media (max-width: 440px) {
+  .gallery-back + .brand img { display: none; }
+}
+@media (min-width: 350px) and (max-width: 395px) {
+  .brand { margin-right: 6px; }
+}

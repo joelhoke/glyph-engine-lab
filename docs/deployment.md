@@ -216,6 +216,23 @@ submissions are reviewed via the D1 dashboard or wrangler tooling.
 - **Rollback**: the function deploys with the Pages deployment; D1 data is
   unaffected by Pages rollbacks.
 
+## Treely atlas
+
+The homepage and gallery open the full atlas at `/gallery/treely`. Pages serves
+`public/gallery/treely.html` with the browser assets, model notes and licenses in
+`public/assets/gallery/treely/`. The portfolio build needs no access to the private
+`joelhoke/treely` repository.
+
+To update Treely, set the revision in `components/gallery/treely/build-atlas.mjs`
+and run `npm ci` in a Treely checkout at that commit. From this portfolio, run
+`node components/gallery/treely/build-atlas.mjs /path/to/treely`. The build uses
+a temporary copy of the pinned source to adapt the asset paths and gallery controls.
+
+To refresh the seasonal maple preview, run
+`node scripts/capture-treely.mjs /path/to/treely` with Chrome and FFmpeg installed.
+Use the two printed revisions in `content/projectPreviews.ts` and run
+`node scripts/verify-spherical-gallery.cjs` before rebuilding the portfolio.
+
 ## PettyShetty game client
 
 The gallery launches `/play/pettyshetty/`. Its packaged client, 3D models, sound bites, footage, fonts and credits live in `public/play/pettyshetty/` and ship with the ordinary portfolio export. The Pages Function at `/api/pettyshetty/leaderboard` stores runs in `CREATIONS_DB.pettyshetty_scores`. On first use it applies `migrations/0006_pettyshetty_scores.ts` to create the table and restore the original standings. The earlier game host forwards its score requests to this same endpoint.

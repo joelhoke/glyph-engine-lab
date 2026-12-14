@@ -17,6 +17,13 @@ export const PETTYSHETTY = {
 /** Shared by the Gallery index and the homepage carousel. */
 export const GALLERY_HIGHLIGHTS: (HomeGalleryProject & { action: string })[] = [
   {
+    id: 'treely', title: 'Treely', collection: 'Interactive atlas',
+    category: 'Interactive atlas', publishedAt: '2026-12-14',
+    summary: 'Grow a tree from seed, follow the seasons, and inspect the leaves, bark, and flowers of 40 species.',
+    href: '/gallery/treely', thumbnail: '/assets/gallery/treely.webp',
+    requiresPassword: false, action: 'Explore the atlas',
+  },
+  {
     id: 'jh-through-the-decades', title: 'JH through the decades', collection: 'Identity design',
     category: 'Identity design', publishedAt: '2026-12-14',
     summary: 'See how my initials might have looked in each decade from the 1900s to the 2020s. Compare them with my original logo.',

@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGalleryTransition } from '../gallery-transition/context'
 import { SphericalGallery } from '@joelhoke/spherical-gallery/react'
 import { createMeshBackground, PALETTES } from '@joelhoke/mesh-backgrounds'
@@ -134,7 +134,8 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
     const item = initialItems.find(item => item.id === id)
     if (item) setSelection({ item })
   }, [initialItems])
-  useEffect(() => {
+  // Unlock the surface before GalleryDialog's effect cleanup restores focus.
+  useLayoutEffect(() => {
     const gallery = controller.current
     if (!selection || !gallery) return
     // The portfolio keeps its existing player/reel dialog; pause the reusable
@@ -194,7 +195,6 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
   }, [initialItems])
 
   const select = useCallback((value: Selection) => {
-    trigger.current = document.activeElement as HTMLElement | null
     if ('artwork' in value) setSelection({ artwork: value.artwork })
     else {
       const item = items.find(item => item.id === value.item.id)
@@ -211,13 +211,15 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
     return () => galleryReady(null)
   }, [catalogReady, catalog, galleryReady])
   return (
-    <main id="main-content" className={adapter.root} onClick={event => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    <main id="main-content" className={adapter.root} onClickCapture={event => {
+      // Capture the tile before its native onSelect runs. WebKit can leave
+      // document.activeElement on the body after a pointer click.
       const tile = (event.target as Element).closest<HTMLElement>('.sg-tile')
-      if (!tile) return
-      trigger.current = tile
+      if (tile) trigger.current = tile
+    }} onClick={event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       // onSelect opens the portfolio dialog; keep ordinary modified links native.
-      event.preventDefault()
+      if (trigger.current?.contains(event.target as Node)) event.preventDefault()
     }}>
       <SphericalGallery
         onReady={ready}
