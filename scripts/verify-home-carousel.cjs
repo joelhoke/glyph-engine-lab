@@ -58,6 +58,33 @@ async function playing(card) {
   }, { el: await card.elementHandle(), before }, { timeout: 5000 })
 }
 
+async function verifyDecades(page, card) {
+  await card.press('Enter')
+  const logos = page.frameLocator('dialog iframe')
+  await logos.getByRole('button', { name: 'Lockups', exact: true }).click()
+  const tiles = logos.locator('#grid button')
+  assert.equal(await tiles.count(), 14, 'All thirteen decades plus the original logo')
+  for (const [year, variant] of [['1970s', 'Soft square'], ['1990s', 'Rough cut']]) {
+    await tiles.filter({ hasText: year }).click()
+    const detail = logos.getByRole('dialog')
+    const selected = detail.getByRole('button', { name: variant, exact: true })
+    assert.equal(await selected.getAttribute('aria-pressed'), 'true', `${year} opens with ${variant}`)
+    await detail.getByText('Save SVG', { exact: true }).click()
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      detail.getByRole('link', { name: /Animated/ }).click(),
+    ])
+    assert.equal(file.suggestedFilename(), `JH-${year}-lockup-reveal.svg`)
+    assert.equal(await file.failure(), null)
+    await detail.getByRole('button', { name: 'Close', exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'Close preview', exact: true }).click()
+  assert(await card.evaluate(el => {
+    const box = el.getBoundingClientRect()
+    return el === document.activeElement && box.right > 0 && box.left < innerWidth
+  }), 'Logo gallery returns focus to the visible card')
+}
+
 async function main() {
   for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]]) {
     const browser = await type.launch({ headless: true })
@@ -114,14 +141,22 @@ async function main() {
       console.log(`${name}: backward/forward trackpad input, momentum tail, reversal, interrupted arrow scrolling and loop edges passed.`)
 
       const card = title => page.locator('.home-gallery-slide:not([aria-hidden]) .home-project').filter({ hasText: title })
-      for (const title of ['Particle Flow', 'November, by design.', 'October, by design.', 'PettyShetty']) {
+      for (const title of ['JH through the decades', 'Particle Flow', 'November, by design.', 'October, by design.', 'PettyShetty']) {
         console.log(`${name}: checking ${title}`)
         const link = card(title)
         await link.hover()
+        if (title === 'JH through the decades') await page.waitForTimeout(350)
         await playing(link)
         await page.mouse.move(20, 20)
         await page.waitForFunction(el => !el.querySelector('video') || el.querySelector('video').paused, await link.elementHandle())
         await link.focus()
+        if (title === 'JH through the decades') {
+          // The first card can straddle two copies. Give the loop time to settle.
+          await link.evaluate(el => el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }))
+          await page.waitForTimeout(350)
+          await playing(link)
+          await verifyDecades(page, link)
+        }
         await playing(link)
         await link.evaluate(el => el.blur())
       }

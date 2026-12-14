@@ -24,7 +24,7 @@ const poster = (id: string, fallback: string) => clips[id] ? `/assets/gallery/pr
 export function galleryProjectItem(project: HomeGalleryProject): CatalogItem {
   const media = getProjectPreview(project.href, project.thumbnail)
   return {
-    ...project, category: 'Interactive playground',
+    ...project, category: project.category ?? 'Interactive playground',
     poster: media?.poster ?? project.thumbnail, preview: media?.video,
     action: { kind: 'link', href: project.href, embedHref: project.embedHref, reel: project.reel },
   }

@@ -11,6 +11,10 @@
 .root :global(.sg-tile) {
   border-color: var(--color-border-subtle);
 }
+/* Use the extra paper below the monograms for the overlaid caption. */
+.root :global(.sg-tile[href="/gallery/jh-through-the-decades"] .sg-media) :is(img, video) {
+  object-position: center bottom;
+}
 .root :global(.sg-tile:hover),
 .root :global(.sg-tile:focus-visible) {
   border-color: var(--color-accent);

@@ -9,6 +9,10 @@ const playgroundPreview = (name: string): ProjectPreview => ({
 })
 
 export const PROJECT_PREVIEWS: Record<string, ProjectPreview> = {
+  '/gallery/jh-through-the-decades': {
+    poster: '/assets/gallery/jh-through-the-decades.webp?v=e4daab75bd52',
+    video: '/assets/gallery/previews/jh-through-the-decades.mp4?v=fcc91533d486',
+  },
   '/gallery/tunneltecture': {
     poster: '/assets/gallery/tunneltecture.webp?v=6dd987bcbc31',
     darkPoster: '/assets/gallery/tunneltecture-dark.webp?v=4bf5e7770d65',

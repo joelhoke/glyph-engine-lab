@@ -7,6 +7,8 @@ export type HomeGalleryProject = {
   publishedAt: string
   title: string
   collection: string
+  /** Optional caption override for the gallery grid and sphere. */
+  category?: string
   summary: string
   href: string
   /** Standalone player to load directly inside the gallery window, when available. */

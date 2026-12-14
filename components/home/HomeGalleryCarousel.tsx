@@ -81,8 +81,13 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
       // Preserve the exact released position. Only rebase between identical
       // copies once input and momentum stop; never snap to a card boundary.
       const offset = galleryLoopOffset(track.scrollLeft, period, copiesBefore)
-      if (Math.abs(offset - track.scrollLeft) > 1) jump(offset)
       progressRef.current = (offset - copiesBefore * period) / period
+      if (Math.abs(offset - track.scrollLeft) <= 1) return
+      // The first card can straddle the loop seam. Keep the middle copy
+      // while it's in use so its preview and keyboard focus stay in place.
+      const active = track.querySelector('li:not([aria-hidden]) a:is(:hover, :focus)')?.getBoundingClientRect()
+      if (active && active.right > 0 && active.left < track.clientWidth) return
+      jump(offset)
     }
     const interrupt = () => {
       lastInput = performance.now()

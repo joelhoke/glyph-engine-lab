@@ -16,6 +16,13 @@ export const PETTYSHETTY = {
 
 /** Shared by the Gallery index and the homepage carousel. */
 export const GALLERY_HIGHLIGHTS: (HomeGalleryProject & { action: string })[] = [
+  {
+    id: 'jh-through-the-decades', title: 'JH through the decades', collection: 'Identity design',
+    category: 'Identity design', publishedAt: '2026-12-14',
+    summary: 'See how my initials might have looked in each decade from the 1900s to the 2020s. Compare them with my original logo.',
+    href: '/gallery/jh-through-the-decades', thumbnail: '/assets/gallery/jh-through-the-decades.webp',
+    requiresPassword: false, action: 'Explore the logos',
+  },
   PETTYSHETTY,
   {
     id: 'droplet', title: 'Droplet', collection: 'Games',

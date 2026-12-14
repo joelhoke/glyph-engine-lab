@@ -3,6 +3,10 @@
 .gallery-morph-layer[hidden] { display: none; }
 .gallery-morph-tile { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: var(--color-surface); will-change: transform, opacity; }
 .gallery-morph-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Match the gallery's caption-safe crop as the contact sheet changes aspect ratio. */
+.gallery-morph-tile[data-project="jh-through-the-decades"] img { transition: object-position 420ms ease-in-out; }
+html[data-gallery-morph=enter][data-gallery-morph-phase=animate] .gallery-morph-tile[data-project="jh-through-the-decades"] img,
+html[data-gallery-morph=leave]:not([data-gallery-morph-phase]) .gallery-morph-tile[data-project="jh-through-the-decades"] img { object-position: center bottom; }
 .gallery-morph-placeholder { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; color: var(--color-text); }
 [data-morph-hidden] { opacity: 0 !important; }
 html[data-gallery-morph] .home-project-image * { animation-play-state: paused !important; }

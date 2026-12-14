@@ -10,13 +10,14 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/gallery`)
     await page.locator('.sg-grid').waitFor()
-    for (const slug of ['neon-sign', 'particle-flow', 'pettyshetty']) {
+    for (const slug of ['jh-through-the-decades', 'neon-sign', 'particle-flow', 'pettyshetty']) {
       await page.locator(`.sg-tile[data-tile-key][href="/gallery/${slug}"]`).click()
       const dialog = page.locator('dialog[open]')
       await dialog.waitFor()
       assert.equal(new URL(page.url()).pathname, '/gallery', 'ordinary clicks retain the gallery')
       const src = await dialog.locator('iframe').first().getAttribute('src')
       assert(src.includes(slug === 'pettyshetty' ? '/play/pettyshetty/' : `/gallery/${slug}`))
+      if (slug === 'jh-through-the-decades') await dialog.frameLocator('iframe').locator('#slot13 svg').waitFor()
       if (slug === 'pettyshetty') assert(await dialog.getByRole('button', { name: 'Watch reel', exact: true }).isVisible())
       await dialog.getByRole('button', { name: 'Close preview', exact: true }).click()
       await page.waitForFunction(() => !document.querySelector('.sg-gallery').inert)
