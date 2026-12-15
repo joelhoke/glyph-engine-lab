@@ -8,6 +8,17 @@
   color: inherit;
 }
 .gallery-back:hover { background: #ffffff1c; }
+/* Let the map use the space left by the wrapped filters so the attribution
+   stays inside the panel on phones. Keep the globe usable on short screens. */
+@media (max-width: 700px) {
+  #panel[data-kind="atlas"]:has(#globe:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(395px, 1fr);
+    height: 100%;
+  }
+  #panel #globe { height: auto; }
+}
 @media (max-width: 440px) {
   .gallery-back + .brand img { display: none; }
 }

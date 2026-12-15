@@ -220,13 +220,15 @@ submissions are reviewed via the D1 dashboard or wrangler tooling.
 
 The homepage and gallery open the full atlas at `/gallery/treely`. Pages serves
 `public/gallery/treely.html` with the browser assets, model notes and licenses in
-`public/assets/gallery/treely/`. The portfolio build needs no access to the private
-`joelhoke/treely` repository.
+`public/assets/gallery/treely/`. The portfolio build needs no access to the
+[`joelhoke/treely`](https://github.com/joelhoke/treely) repository.
 
 To update Treely, set the revision in `components/gallery/treely/build-atlas.mjs`
 and run `npm ci` in a Treely checkout at that commit. From this portfolio, run
 `node components/gallery/treely/build-atlas.mjs /path/to/treely`. The build uses
 a temporary copy of the pinned source to adapt the asset paths and gallery controls.
+When the catalog changes, update the summary in `content/galleryHighlights.ts`
+and the grid and flowering counts in `scripts/verify-gallery-package-integration.mjs`.
 
 To refresh the seasonal maple preview, run
 `node scripts/capture-treely.mjs /path/to/treely` with Chrome and FFmpeg installed.

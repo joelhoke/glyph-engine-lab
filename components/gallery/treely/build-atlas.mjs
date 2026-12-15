@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const revision = '7fa447b89656a299b99dfd4a023f2b2584a3c090'
+const revision = 'b213812104dc5aa64a540e8b671621df60d2492d'
+const notices = ['LICENSE', 'EXPORT_LICENSE.md', 'THIRD_PARTY_NOTICES.md']
 if (!process.argv[2]) throw Error('Supply the Treely checkout with its locked dependencies installed.')
 const source = resolve(process.argv[2])
 const base = '/assets/gallery/treely/'
@@ -14,16 +15,27 @@ const stage = await realpath(await mkdtemp(join(tmpdir(), 'jh-treely-')))
 try {
   const archive = join(stage, 'source.tar')
   execFileSync('git', ['archive', '--output', archive, revision, 'index.html', 'vite.config.ts',
-    'tsconfig.json', 'package.json', 'public', 'src', 'DATA.md'], { cwd: source })
+    'tsconfig.json', 'package.json', 'public', 'src', 'DATA.md', ...notices], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
   await symlink(join(source, 'node_modules'), join(stage, 'node_modules'), 'dir')
 
-  // Vite handles the HTML and imported textures. The species picker also
-  // constructs two root-relative URLs at runtime, including the bloom plates.
-  const main = join(stage, 'src/main.ts')
-  const app = await readFile(main, 'utf8')
-  if (app.match(/\/atlas\//g)?.length !== 2) throw Error('Check Treely species image paths')
-  await writeFile(main, app.replaceAll('/atlas/', base + 'atlas/'))
+  // Vite handles HTML and imports. The grid and globe build their own image
+  // URLs, including a concatenated bloom filename. Refresh cached plates too.
+  for (const [file, count] of [['main.ts', 2], ['globe.ts', 3]]) {
+    const path = join(stage, 'src', file)
+    let app = await readFile(path, 'utf8')
+    const images = /\/(?:atlas|globe)\/.*?\.webp/g
+    if (app.match(images)?.length !== count) throw Error(`Check Treely image paths in ${file}`)
+    app = app.replace(images, url => base + url.slice(1) + '?v=' + revision.slice(0, 12))
+    if (file === 'main.ts') {
+      for (const name of notices) {
+        const href = `href="/${name}"`
+        if (!app.includes(href)) throw Error(`Check Treely download link for ${name}`)
+        app = app.replaceAll(href, `href="${base}${name}"`)
+      }
+    }
+    await writeFile(path, app)
+  }
   await cp(join(stage, 'DATA.md'), join(stage, 'public/licenses/Model-notes.txt'))
 
   const entry = join(stage, 'index.html')
