@@ -19,7 +19,7 @@ export const GALLERY_HIGHLIGHTS: (HomeGalleryProject & { action: string })[] = [
   {
     id: 'treely', title: 'Treely', collection: 'Interactive atlas',
     category: 'Interactive atlas', publishedAt: '2026-12-14',
-    summary: 'Explore 80 tree species on a globe, grow a tree from seed, and follow its leaves and flowers through the seasons.',
+    summary: 'Explore 160 tree species on a globe and watch a tree grow from a seed or a root through the seasons.',
     href: '/gallery/treely', thumbnail: '/assets/gallery/treely.webp',
     requiresPassword: false, action: 'Explore the atlas',
   },

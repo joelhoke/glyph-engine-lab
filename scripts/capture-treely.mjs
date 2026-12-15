@@ -14,8 +14,6 @@ const root = resolve(process.argv[2])
 const require = createRequire(join(root, 'package.json'))
 const { createServer } = await import(pathToFileURL(require.resolve('vite')))
 const assets = fileURLToPath(new URL('../public/assets/gallery/', import.meta.url))
-const poster = join(assets, 'treely.webp')
-const video = join(assets, 'previews/treely.mp4')
 const fps = 30, frames = 7 * fps
 const work = await mkdtemp(join(tmpdir(), 'treely-card-'))
 const server = await createServer({ root, configFile: false, cacheDir: join(work, 'vite'),
@@ -27,8 +25,20 @@ try {
   const page = await browser.newPage()
   const url = server.resolvedUrls.local[0]
   await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<canvas width="1600" height="1200"></canvas>' }))
+  for (const mode of ['light', 'dark']) await capture(page, url, mode)
+} finally {
+  await browser?.close()
+  await server.close()
+  await rm(work, { recursive: true, force: true })
+}
+
+async function capture(page, url, mode) {
+  const name = mode === 'dark' ? 'treely-dark' : 'treely'
+  const poster = join(assets, name + '.webp')
+  const video = join(assets, 'previews', name + '.mp4')
+  // Restart the simulation so the two clips have the same wind and camera path.
   await page.goto(url)
-  await page.evaluate(async () => {
+  await page.evaluate(async terrariumMode => {
     const { generateTree } = await import('/src/engine/index.ts')
     const { createTreeRenderer } = await import('/src/render/index.ts')
     const { casePose } = await import('/src/render/terrarium.ts')
@@ -37,7 +47,7 @@ try {
     const tree = generateTree({ species, seed: 42 })
     const renderer = createTreeRenderer(canvas, { interactive: true, preloadSpecies: species })
     await renderer.ready
-    const options = { setting: 'terrarium', lighting: 'studio', azimuth: -24 }
+    const options = { setting: 'terrarium', terrariumMode, lighting: 'studio', azimuth: -24 }
     renderer.draw(tree.sample({ maturity: 1 }), options)
     await renderer.whenReady()
     // A year in one continuous orbit. Keep the glass inside the homepage's
@@ -52,7 +62,7 @@ try {
       renderer.draw(specimen, { ...options, autoFrame: false, time: 7 * progress, wind: .6 })
       return canvas.toDataURL('image/png').split(',')[1]
     }
-  })
+  }, mode)
   for (let i = 0; i < frames; i++) {
     const png = Buffer.from(await page.evaluate(p => window.frame(p), i / frames), 'base64')
     if (i === 0) await sharp(png).resize(1200).webp({ quality: 92 }).toFile(poster)
@@ -65,8 +75,4 @@ try {
     const hash = createHash('sha256').update(await readFile(path)).digest('hex').slice(0, 12)
     console.log(path + '?v=' + hash)
   }
-} finally {
-  await browser?.close()
-  await server.close()
-  await rm(work, { recursive: true, force: true })
 }

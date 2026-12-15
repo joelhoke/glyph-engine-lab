@@ -1,3 +1,8 @@
+#app[data-theme="dark"]:not([data-setting]) { background: #070b0d; }
+/* Leave the wordmark visible until Treely installs its icons and controls. */
+#app:not([data-setting]) :is(#shade, #zoom, header > :not(.brand, .gallery-back), footer) {
+  visibility: hidden;
+}
 .gallery-back {
   display: grid;
   place-items: center;
@@ -7,7 +12,7 @@
   border-radius: 50%;
   color: inherit;
 }
-.gallery-back:hover { background: #ffffff1c; }
+.gallery-back:hover { background: var(--hover); }
 /* Let the map use the space left by the wrapped filters so the attribution
    stays inside the panel on phones. Keep the globe usable on short screens. */
 @media (max-width: 700px) {

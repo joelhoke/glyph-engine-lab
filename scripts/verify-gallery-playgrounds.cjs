@@ -513,7 +513,7 @@ async function verifyGallery(page) {
     await page.emulateMedia({ colorScheme: theme })
     for (const [slug, title] of [...projects, ['treely', 'Treely'], ['droplet', 'Droplet']]) {
       const tile = grid.locator(`a[href="/gallery/${slug}"]`)
-      const name = theme === 'dark' && slug !== 'treely' ? `${slug}-dark` : slug
+      const name = theme === 'dark' ? `${slug}-dark` : slug
       const posterPath = slug === 'droplet' ? '/assets/gallery/previews/droplet.webp' : `/assets/gallery/${name}.webp`
       const videoPath = `/assets/gallery/previews/${slug === 'droplet' ? 'droplet-gameplay' : name}.mp4`
       await tile.hover()

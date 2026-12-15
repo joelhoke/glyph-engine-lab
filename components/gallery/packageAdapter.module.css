@@ -15,6 +15,12 @@
 .root :global(.sg-tile[href="/gallery/jh-through-the-decades"] .sg-media) :is(img, video) {
   object-position: center bottom;
 }
+@media (prefers-color-scheme: light) {
+  /* Keep the small white category label legible over the pale studio floor. */
+  .root :global(.sg-tile[href="/gallery/treely"] .sg-caption) {
+    background: linear-gradient(transparent, #07121ca8 48%, #07121cbf);
+  }
+}
 .root :global(.sg-tile:hover),
 .root :global(.sg-tile:focus-visible) {
   border-color: var(--color-accent);

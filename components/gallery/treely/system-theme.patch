@@ -1,0 +1,62 @@
+--- a/index.html
++++ b/index.html
+@@ -11,4 +11,16 @@
+ <body>
+ <main id="app">
++<script>
++  // Paint the studio while the WebGL modules load.
++  {
++    const params = new URLSearchParams(location.search)
++    if (params.get('setting') !== 'habitat') {
++      const mode = params.get('theme')
++      const light = mode === 'light' || (mode !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches)
++      document.getElementById('app').dataset.theme = light ? 'light' : 'dark'
++      document.querySelector('meta[name="theme-color"]').content = light ? '#e6eae1' : '#070b0d'
++    }
++  }
++</script>
+ <canvas id="tree" aria-label="3D tree. Drag to orbit, scroll or pinch to zoom, right-drag to pan." tabindex="0"></canvas>
+ <div id="shade"></div>
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -48,5 +48,12 @@
+ let maturity=args.has('t')?Math.max(0,Math.min(1,Number(args.get('t'))||0)):1
+ let setting:Setting=args.get('setting')==='habitat'?'habitat':'terrarium'
+-let terrariumMode:NonNullable<DrawOptions['terrariumMode']>=args.get('theme')==='light'?'light':'dark'
++const lightScheme=matchMedia('(prefers-color-scheme: light)')
++// Follow the portfolio until a shared link or a studio button specifies a mode.
++function readMode():NonNullable<DrawOptions['terrariumMode']>{
++  const theme=new URLSearchParams(location.search).get('theme')
++  if(theme==='light'||theme==='dark')return theme
++  return lightScheme.matches?'light':'dark'
++}
++let terrariumMode=readMode()
+ const presets:Record<Setting,Lighting>={terrarium:'studio',habitat:'golden-hour'}
+ let explicitLight=Object.hasOwn(lights,args.get('light')||'')
+@@ -293,8 +300,12 @@
+ }
+ function changeMode(value:typeof terrariumMode){
++  updateQuery('theme',value)
++  syncMode()
++}
++function syncMode(){
++  const value=readMode()
+   if(value===terrariumMode)return
+   terrariumMode=value
+   refreshSetting()
+-  updateQuery('theme',terrariumMode)
+   dirty=true
+ }
+@@ -314,5 +325,5 @@
+   const pixels=ctx.getImageData(0,0,w,h).data
+   const sx=w/canvas.clientWidth,sy=h/canvas.clientHeight
+-  const labels=document.querySelectorAll('.brand,#atlas,#index,#mobileSize,h1,#latin,#region,#stats>div,#stageNote,#stageInfo,#track,#speed')
++  const labels=document.querySelectorAll('.gallery-back,.brand,#atlas,#index,#mobileSize,h1,#latin,#region,#stats>div,#stageNote,#stageInfo,#track,#speed')
+   const bounds=Array.from(labels,label=>label.getBoundingClientRect())
+   labels.forEach((label,i)=>{
+@@ -881,4 +892,5 @@
+   bind('lightMode',()=>changeMode('light'))
+   bind('darkMode',()=>changeMode('dark'))
++  lightScheme.addEventListener('change',syncMode)
+   bind('prev',()=>stepSpecies(-1));bind('next',()=>stepSpecies(1))
+   bind('lifecycle',()=>playLifecycle(model.species.rootOrigin?'seed':undefined))

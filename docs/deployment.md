@@ -227,15 +227,18 @@ To update Treely, set the revision in `components/gallery/treely/build-atlas.mjs
 and run `npm ci` in a Treely checkout at that commit. From this portfolio, run
 `node components/gallery/treely/build-atlas.mjs /path/to/treely`. The build uses
 a temporary copy of the pinned source to adapt the asset paths and gallery controls.
-It also applies `components/gallery/treely/mobile-resolution.patch` for high-density
-rendering and close-up edge smoothing. Check the Rambutan drop and paused
+It applies `mobile-resolution.patch` for high-density rendering and close-up edge
+smoothing. The adjacent `system-theme.patch` makes the terrarium follow the
+site's color scheme until the visitor selects a mode or opens a link with
+`?theme=light` or `?theme=dark`. Check both modes, the Rambutan drop and paused
 seedling with `node scripts/verify-gallery-package-integration.mjs` after a sync.
 When the catalog changes, update the summary in `content/galleryHighlights.ts`
 and the grid and flowering counts in `scripts/verify-gallery-package-integration.mjs`.
 
 To refresh the seasonal maple preview, run
 `node scripts/capture-treely.mjs /path/to/treely` with Chrome and FFmpeg installed.
-Use the two printed revisions in `content/projectPreviews.ts` and run
+The script renders a poster and clip in each studio. Use all four printed
+revisions in `content/projectPreviews.ts` and run
 `node scripts/verify-spherical-gallery.cjs` before rebuilding the portfolio.
 
 ## PettyShetty game client

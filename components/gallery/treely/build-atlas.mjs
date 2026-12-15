@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const revision = '51b7cb1d26184ee1e80869755b7aca75fad0e32e'
+const revision = '7fa95bfa019ec1070f5b9c8f4f61a8181004ca16'
 const notices = ['LICENSE', 'EXPORT_LICENSE.md', 'THIRD_PARTY_NOTICES.md']
 if (!process.argv[2]) throw Error('Supply the Treely checkout with its locked dependencies installed.')
 const source = resolve(process.argv[2])
@@ -17,8 +17,9 @@ try {
   execFileSync('git', ['archive', '--output', archive, revision, 'index.html', 'vite.config.ts',
     'tsconfig.json', 'package.json', 'public', 'src', 'DATA.md', ...notices], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
-  const resolutionPatch = fileURLToPath(new URL('mobile-resolution.patch', import.meta.url))
-  execFileSync('git', ['apply', '--no-index', resolutionPatch], { cwd: stage })
+  for (const patch of ['mobile-resolution.patch', 'system-theme.patch']) {
+    execFileSync('git', ['apply', '--no-index', fileURLToPath(new URL(patch, import.meta.url))], { cwd: stage })
+  }
   await symlink(join(source, 'node_modules'), join(stage, 'node_modules'), 'dir')
 
   // Vite handles HTML and imports. The grid and globe build their own image
