@@ -227,6 +227,9 @@ To update Treely, set the revision in `components/gallery/treely/build-atlas.mjs
 and run `npm ci` in a Treely checkout at that commit. From this portfolio, run
 `node components/gallery/treely/build-atlas.mjs /path/to/treely`. The build uses
 a temporary copy of the pinned source to adapt the asset paths and gallery controls.
+It also applies `components/gallery/treely/mobile-resolution.patch` for high-density
+rendering and close-up edge smoothing. Check the Rambutan drop and paused
+seedling with `node scripts/verify-gallery-package-integration.mjs` after a sync.
 When the catalog changes, update the summary in `content/galleryHighlights.ts`
 and the grid and flowering counts in `scripts/verify-gallery-package-integration.mjs`.
 

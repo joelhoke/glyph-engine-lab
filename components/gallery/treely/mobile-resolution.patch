@@ -1,0 +1,70 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -892,6 +892,8 @@
+     updateTimeline()
+   }
+-  const active=playing||moving||ms-lastAction<380
++  const interacting=playing||ms-lastAction<380
++  const active=interacting||moving
+   const compact=mobile()
++  const dense=compact&&window.devicePixelRatio>1
+   if(dt&&dt<180&&active){
+     frameBudget+=dt
+@@ -901,7 +903,19 @@
+       if(slow&&contacts>.25)contacts-=.25
+       else if(average<18&&contacts<1)contacts+=.25
+-      else quality=Math.max(.68,Math.min(compact?1.24:1.35,quality+(average>(compact?37:22)?-.13:average<19?.08:0)))
++      else {
++        const ceiling=dense?1:compact?1.24:1.35
++        quality=Math.max(.68,Math.min(ceiling,quality+(slow?-.13:average<19?.08:0)))
++      }
+       frames=frameBudget=0
+     }
++  }
++  let pixelRatio
++  if(dense){
++    // Keep the breeze in the frame budget, but let the image sharpen when
++    // playback or dragging stops. Bound the color and depth buffers together.
++    const target=Math.min(window.devicePixelRatio,interacting?2:2.25,Math.sqrt(1_500_000/(width*height)))
++    pixelRatio=Math.max(1,target*(active?Math.min(quality,1):1))
++  }else{
++    pixelRatio=active?quality:ms-lastAction<880?Math.max(1.2,quality):Math.min(compact?1.67:1.96,Math.max(1.46,window.devicePixelRatio))
+   }
+   dirty=false
+@@ -910,5 +924,5 @@
+     renewal:transition?.renewal?.(transitionTime)??heldRenewal,speciesTurn:turn,
+     time:windTime,wind,contactQuality:contacts,reproductive,selected,
+-    litter:open!=='inspect',quality:active?quality:ms-lastAction<880?Math.max(1.2,quality):Math.min(compact?1.67:1.96,Math.max(1.46,window.devicePixelRatio))})
++    litter:open!=='inspect',quality:pixelRatio})
+   if(focusTravel?.progress===1)focusTravel=undefined
+   if(turn?.progress===1)turn=undefined
+--- a/src/render/macro.ts
++++ b/src/render/macro.ts
+@@ -5,5 +5,6 @@
+ export function macroLens(compact:boolean) {
+   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
+-  const buffer=new T.WebGLRenderTarget(1,1,{depthTexture:depth,samples:compact?0:2,colorSpace:T.SRGBColorSpace})
++  // The canvas antialias setting does not cover this offscreen close-up pass.
++  const buffer=new T.WebGLRenderTarget(1,1,{depthTexture:depth,samples:2,colorSpace:T.SRGBColorSpace})
+   const soft=new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace})
+   const u={picture:{value:buffer.texture},distanceMap:{value:depth},blurred:{value:soft.texture},
+@@ -25,4 +26,5 @@
+   `
+   const gather=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader,
++    defines:{GUARD_EDGES:compact?1:0},
+     fragmentShader:lens+`
+       void main(){
+@@ -39,5 +41,12 @@
+           spin=mat2(-.737368,.67549,-.67549,-.737368)*spin;
+           vec2 p=coord+radius*spin*sqrt(float(i)/float(N));
+-          float w=smoothstep(.14*circle,.8*circle,blur(p));
++          float tap=blur(p);
++          #if GUARD_EDGES
++            // Resolved color can straddle an in-focus edge even when its
++            // depth sample hits the background. Alternate diagonals per tap.
++            vec2 d=vec2(i%2==0?1.:-1.,1.)/vec2(textureSize(picture,0));
++            tap=min(tap,min(blur(p-d),blur(p+d)));
++          #endif
++          float w=smoothstep(.14*circle,.8*circle,tap);
+           rgb+=w*texture2D(picture,p).rgb;weight+=w;
+         }

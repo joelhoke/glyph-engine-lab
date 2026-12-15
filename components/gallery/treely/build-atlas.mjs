@@ -17,6 +17,8 @@ try {
   execFileSync('git', ['archive', '--output', archive, revision, 'index.html', 'vite.config.ts',
     'tsconfig.json', 'package.json', 'public', 'src', 'DATA.md', ...notices], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
+  const resolutionPatch = fileURLToPath(new URL('mobile-resolution.patch', import.meta.url))
+  execFileSync('git', ['apply', '--no-index', resolutionPatch], { cwd: stage })
   await symlink(join(source, 'node_modules'), join(stage, 'node_modules'), 'dir')
 
   // Vite handles HTML and imports. The grid and globe build their own image

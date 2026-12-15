@@ -3,6 +3,33 @@ import { createRequire } from 'node:module'
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const base = process.env.PREVIEW_URL ?? 'http://localhost:8788'
 
+async function checkMobileTreely(page) {
+  const url = `${base}/gallery/treely?species=nephelium-lappaceum`
+  const pixels = () => page.locator('#tree').evaluate(canvas => ({
+    scale: canvas.width / canvas.clientWidth,
+    area: canvas.width * canvas.height,
+  }))
+
+  // Resume mid-drop so this measures active playback, not a still frame.
+  await page.goto(`${url}&t=1&flight=0.736`)
+  await page.getByRole('slider', { name: 'Dispersal stage' }).waitFor()
+  const start = Number(await page.locator('#growth').inputValue())
+  await page.locator('#play').tap()
+  await page.waitForFunction(start => Number(document.querySelector('#growth').value) > start, start)
+  const falling = await pixels()
+  assert(falling.scale > 1.3 && falling.area <= 1_500_000, 'high-density fruit playback stays within budget')
+
+  // Even with an animated breeze the paused seedling should regain detail.
+  await page.goto(`${url}&t=0.16`)
+  await page.getByRole('button', { name: 'Play growth' }).waitFor()
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#tree')
+    return canvas.width > canvas.clientWidth * 2
+  })
+  const paused = await pixels()
+  assert(paused.area <= 1_500_000, 'paused seedling respects the same pixel budget')
+}
+
 async function checkFullscreen(page, touch = false) {
   const dialog = page.locator('dialog[open]')
   const frame = dialog.locator('iframe')
@@ -110,7 +137,7 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
     assert.equal(new URL(page.url()).pathname, '/', 'homepage cards retain their dialogs')
     await page.getByRole('button', { name: 'Close preview', exact: true }).click()
     assert.deepEqual(errors, [])
-    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 })
     await mobile.goto(`${base}/gallery?project=jh-through-the-decades`)
     await mobile.frameLocator('dialog[open] iframe').locator('#slot13 svg').waitFor()
     await checkFullscreen(mobile, true)
@@ -121,6 +148,7 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
     await mobile.getByRole('searchbox', { name: 'Search species' }).fill('Rapa Nui')
     await mobile.getByRole('button', { name: 'View Toromiro', exact: true }).tap()
     await mobile.getByRole('heading', { name: 'Toromiro' }).waitFor()
+    await checkMobileTreely(mobile)
     await mobile.goto(`${base}/gallery/treely?species=acer-saccharum&season=0.656`)
     await mobile.getByRole('heading', { name: 'Sugar maple' }).waitFor()
     await mobile.getByRole('button', { name: 'Habitat' }).tap()
