@@ -10,10 +10,10 @@ const playgroundPreview = (name: string): ProjectPreview => ({
 
 export const PROJECT_PREVIEWS: Record<string, ProjectPreview> = {
   '/gallery/treely': {
-    poster: '/assets/gallery/treely.webp?v=f5f317f6c1dc',
-    darkPoster: '/assets/gallery/treely-dark.webp?v=27fe424aa534',
-    video: '/assets/gallery/previews/treely.mp4?v=859af164a687',
-    darkVideo: '/assets/gallery/previews/treely-dark.mp4?v=df5365ca10ea',
+    poster: '/assets/gallery/treely.webp?v=1aacbaf524e8',
+    darkPoster: '/assets/gallery/treely-dark.webp?v=997d6622e38e',
+    video: '/assets/gallery/previews/treely.mp4?v=7e2d81aba6f9',
+    darkVideo: '/assets/gallery/previews/treely-dark.mp4?v=97c56f0db8c9',
   },
   '/gallery/jh-through-the-decades': {
     poster: '/assets/gallery/jh-through-the-decades.webp?v=e4daab75bd52',
