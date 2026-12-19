@@ -1,9 +1,10 @@
-import type { ReactNode, RefObject } from 'react'
+import type { ComponentPropsWithoutRef, ReactNode, RefObject } from 'react'
 import { FullStudioLink } from './Controls'
 import styles from './playground.module.css'
 
 type PreviewProps = {
   canvas: RefObject<HTMLCanvasElement | null>
+  canvasProps?: ComponentPropsWithoutRef<'canvas'>
   viewport: RefObject<HTMLDivElement | null>
   ready: boolean
   error: string
@@ -14,10 +15,10 @@ type PreviewProps = {
   children?: ReactNode
 }
 
-export function Preview({ canvas, viewport, ready, error, label, hint, studioHref, studioPending, children }: PreviewProps) {
+export function Preview({ canvas, canvasProps, viewport, ready, error, label, hint, studioHref, studioPending, children }: PreviewProps) {
   return <>
     <div ref={viewport} className={styles.viewport} data-render-state={error ? 'unavailable' : ready ? 'ready' : 'loading'}>
-      <canvas ref={canvas} className={styles.interactiveCanvas} aria-label={label} />
+      <canvas {...canvasProps} ref={canvas} className={styles.interactiveCanvas} aria-label={label} />
       {children}
     </div>
     <div className={styles.previewFooter}>

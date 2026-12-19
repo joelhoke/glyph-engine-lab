@@ -19,6 +19,7 @@ export const studios = [
 
 // Keep the eight original accents in place. Tunneltecture uses the midpoint of the same ramp.
 studios.push({ id: 'tunneltecture', theme: 'light', source: 'src/main.tsx', accent: mix('#8abaff', '#0c5e7d', .5) })
+studios.push({ id: 'kaleidoscope', theme: 'dark', source: 'src/layout.ts', accent: mix('#8abaff', '#0c5e7d', .25) })
 
 function mix(a, b, t) {
   const rgb = hex => hex.slice(1).match(/../g).map(x => parseInt(x, 16))
@@ -61,6 +62,8 @@ function brandLogo(id, code) {
   const svg = `<span class="jh-studio-badge">${markSvg({ className: 'jh-studio-mark' })}</span>`
   const jsx = svg.replaceAll('class=', 'className=')
   switch (id) {
+    case 'kaleidoscope': return replaceOnce(code, /<div class="brand"><img [^>]+><span>Kaleidoscope<\/span><\/div>/,
+      `<a class="brand" href="/">${svg}<span>Kaleidoscope</span></a>`, id)
     case 'tunneltecture': return replaceOnce(code, /<div className="brand">\s*<Mark \/>\s*<span>Tunneltecture<\/span>\s*<\/div>/,
       `<a className="brand" href="/">${jsx}<span>Tunneltecture</span></a>`, id)
     case 'three-gradient': return replaceOnce(code, /<span className="wordmark">Three<span>\.<\/span>Gradient<\/span>/, `<a className="jh-studio-lockup" href="/" aria-label="Joel Hoke home">${jsx}<span className="wordmark">Three<span>.</span>Gradient</span></a>`, id)
@@ -101,6 +104,10 @@ export function brandSource(id, code) {
   if (id === 'tunneltecture') {
     header = replaceOnce(header, /className="export-btn" onClick=\{glb\} disabled=\{busy\}>\s*<ArrowDownToLine size=\{16\} \/>\s*\{busy \? "Exporting…" : "Export GLB"\}/,
       `className="export-btn jh-export-button" title="Export GLB" aria-label="Export GLB" onClick={glb} disabled={busy}>${jsxIcon}<span>{busy ? "Exporting…" : "Export"}</span>`, id + ' export')
+  } else if (id === 'kaleidoscope') {
+    header = replaceOnce(header, /<header>/, '<header class="topbar">', id + ' header')
+    header = replaceOnce(header, /<button class="btn primary" id="export"[^>]*>[\s\S]*?<\/button>/,
+      `<button class="btn jh-export-button" id="export" aria-label="Export">${downloadSvg}<span>Export</span></button>`, id + ' export')
   } else if (id === 'particle-flow') {
     header = replaceOnce(header, /<button class="button export-button"[^>]*>[\s\S]*?<\/button>/,
       (() => { const button = header.match(/<button class="button export-button"[^>]*>/)?.[0]; return button?.replace('button export-button', 'button export-button jh-export-button') + downloadSvg + '<span>Export</span></button>' })(), id + ' export')

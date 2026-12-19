@@ -6,7 +6,17 @@ import SiteHeader from '../../SiteHeader'
 import { useGalleryEmbed } from '../useGalleryEmbed'
 import styles from './playground.module.css'
 
-export default function PlaygroundShell({ title, eyebrow = 'A study in color and motion', description, controls, children, onMenuOpenChange }: { title: string; eyebrow?: string; description: string; controls: ReactNode; children: ReactNode; onMenuOpenChange(open: boolean): void }) {
+type PlaygroundShellProps = {
+  title: string
+  eyebrow?: string
+  description: string
+  controls: ReactNode
+  children: ReactNode
+  stickyPreview?: boolean
+  onMenuOpenChange(open: boolean): void
+}
+
+export default function PlaygroundShell({ title, eyebrow = 'A study in color and motion', description, controls, children, stickyPreview, onMenuOpenChange }: PlaygroundShellProps) {
   const embedded = useGalleryEmbed()
   return <div className={styles.shell} data-embedded={embedded}>
     {!embedded && <SiteHeader active="gallery" onMenuOpenChange={onMenuOpenChange} />}
@@ -16,7 +26,7 @@ export default function PlaygroundShell({ title, eyebrow = 'A study in color and
         <p className={styles.eyebrow}>{eyebrow}</p>
         <h1>{title}</h1><p>{description}</p>
       </header>
-      <section className={styles.workspace} data-playground-workspace aria-label={`${title} playground`}>
+      <section className={styles.workspace} data-playground-workspace data-sticky-preview={stickyPreview} aria-label={`${title} playground`}>
         <aside className={styles.controls} aria-label="Playground controls">{controls}</aside>
         <div className={styles.track}><div className={styles.stage}>{children}</div></div>
       </section>

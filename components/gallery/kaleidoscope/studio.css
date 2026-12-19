@@ -1,0 +1,21 @@
+:root { --amber: var(--studio-accent); --highlight: var(--studio-accent-hover); }
+.brand { text-decoration: none; }
+#app .style-options button[aria-pressed=true], .choices button[aria-pressed=true],
+#app .layout-options button[aria-pressed=true], #app #frame-map button[aria-pressed=true],
+.flat-button[aria-pressed=true], .library-row.active, #auto-color[aria-pressed=true] {
+  background: var(--studio-soft); border-color: var(--studio-border); color: var(--studio-accent);
+}
+#frame-outline { box-shadow: inset 0 0 0 2px var(--studio-accent), inset 0 0 0 3px var(--studio-soft); }
+#frame-outline span { background: var(--studio-accent); color: #06090e; }
+#quick-studies .thumb[aria-pressed=true] {
+  border-color: var(--studio-accent); box-shadow: 0 0 0 .5px var(--studio-accent), inset 0 0 0 2px var(--studio-soft);
+}
+#play:hover { background: var(--studio-accent-hover); }
+#app header #export { width: auto; }
+@media (max-width: 600px) {
+  #app .commands { gap: 4px; }
+  #app header #export { min-width: 0; padding-inline: 10px; }
+}
+@media (max-width: 360px) {
+  #app #library .i-ChevronDown { display: none; }
+}

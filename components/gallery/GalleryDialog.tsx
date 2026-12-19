@@ -31,9 +31,9 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const [watchingReel, setWatchingReel] = useState(Boolean(reel && startWithReel))
   const [gameRequested, setGameRequested] = useState(!(reel && startWithReel))
   const frameHref = player ?? href
-  // The atlas timeline needs the full bottom edge. The homepage already
-  // reserves a footer, and expanded views use the shared auto-hiding bars.
-  const atlasHeader = item?.id === 'treely' && !browseGallery && !expanded
+  // Keep fullscreen clear of the atlas timeline and kaleidoscope controls.
+  // The homepage reserves a footer and expanded views use auto-hiding bars.
+  const headerFullscreen = (item?.id === 'treely' || item?.id === 'kaleidoscope') && !browseGallery && !expanded
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current
@@ -126,8 +126,8 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
         <h2 id="gallery-preview-title">{palette ? `${palette.name} / ${String(artwork!.seed).slice(-4)}` : item?.title}</h2></div>
         <div className={styles.dialogActions}>
           {reel && <button type="button" onClick={e => switchView(e.currentTarget)}>{watchingReel ? 'Back to game' : 'Watch reel'}</button>}
-          {(watchingReel || atlasHeader) && fullscreenButton}
-          <button autoFocus type="button" onClick={onClose} aria-label="Close preview"><span className={reel ? styles.closeLabel : undefined}>Close </span><span aria-hidden="true">×</span></button>
+          {(watchingReel || headerFullscreen) && fullscreenButton}
+          <button autoFocus type="button" onClick={onClose} aria-label="Close preview"><span className={reel || (headerFullscreen && item?.id === 'kaleidoscope') ? styles.closeLabel : undefined}>Close </span><span aria-hidden="true">×</span></button>
         </div>
       </header>
       <div className={styles.dialogStage}>
@@ -147,7 +147,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
           {media.captionsSrc && <track kind="captions" src={media.captionsSrc} label="English" srcLang="en" />}
         </video>}
       </div>
-      {!atlasHeader && <footer className={watchingReel ? styles.reelFooter : undefined} {...edgeControls('bottom')}>
+      {!headerFullscreen && <footer className={watchingReel ? styles.reelFooter : undefined} {...edgeControls('bottom')}>
         {watchingReel && reel && <a href={reel.href} target="_blank" rel="noopener noreferrer">Open in TikTok ↗</a>}
         {palette && <><p>Move or drag to bend the glyphs. Click or press Space to ripple.</p>
           <div className={styles.swatches}>{palette.colors.map(color => <span key={color} style={{ background: color }} title={color}><span className={styles.srOnly}>{color}</span></span>)}</div></>}

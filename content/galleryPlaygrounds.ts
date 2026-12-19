@@ -11,6 +11,7 @@ export const GALLERY_PLAYGROUNDS: HomeGalleryProject[] = [{
   thumbnail: '/assets/home/flower/plumeria.webp',
   requiresPassword: false,
 }, ...[
+  { id: 'kaleidoscope', publishedAt: '2026-12-19', title: 'Kaleidoscope', summary: 'Turn the barrel to shift the glass. Change the mirror angle and watch a new pattern take shape.' },
   { id: 'tunneltecture', publishedAt: '2026-12-10', title: 'Tunneltecture', summary: 'Build a passage from cut limestone panels. Orbit the structure or look through its entrance.' },
   { id: 'gradient-studio', publishedAt: '2026-12-05', title: 'Gradient Studio', summary: 'Stir a field of color, shape a gradient, and take its motion into your next project.' },
   { id: 'neon-sign', publishedAt: '2026-12-04', title: 'Neon Sign', summary: 'Draw a tube, add your words, and bring a custom neon sign to light.' },

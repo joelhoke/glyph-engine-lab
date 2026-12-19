@@ -116,6 +116,15 @@
   .shell[data-embedded=true] .workspace:not([data-animation-mode]) .viewport { height: clamp(13rem, 44svh, 26rem); }
 }
 
+/* Keep the result visible while adjusting controls on a phone. Only opt in
+   for canvases that allow the page to scroll vertically through the artwork. */
+@media (max-width: 767px) and (min-height: 560px) {
+  .shell .workspace[data-sticky-preview=true] .track { position: sticky; }
+  .shell[data-embedded=true] .workspace[data-sticky-preview=true] .track { top: 0; }
+  .shell[data-embedded] .workspace[data-sticky-preview=true] .viewport { height: min(33svh, 22rem); }
+  .workspace[data-sticky-preview=true] .controls :is(button, input, select, summary) { scroll-margin-top: calc(33svh + 12rem); }
+}
+
 .choiceGroup { grid-column: 1 / -1; display: grid; gap: .6rem; min-width: 0; }
 .choiceButtons { display: grid; gap: .35rem; }
 .choiceButtons[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }

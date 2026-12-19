@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const base = process.argv[2] || 'http://127.0.0.1:8788'
-for (const name of ['treely', 'treely-dark', 'jh-through-the-decades', 'tunneltecture', 'tunneltecture-dark', 'gradient-studio']) {
+for (const name of ['kaleidoscope', 'kaleidoscope-dark', 'treely', 'treely-dark', 'jh-through-the-decades', 'tunneltecture', 'tunneltecture-dark', 'gradient-studio']) {
   const path = `/assets/gallery/previews/${name}.mp4`
   const file = await readFile(new URL('../public' + path, import.meta.url))
   const url = new URL(path, base)
