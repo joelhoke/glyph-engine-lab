@@ -35,6 +35,7 @@ the project page or gallery dialog. The studio builds live under
 
 | Project | Source revision |
 | --- | --- |
+| Blox | Private Site `blox-color-studio`, `a76736efe8254fc7e2671607b558da2732b133c2` |
 | Kaleidoscope | Private Site `kaleidoscope-studio-joel`, `be8d6ad6a08d3f0a451f4ce9c4b70f745c81bdd7` |
 | Tunneltecture | `joelhoke/tunneltecture`, `e6572b6689dae0b6e7ac4b108655902254ea5c67` |
 | Three.Gradient | `joelhoke/Three.Gradient`, `f3f105e45564f5083cef99d7299aadf153ce5917` |
@@ -43,6 +44,21 @@ the project page or gallery dialog. The studio builds live under
 | DarkWater | `joelhoke/DarkWater`, `0d207080ebb992e98d30d10369bd7b0243301ae9` |
 | Gradient Bands | `joelhoke/aurora-bands`, `d82d105c92c33ffafb293cdd2261b7927002cf9d` |
 | Particle Flow | `joelhoke/particle-flow`, `138176c8381005e41299a1d818d7337408552750` |
+
+Blox shares the browser modules and editable First Light project in
+`public/assets/gallery/blox-studio/` with the standalone editor. They run without
+a separate build. The light starter is the original project. The dark starter
+uses black paper and deep teal for the original pink washes. The pink blocks
+and the palette stay intact. The full studio reconstructs the painting from
+the starter and only the visitor's edits in the URL fragment.
+
+Run `node scripts/capture-blox.mjs` to refresh the First Light posters, both
+7.5-second loops and their URL revisions. The blocks move through five seeded
+Remix compositions and return to First Light. The two themes share the layouts
+and timing, with subdued gradients on black in dark mode. Each arrangement is
+centered to fit both card crops. Run `node scripts/verify-blox.mjs` against
+the Pages preview.
+Blox was inspired by Martin Grasser’s *Squares*. The bundled Inter font includes its OFL license.
 
 Kaleidoscope shares the studio's WebGL renderer, four glass arrangements, and eight palettes. Run `node components/gallery/kaleidoscope/build-studio.mjs <checkout>` after `npm ci` in the pinned checkout. Run `node scripts/capture-kaleidoscope.mjs --studies-only` for the live study buttons and loading image. Omit the flag to also render the posters and eight-second loops for both themes and update their media revisions. Run `node scripts/verify-kaleidoscope.mjs` against the Pages preview.
 

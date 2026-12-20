@@ -31,9 +31,9 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const [watchingReel, setWatchingReel] = useState(Boolean(reel && startWithReel))
   const [gameRequested, setGameRequested] = useState(!(reel && startWithReel))
   const frameHref = player ?? href
-  // Keep fullscreen clear of the atlas timeline and kaleidoscope controls.
+  // Keep fullscreen clear of these projects' controls.
   // The homepage reserves a footer and expanded views use auto-hiding bars.
-  const headerFullscreen = (item?.id === 'treely' || item?.id === 'kaleidoscope') && !browseGallery && !expanded
+  const headerFullscreen = (item?.id === 'treely' || item?.id === 'kaleidoscope' || item?.id === 'blox') && !browseGallery && !expanded
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current
