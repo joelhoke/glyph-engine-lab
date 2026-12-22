@@ -19,6 +19,7 @@ module.exports = (phase) => phase === require('next/constants').PHASE_DEVELOPMEN
       output: undefined,
       async rewrites() {
         return [
+          { source: '/gallery/fruitly', destination: '/gallery/fruitly.html' },
           { source: '/gallery/treely', destination: '/gallery/treely.html' },
           { source: '/gallery/jh-through-the-decades', destination: '/gallery/jh-through-the-decades.html' },
           { source: '/play/pettyshetty', destination: '/play/pettyshetty/index.html' },

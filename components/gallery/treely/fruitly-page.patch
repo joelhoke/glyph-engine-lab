@@ -1,0 +1,139 @@
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -23,4 +23,5 @@
+   build:{
+     rollupOptions:{
++      input:['index.html','Fruitly/index.html'],
+       output:{
+         manualChunks(id){
+--- a/Fruitly/index.html
++++ b/Fruitly/index.html
+@@ -7,5 +7,10 @@
+   <title>Fruitly · Botanical specimen studio</title>
+   <link rel="icon" href="./fruitly.svg">
+-  <style>body{margin:0;background:#080b0d}</style>
++  <meta name="description" content="Follow a blossom to ripe fruit, cut it open in 3D and compare growing seasons in 167 fruit and cone studies.">
++  <link rel="canonical" href="https://joelhoke.me/gallery/fruitly">
++  <meta property="og:title" content="Fruitly · Botanical specimen studio">
++  <meta property="og:url" content="https://joelhoke.me/gallery/fruitly">
++  <meta property="og:image" content="https://joelhoke.me/assets/gallery/fruitly.webp">
++  <style>body{margin:0;background:#080b0d} @media(prefers-color-scheme:light){body{background:#e6eae1}}</style>
+ </head>
+ <body><main id="studio"></main><script type="module" src="./main.ts"></script></body>
+--- a/Fruitly/studio.ts
++++ b/Fruitly/studio.ts
+@@ -32,4 +32,5 @@
+  const text=(id:string,value:string)=>{if(el(id).textContent!==value)el(id).textContent=value}
+  const params=new URLSearchParams(replay?location.search:'')
++ const gallery=!host&&window.parent!==window&&params.get('gallery-embed')==='1'
+  const numeric=(key:string,def:number)=>params.has(key)&&Number.isFinite(+params.get(key)!)?+params.get(key)!:def
+  const clean=(n:number)=>clamp(Math.round(n),0,4294967295)
+@@ -73,5 +74,6 @@
+  let lengthwisePreset:Cut|undefined
+  let lighting:Lighting='studio'
+- let light=(params.get('theme')??(host?document.getElementById('app')?.dataset.theme:null))==='light'
++ const scheme=matchMedia('(prefers-color-scheme: light)')
++ let light=(params.get('theme')??(host?document.getElementById('app')?.dataset.theme:scheme.matches?'light':'dark'))==='light'
+  const validYear=(n:number)=>Number.isInteger(n)&&n>=1900&&n<=9999
+  const time=input('time')
+@@ -567,4 +569,5 @@
+  function appearance(){
+    el('app').dataset.theme=light?'light':'dark'
++   if(!host)document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content=light?'#e6eae1':'#080b0d'
+    active('lightMode',light);active('darkMode',!light)
+    el('lighting').innerHTML=icon(lighting)+'<span>'+lights[lighting]+'</span>'+icon('down',14)
+@@ -624,4 +627,5 @@
+        if(file.size>2e6)throw Error('Large file')
+        const q=replayQuery(JSON.parse(await file.text()),target)
++       if(gallery)q.set('gallery-embed','1')
+        location.assign(location.pathname+'?'+q)
+      }catch{hide();announce('Choose a Fruitly '+version+' record.')}
+@@ -750,5 +754,18 @@
+  on('lightMode',()=>{light=true;appearance()});on('darkMode',()=>{light=false;appearance()})
+  on('fullscreen',fullscreen)
+- if(!document.fullscreenEnabled)el('fullscreen').hidden=true
++ if(gallery||!document.fullscreenEnabled)el('fullscreen').hidden=true
++ if(!host){
++   if(!gallery){
++     // Reuse the compact header layout designed for the return link in Treely.
++     main.classList.add('embedded')
++     root.querySelector('header')!.insertAdjacentHTML('afterbegin',
++       '<a href="/gallery" id="back" class="glass circle" style="display:grid;place-items:center;color:inherit" aria-label="Back to gallery" title="Back to gallery">'+icon('back')+'</a>')
++   }
++   if(!params.has('theme')){
++     const sync=()=>{light=scheme.matches;appearance()}
++     scheme.addEventListener('change',sync)
++     for(const mode of ['lightMode','darkMode'])el(mode).addEventListener('click',()=>scheme.removeEventListener('change',sync))
++   }
++ }
+  document.addEventListener('fullscreenchange',fullState)
+  input('place').onchange=()=>{
+@@ -810,4 +827,5 @@
+      else if(!el('slice').hidden)closeSection()
+      else if(host)cleanup()
++     else if(gallery&&!document.fullscreenElement)window.parent.postMessage({type:'gallery:escape'},location.origin)
+      else return
+    }else if(!el('panel').hidden||target instanceof HTMLSelectElement||target instanceof HTMLInputElement&&target.type!=='range')return
+@@ -817,5 +835,5 @@
+    }else if(e.key.toLowerCase()==='s'){if(armed)closeSection();else openSection(true)}
+    else if(e.key.toLowerCase()==='r')recenter()
+-   else if(e.key.toLowerCase()==='f')fullscreen()
++   else if(e.key.toLowerCase()==='f'&&!gallery)fullscreen()
+    else if(e.key===' '&&!(target instanceof HTMLButtonElement))play()
+    else return
+--- a/Fruitly/main.ts
++++ b/Fruitly/main.ts
+@@ -8,5 +8,5 @@
+   console.error(error)
+   const message=document.createElement('p')
+-  message.style.cssText='max-width:460px;margin:20vh auto;padding:28px;color:#233b2c;font:18px/1.55 "DM Sans Variable",sans-serif'
++  message.style.cssText='max-width:460px;margin:20vh auto;padding:28px;background:#f3f5ec;color:#233b2c;font:18px/1.55 "DM Sans Variable",sans-serif'
+   message.textContent='Fruitly could not open the specimen. Check that WebGL 2 is enabled, then reload the studio.'
+   studio.replaceWith(message)
+--- a/Fruitly/studio.css
++++ b/Fruitly/studio.css
+@@ -180,4 +180,5 @@
+   #sync{bottom:calc(24% + 2px);padding:3px}
+   #app #zoom{top:27%;right:11px}
++  :host(#studio) #app #zoom{top:47%}
+   .yearBox select{font-size:11px;height:31px;max-width:140px;padding:0 4px}
+   .paneHead span{font-size:9px;white-space:normal}
+@@ -190,5 +191,6 @@
+   #app #notice{top:115px}
+ }
+-@media(max-width:760px) and (min-height:561px){
++/* Short portrait gallery frames also use the bottom sheet. */
++@media(max-width:760px) and (min-height:561px),(max-width:520px){
+   .cutting .caption{visibility:hidden}
+   #app #slice{left:12px;right:12px;bottom:75px;width:auto;padding:12px 14px;border-radius:19px;max-height:calc(100% - 176px)}
+@@ -208,5 +210,5 @@
+   .cutting .scale{visibility:hidden}
+ }
+-@media(min-height:561px) and (max-height:795px) and (max-width:760px){
++@media(min-height:561px) and (max-height:795px) and (max-width:760px),(max-height:560px) and (max-width:520px){
+   #fruitly:not(.armed) #app #slice{padding:9px 12px;bottom:70px}
+   #fruitly:not(.armed) #slice .sheetTitle{position:absolute;top:13px;right:12px}
+@@ -216,5 +218,5 @@
+   .framing,.comparing .framing{bottom:29%}
+ }
+-@media(min-height:561px) and (max-height:700px) and (max-width:760px){
++@media(min-height:561px) and (max-height:700px) and (max-width:760px),(max-height:560px) and (max-width:520px){
+   #fruitly:not(.armed) #slice .presets{margin:0 33px 0 0}
+   #fruitly:not(.armed) #slice .adjust{margin:3px 0}
+@@ -240,5 +242,15 @@
+ @media(max-width:340px){.embedded #atlas svg:last-child{display:none}}
+ @media(min-width:761px) and (max-width:810px){.embedded #atlas{padding-inline:5px}}
+-@media(max-height:560px){
++@media(max-width:520px) and (max-height:700px){
++  .framing,.comparing .framing{inset:105px 0 max(156px,29%)}
++  .cutting .framing{inset:58px 0 218px}
++  .cutting .view-options{visibility:hidden}
++}
++@media(max-width:520px) and (max-height:560px){
++  #app #name,.long-name #app #name,.comparing #app #name{font-size:30px}
++  .caption{gap:4px}
++  #app #slice{bottom:58px}
++}
++@media(max-height:560px) and (min-width:521px){
+   .framing,.comparing .framing{inset:14% 0 15%}
+   #app #name,.long-name #app #name,.comparing #app #name{font-size:32px;max-width:30vw}

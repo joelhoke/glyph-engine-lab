@@ -511,7 +511,7 @@ async function verifyGallery(page) {
   assert.equal(await grid.getByText(/^[+↗]$/).filter({ visible: true }).count(), 0, 'Grid tiles hide decorative corner icons')
   for (const theme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme: theme })
-    for (const [slug, title] of [...projects, ['blox', 'Blox'], ['kaleidoscope', 'Kaleidoscope'], ['treely', 'Treely'], ['droplet', 'Droplet']]) {
+    for (const [slug, title] of [...projects, ['fruitly', 'Fruitly'], ['blox', 'Blox'], ['kaleidoscope', 'Kaleidoscope'], ['treely', 'Treely'], ['droplet', 'Droplet']]) {
       const tile = grid.locator(`a[href="/gallery/${slug}"]`)
       const name = theme === 'dark' ? `${slug}-dark` : slug
       const posterPath = slug === 'droplet' ? '/assets/gallery/previews/droplet.webp' : `/assets/gallery/${name}.webp`

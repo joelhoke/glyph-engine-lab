@@ -17,7 +17,8 @@
 }
 @media (prefers-color-scheme: light) {
   /* Keep the small white category label legible over the pale studio floor. */
-  .root :global(.sg-tile[href="/gallery/treely"] .sg-caption) {
+  .root :global(.sg-tile[href="/gallery/treely"] .sg-caption),
+  .root :global(.sg-tile[href="/gallery/fruitly"] .sg-caption) {
     background: linear-gradient(transparent, #07121ca8 48%, #07121cbf);
   }
 }

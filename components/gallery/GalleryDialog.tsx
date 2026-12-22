@@ -33,7 +33,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const frameHref = player ?? href
   // Keep fullscreen clear of these projects' controls.
   // The homepage reserves a footer and expanded views use auto-hiding bars.
-  const headerFullscreen = (item?.id === 'treely' || item?.id === 'kaleidoscope' || item?.id === 'blox') && !browseGallery && !expanded
+  const headerFullscreen = item && ['fruitly', 'treely', 'kaleidoscope', 'blox'].includes(item.id) && !browseGallery && !expanded
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current
@@ -116,7 +116,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
       <path d={expanded ? 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5' : 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'} />
     </svg>
   </button>
-  return <dialog className={styles.dialog} data-experience={!!href} data-expanded={expanded} ref={ref} aria-labelledby="gallery-preview-title" onCancel={e => {
+  return <dialog className={styles.dialog} data-project={item?.id} data-experience={!!href} data-expanded={expanded} ref={ref} aria-labelledby="gallery-preview-title" onCancel={e => {
     e.preventDefault(); if (expanded) void toggleFullscreen(); else onClose()
   }}
     onClick={e => { if (e.target === e.currentTarget) onClose() }}>

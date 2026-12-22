@@ -216,18 +216,20 @@ submissions are reviewed via the D1 dashboard or wrangler tooling.
 - **Rollback**: the function deploys with the Pages deployment; D1 data is
   unaffected by Pages rollbacks.
 
-## Treely atlas
+## Treely atlas and Fruitly Studio
 
-The homepage and gallery open the full atlas at `/gallery/treely`. Pages serves
-`public/gallery/treely.html` with the browser assets, model notes and licenses in
+The homepage and gallery open the atlas at `/gallery/treely` and the standalone
+specimen studio at `/gallery/fruitly`. Pages serves both HTML files from
+`public/gallery/`. They share the renderer, model data, notes and licenses in
 `public/assets/gallery/treely/`. The portfolio build needs no access to the
 [`joelhoke/treely`](https://github.com/joelhoke/treely) repository.
 
 To update Treely, set the revision in `components/gallery/treely/build-atlas.mjs`
 and run `npm ci` in a Treely checkout at that commit. From this portfolio, run
 `node components/gallery/treely/build-atlas.mjs /path/to/treely`. The build uses
-a temporary copy of the pinned source, including the embedded Fruitly Studio
-in `Fruitly/`, to adapt the asset paths and gallery controls.
+a temporary copy of the pinned source. The `fruitly-page.patch` adds
+`Fruitly/index.html` to the atlas build and adapts theme, navigation and
+Escape handling for the standalone page and gallery dialog.
 It applies `mobile-resolution.patch` for high-density rendering and close-up edge
 smoothing. The adjacent `system-theme.patch` makes the terrarium follow the
 site's color scheme until the visitor selects a mode or opens a link with
@@ -240,7 +242,8 @@ and the grid and flowering counts in `scripts/verify-gallery-package-integration
 
 To refresh the seasonal maple preview, run
 `node scripts/capture-treely.mjs /path/to/treely` with Chrome and FFmpeg installed.
-The script renders a poster and clip in each studio. Use all four printed
+Add `--fruitly` to capture the Royal Gala cutaway instead. Each run renders a
+poster and clip in light and dark mode. Use all four printed
 revisions in `content/projectPreviews.ts` and run
 `node scripts/verify-spherical-gallery.cjs` before rebuilding the portfolio.
 

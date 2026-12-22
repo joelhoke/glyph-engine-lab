@@ -141,7 +141,7 @@ async function main() {
       console.log(`${name}: backward/forward trackpad input, momentum tail, reversal, interrupted arrow scrolling and loop edges passed.`)
 
       const card = title => page.locator('.home-gallery-slide:not([aria-hidden]) .home-project').filter({ hasText: title })
-      for (const title of ['Treely', 'JH through the decades', 'Particle Flow', 'November, by design.', 'October, by design.', 'PettyShetty']) {
+      for (const title of ['Fruitly', 'Treely', 'JH through the decades', 'Particle Flow', 'November, by design.', 'October, by design.', 'PettyShetty']) {
         console.log(`${name}: checking ${title}`)
         const link = card(title)
         await link.hover()

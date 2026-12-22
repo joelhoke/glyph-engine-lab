@@ -17,6 +17,13 @@ export const PETTYSHETTY = {
 /** Shared by the Gallery index and the homepage carousel. */
 export const GALLERY_HIGHLIGHTS: (HomeGalleryProject & { action: string })[] = [
   {
+    id: 'fruitly', title: 'Fruitly', collection: 'Botanical studio',
+    category: 'Botanical studio', publishedAt: '2026-12-22',
+    summary: 'Watch a blossom become an apple, then slice it open to find the seeds. Explore 167 fruit and cone studies in 3D.',
+    href: '/gallery/fruitly', thumbnail: '/assets/gallery/fruitly.webp',
+    requiresPassword: false, action: 'Open the studio',
+  },
+  {
     id: 'treely', title: 'Treely', collection: 'Interactive atlas',
     category: 'Interactive atlas', publishedAt: '2026-12-14',
     summary: 'Explore 160 tree species on a globe, watch them grow through the seasons, and cut open fruits and cones to see the seeds inside.',

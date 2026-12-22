@@ -152,6 +152,24 @@
   .dialogActions .closeLabel { display: none; }
   .dialogActions button:has(.closeLabel) { min-width: 44px; padding: 0; font-size: 1.15rem; }
 }
+/* Give Fruitly's specimen and timeline space on landscape phones. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .dialog[data-project=fruitly][data-expanded=false] {
+    width: calc(100vw - 1rem);
+    height: calc(100dvh - 1rem);
+    max-height: none;
+  }
+  .dialog[data-project=fruitly][data-expanded=false] .dialogBody {
+    display: grid;
+    grid-template: 56px minmax(0, 1fr) / 1fr auto auto;
+    & > header { display: contents; }
+    & > header > div:first-child { align-self: center; padding-left: 1rem; }
+    & .dialogActions { grid-area: 1 / 3; padding-right: .75rem; }
+    & > footer { grid-area: 1 / 2; min-height: 0; padding: 0 .5rem 0 0; gap: .5rem; }
+    & .fullscreenButton { position: static; }
+    & .dialogStage { grid-area: 2 / 1 / 3 / -1; }
+  }
+}
 .artwork[data-renderer=ascii] canvas { image-rendering: auto; }
 .artwork .monogram { pointer-events: none; }
 .artwork[data-interactive=true] { touch-action: none; cursor: crosshair; }

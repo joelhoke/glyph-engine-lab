@@ -17,7 +17,7 @@ try {
   execFileSync('git', ['archive', '--output', archive, revision, 'index.html', 'vite.config.ts',
     'tsconfig.json', 'package.json', 'public', 'src', 'Fruitly', 'DATA.md', ...notices], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
-  for (const patch of ['mobile-resolution.patch', 'system-theme.patch']) {
+  for (const patch of ['mobile-resolution.patch', 'system-theme.patch', 'fruitly-page.patch']) {
     execFileSync('git', ['apply', '--no-index', fileURLToPath(new URL(patch, import.meta.url))], { cwd: stage })
   }
   await symlink(join(source, 'node_modules'), join(stage, 'node_modules'), 'dir')
@@ -54,9 +54,10 @@ try {
   execFileSync(process.execPath, [join(stage, 'node_modules/vite/bin/vite.js'), 'build', '--configLoader', 'runner', '--base', base],
     { cwd: stage, stdio: 'inherit' })
 
-  // Pages serves the same document at /gallery/treely and inside GalleryDialog.
+  // Both entry points share one set of model, weather, renderer and license files.
   const dist = join(stage, 'dist')
   await rename(join(dist, 'index.html'), join(site, 'gallery/treely.html'))
+  await rename(join(dist, 'Fruitly/index.html'), join(site, 'gallery/fruitly.html'))
   const assets = join(site, base)
   await rm(assets, { recursive: true, force: true })
   await cp(dist, assets, { recursive: true })
