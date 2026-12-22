@@ -377,10 +377,6 @@ export class GalleryController {
     heading.className = 'sg-heading'
     const h = this.doc.createElement('h1')
     h.textContent = this.options.title ?? 'Gallery'
-    const dot = this.doc.createElement('span')
-    dot.textContent = '.'
-    dot.setAttribute('aria-hidden', 'true')
-    h.append(dot)
     const p = this.doc.createElement('p')
     p.textContent =
       this.view === 'grid'
@@ -489,11 +485,6 @@ export class GalleryController {
     const title = this.doc.createElement('strong')
     title.textContent = item?.title ?? label?.title ?? 'Study'
     caption.append(category, title)
-    const arrow = this.doc.createElement('span')
-    arrow.className = 'sg-openArrow'
-    arrow.setAttribute('aria-hidden', 'true')
-    arrow.textContent = item && (item.destination.kind === 'link' || item.destination.embed) ? '↗' : '+'
-    caption.append(arrow)
     if (!this.options.renderCard || !item) trigger.append(caption)
     const activate = () => {
       if (!this.coarse.matches) {

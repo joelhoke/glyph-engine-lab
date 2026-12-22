@@ -44,7 +44,3 @@
   width: 100%;
   height: 100%;
 }
-
-/* Preserve the current portfolio captions without redundant action symbols. */
-.root :global(.sg-openArrow) { display: none; }
-.root :global(.sg-heading h1 > span[aria-hidden]) { display: none; }

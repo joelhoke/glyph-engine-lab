@@ -40,12 +40,9 @@
 .sg-heading h1 {
   margin: 0;
   font:
-    500 clamp(1.8rem, 2.7vw, 2.5rem)/1.1 var(--sg-display-font, system-ui),
+    700 clamp(1.8rem, 2.7vw, 2.5rem)/1.1 var(--sg-display-font, system-ui),
     sans-serif;
-  letter-spacing: -0.06em;
-}
-.sg-heading h1 > span {
-  color: var(--sg-accent, var(--sg-default-accent));
+  letter-spacing: -0.03em;
 }
 .sg-heading p {
   font-size: 0.65rem;
@@ -205,20 +202,12 @@
   opacity: 0.85;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  padding-right: 1rem;
 }
 .sg-caption strong {
   font:
     500 clamp(0.8rem, 1.05vw, 1rem)/1.2 var(--sg-display-font, system-ui),
     sans-serif;
-  padding-right: 1.3rem;
   text-wrap: balance;
-}
-.sg-openArrow {
-  position: absolute;
-  right: 0.9rem;
-  bottom: 0.9rem;
-  font-size: 1rem;
 }
 .sg-grid {
   list-style: none;
