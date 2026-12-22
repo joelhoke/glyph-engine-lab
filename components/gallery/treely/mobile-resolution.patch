@@ -31,8 +31,8 @@
 +    pixelRatio=active?quality:ms-lastAction<880?Math.max(1.2,quality):Math.min(compact?1.67:1.96,Math.max(1.46,window.devicePixelRatio))
    }
    if(dirty&&app.dataset.theme==='light'&&!labelTimer)
-@@ -1214,5 +1228,5 @@
-     renewal,fruitDetail,fruitLayer:fruitDetail?fruitModels?.layer:undefined,fruitSweep:!!fruitDetail&&fruitModels?.preview.animating,speciesTurn:turn,
+@@ -1243,5 +1257,5 @@
+     renewal,fruitRelease,fruitDetail:deposited?fruitRelease?.body:fruitDetail,fruitLayer:fruitDetail&&!placed?fruitModels?.layer:undefined,fruitSweep:!!fruitDetail&&fruitModels?.preview.animating,speciesTurn:turn,
      time:windTime,wind,contactQuality:contacts,selected,
 -    litter:open!=='inspect',quality:active?quality:ms-lastAction<880?Math.max(1.2,quality):Math.min(compact?1.67:1.96,Math.max(1.46,window.devicePixelRatio))})
 +    litter:open!=='inspect',quality:pixelRatio})
