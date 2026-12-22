@@ -7,6 +7,7 @@ if (embedded) {
   // Check before Treely's document handler dismisses a panel or cinema mode.
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || document.fullscreenElement) return
+    if (document.querySelector('dialog[open]')) return
     if (!document.getElementById('panel').hidden || document.getElementById('app').classList.contains('cinema')) return
     event.preventDefault()
     window.parent.postMessage({ type: 'gallery:escape' }, location.origin)

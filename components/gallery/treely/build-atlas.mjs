@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const revision = '3ca3ed352fbb48620b2fc5670306f81c8a3f6c66'
+const revision = 'b920eb391920ce517a67eb3acc64d61d755ce447'
 const notices = ['LICENSE', 'EXPORT_LICENSE.md', 'THIRD_PARTY_NOTICES.md']
 if (!process.argv[2]) throw Error('Supply the Treely checkout with its locked dependencies installed.')
 const source = resolve(process.argv[2])
@@ -15,7 +15,7 @@ const stage = await realpath(await mkdtemp(join(tmpdir(), 'jh-treely-')))
 try {
   const archive = join(stage, 'source.tar')
   execFileSync('git', ['archive', '--output', archive, revision, 'index.html', 'vite.config.ts',
-    'tsconfig.json', 'package.json', 'public', 'src', 'DATA.md', ...notices], { cwd: source })
+    'tsconfig.json', 'package.json', 'public', 'src', 'Fruitly', 'DATA.md', ...notices], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
   for (const patch of ['mobile-resolution.patch', 'system-theme.patch']) {
     execFileSync('git', ['apply', '--no-index', fileURLToPath(new URL(patch, import.meta.url))], { cwd: stage })

@@ -105,6 +105,22 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
         assert.equal(await atlas.locator('#cards img:visible').count(), 121)
         await plates.evaluateAll(images => Promise.all(images.map(image => image.decode())))
         await atlas.getByRole('button', { name: 'All species' }).click()
+        await atlas.getByRole('button', { name: 'American sycamore', exact: true }).click()
+        await atlas.getByRole('heading', { name: 'American sycamore' }).waitFor()
+        await atlas.locator('#inspect').click()
+        await atlas.locator('[data-focus="fruit"]').click()
+        await atlas.locator('#fruit-section').click()
+        await atlas.locator('#fruit-section[aria-pressed="true"][aria-busy="false"]').waitFor()
+        await atlas.locator('#fruitly-open').click()
+        const studio = atlas.locator('dialog[open][aria-label="Fruitly specimen studio"]')
+        await studio.locator('#section[aria-pressed="true"][aria-expanded="true"]').waitFor()
+        await page.keyboard.press('Escape')
+        await studio.locator('#section[aria-expanded="false"]').waitFor()
+        await page.keyboard.press('Escape')
+        await studio.waitFor({ state: 'hidden' })
+        assert(await atlas.locator('#panel').isVisible(), 'Escape returns to the tree inspector')
+        assert(await dialog.isVisible(), 'leaving Fruitly preserves the gallery preview')
+        await atlas.getByRole('button', { name: 'Species', exact: true }).click()
         await atlas.getByRole('button', { name: 'Black locust', exact: true }).click()
         // Compare both starting points at the same position on the growth timeline.
         for (const [name, stage] of [['Root lifecycle', /^Root sucker$/], ['Seed lifecycle', /^Seed$/]]) {
@@ -138,6 +154,8 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
       if (slug === 'pettyshetty') assert(await dialog.getByRole('button', { name: 'Watch reel', exact: true }).isVisible())
       await dialog.getByRole('button', { name: 'Close preview', exact: true }).click()
       await page.waitForFunction(() => !document.querySelector('.sg-gallery').inert)
+      // React restores focus in the dialog cleanup after the gallery becomes interactive.
+      await tile.and(page.locator(':focus')).waitFor({ timeout: 5000 })
       assert(await tile.evaluate(el => el === document.activeElement), `${slug} regains keyboard focus`)
     }
     await page.goto(`${base}/gallery?project=pettyshetty`)
