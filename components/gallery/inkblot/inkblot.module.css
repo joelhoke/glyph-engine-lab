@@ -1,0 +1,123 @@
+/* Keep all three layers in the studio's 3:2 paper coordinates. */
+[data-render-state]:has(.paper) {
+  --turn: 420ms cubic-bezier(.46,.05,.24,1);
+  container-type: size;
+  display: grid;
+  place-items: center;
+  perspective: 1600px;
+  background: radial-gradient(ellipse at 50% 25%, var(--color-surface), var(--color-section-blue));
+}
+[data-render-state]:has(.paper) > canvas, .paper {
+  position: relative;
+  grid-area: 1 / 1;
+  width: min(94cqw, 138cqh);
+  height: min(62.6667cqw, 92cqh);
+}
+[data-render-state]:has(.paper) > canvas {
+  background: #fdfbf4;
+  cursor: crosshair;
+  box-shadow: 0 1px 3px #201b1226, 0 14px 24px -10px #201b1233;
+}
+[data-render-state]:has(.paper) > canvas:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.paper { pointer-events: none; transform-style: preserve-3d; }
+.paper[data-fold] > canvas, [data-render-state]:has(.paper[data-fold]) > canvas { clip-path: inset(0 50% 0 0); }
+.leaf {
+  position: absolute;
+  inset: 0 0 0 50%;
+  visibility: hidden;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform var(--turn);
+}
+.leaf canvas, .leaf::after {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  box-shadow: 0 8px 18px #1c190e24;
+}
+.leaf::after {
+  content: '';
+  transform: rotateY(180deg);
+  background: linear-gradient(90deg, #ebe8dd, #fdfbf4 5%, #faf7ee 85%, #eee9de);
+}
+.paper[data-fold] .leaf { visibility: visible; }
+.paper[data-fold]:not([data-fold=opening]) .leaf { transform: rotateY(-180deg); }
+.aim {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px #101826;
+  border-radius: 50%;
+}
+.paper[data-fold] .aim, canvas:not(:focus-visible) + .paper .aim { display: none; }
+
+.panel { display: grid; gap: 1rem; min-width: 0; }
+.panel fieldset { grid-template-columns: 1fr; gap: .75rem; }
+.tools, .actions { display: grid; grid-template-columns: 1.15fr 1fr; gap: .45rem; }
+.actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel :is(.tools, .actions) button { padding-inline: .2rem; gap: .35rem; }
+.panel button.fold {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+  font-weight: 600;
+  font-size: .9rem;
+}
+.panel button.fold:hover:enabled { background: var(--color-accent-strong); }
+.fold[data-held=true]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  transform-origin: left;
+  background: currentColor;
+  animation: press 1550ms linear 260ms both;
+}
+@keyframes press { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tools small { display: block; font-size: .65rem; color: var(--color-text-muted); margin-top: .2rem; }
+.study { display: block; width: 100%; height: auto; border-radius: 5px; }
+.inks { display: flex; justify-content: space-evenly; }
+.panel .inks button[aria-pressed] {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  max-width: 3rem;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.inks span {
+  width: min(73%, 1.9rem);
+  aspect-ratio: 1;
+  background-image: radial-gradient(ellipse 55% 26% at 38% 17%, #ffffff69, transparent 85%);
+  box-shadow: inset 0 -2px 3px #1e090956, inset 0 1px 2px #ffffff50, 0 0 0 1px var(--color-border);
+  border-radius: 50%;
+}
+.inks button:hover span { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.inks button[aria-pressed=true] span { outline: 2px solid var(--color-text); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  [data-render-state]:has(.paper) { max-height: 64vw; }
+  .panel { gap: .75rem; }
+  .panel fieldset { gap: .5rem; }
+}
+@media (min-width: 346px) and (max-width: 767px) {
+  /* Keep Fold in place when the paper switches to its short progress hint. */
+  [data-render-state]:has(.paper) + div { padding: .5rem .625rem; gap: .5rem; }
+  [data-render-state]:has(.paper) + div > p { flex-basis: 8rem; line-height: 1.5; min-height: 3lh; }
+  [data-render-state]:has(.paper) + div > :is(a, span) { font-size: .69rem; padding-inline: .45rem; gap: .3rem; }
+}
+@media (max-width: 370px) {
+  .actions button { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-render-state]:has(.paper) { --turn: none; }
+  .fold[data-held=true]::after { animation: none; }
+}

@@ -7,12 +7,16 @@ import { Preview } from '../playground/Preview'
 import { usePlayground } from '../playground/usePlayground'
 import { useUndoHistory } from '../playground/useUndoHistory'
 import styles from '../playground/playground.module.css'
-import PaletteSelect from './PaletteSelect'
+import PaletteSelect from '../playground/PaletteSelect'
 import { createEngine, studioHref, type Settings } from './renderer'
-import { openingTime, previewUrl, studies } from './studio'
+import { openingTime, palettes, previewUrl, studies } from './studio'
 import local from './kaleidoscope.module.css'
 
 const studyImage = (id: string) => `/assets/gallery/kaleidoscope/${id}.webp?v=${previewUrl.split('/').pop()}`
+const paletteOptions = palettes.map(({ name, colors }) => ({
+  name,
+  gradient: `linear-gradient(105deg, ${[0, 1, 2, 5, 4, 3].map(i => '#' + colors[i]).join(', ')})`,
+}))
 
 function orientationIcon(layout: string) {
   const width = layout === 'side' ? 14 : 32
@@ -99,7 +103,7 @@ function Workspace({ onReset }: { onReset(): void }) {
           </SelectControl>}
         <RangeControl label="Barrel rotation" min={-180} max={180} step={0.1} value={settings.rotation}
           display={`${Number(settings.rotation.toFixed(1))}°`} onChange={value => edit('rotation', value)} />
-        <PaletteSelect value={settings.palette} onChange={v => edit('palette', v)} />
+        <PaletteSelect options={paletteOptions} value={settings.palette} onChange={v => edit('palette', v)} />
       </div>
       <div className={local.actions}>
         <ActionButton icon={play.running ? 'pause' : 'play'} onClick={play.toggle} disabled={!play.ready || !!play.error}>

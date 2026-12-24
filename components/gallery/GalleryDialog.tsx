@@ -33,7 +33,7 @@ export default function GalleryDialog({ selection, onClose, trigger, reduced = t
   const frameHref = player ?? href
   // Keep fullscreen clear of these projects' controls.
   // The homepage reserves a footer and expanded views use auto-hiding bars.
-  const headerFullscreen = item && ['fruitly', 'treely', 'kaleidoscope', 'blox'].includes(item.id) && !browseGallery && !expanded
+  const headerFullscreen = item && ['inkblot', 'fruitly', 'treely', 'kaleidoscope', 'blox'].includes(item.id) && !browseGallery && !expanded
   const palette = artwork ? GALLERY_PALETTES[artwork.palette] : null
   useEffect(() => {
     const dialog = ref.current

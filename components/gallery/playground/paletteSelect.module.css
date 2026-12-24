@@ -1,0 +1,32 @@
+.palette { grid-column: 1 / -1; display: grid; gap: .6rem; }
+.palette > button, .paletteList [role=option] {
+  display: grid;
+  grid-template-columns: 1fr 34% 1rem;
+  align-items: center;
+  gap: .55rem;
+  text-align: left;
+  padding-inline: .7rem;
+}
+.palette > button { background: var(--color-page); }
+.spectrum, .chips { height: 1rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--color-border-subtle); }
+.chips { display: flex; height: 1.25rem; overflow: hidden; outline: 1px solid var(--color-border-subtle); }
+.chips i { flex: 1; }
+.chevron { justify-self: center; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.palette [aria-expanded=true] .chevron { transform: translateY(2px) rotate(225deg); }
+.paletteList {
+  position: fixed;
+  z-index: 10;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 11px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+}
+.paletteList [role=option] { min-height: 2.5rem; padding-inline: .45rem; cursor: pointer; border-radius: 7px; }
+.paletteList [aria-selected=true] { color: var(--color-accent); }
+.paletteList svg { width: 1rem; height: 1rem; stroke-width: 2; }
+.paletteList [data-active=true], .paletteList [role=option]:hover { background: var(--color-accent-soft); }
+@media (pointer: coarse) { .paletteList [role=option] { min-height: 44px; } }
+@media (min-width: 768px) and (max-height: 740px) { .palette { gap: .35rem; } }

@@ -35,6 +35,7 @@ the project page or gallery dialog. The studio builds live under
 
 | Project | Source revision |
 | --- | --- |
+| Inkblot | `joelhoke/inkblot-playground`, `bfeda18b4e1c87fd6664683b7081fe65c8b6e44d` |
 | Blox | Private Site `blox-color-studio`, `a76736efe8254fc7e2671607b558da2732b133c2` |
 | Kaleidoscope | Private Site `kaleidoscope-studio-joel`, `be8d6ad6a08d3f0a451f4ce9c4b70f745c81bdd7` |
 | Tunneltecture | `joelhoke/tunneltecture`, `e6572b6689dae0b6e7ac4b108655902254ea5c67` |
@@ -44,6 +45,22 @@ the project page or gallery dialog. The studio builds live under
 | DarkWater | `joelhoke/DarkWater`, `0d207080ebb992e98d30d10369bd7b0243301ae9` |
 | Gradient Bands | `joelhoke/aurora-bands`, `d82d105c92c33ffafb293cdd2261b7927002cf9d` |
 | Particle Flow | `joelhoke/particle-flow`, `138176c8381005e41299a1d818d7337408552750` |
+
+Inkblot shares the studio's worker, paper, inks and project history. Wings is
+the original three-drop sample. Tide and Canopy are Joel's saved prints in
+`components/gallery/inkblot/`. The studio link carries the editable study,
+selected well and paper clock in the URL fragment. The studio validates the
+study with the same reader it uses for .inkblot files.
+
+Run `node components/gallery/inkblot/build-studio.mjs <checkout>` to refresh
+the browser modules and branded editor from the pinned Git revision. Run
+`node scripts/capture-inkblot.mjs` to replay the studies and update their
+thumbnails, both card posters, 6.5-second clips and media revisions. The cards
+use five studies from Joel's reel in `scripts/inkblot/`. One fold at a fixed
+crease reveals the last layer of Summer Storm. The dark card uses brighter
+pigment on navy paper. The editable prints retain the
+studio's original paper in both themes. Run `node scripts/verify-inkblot.mjs`
+against the Pages preview to check the playground and studio in Chrome and WebKit.
 
 Blox shares the browser modules and editable First Light project in
 `public/assets/gallery/blox-studio/` with the standalone editor. They run without

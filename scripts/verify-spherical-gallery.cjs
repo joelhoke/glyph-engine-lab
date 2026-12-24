@@ -13,7 +13,7 @@ try {
   const { buildGalleryCatalog, buildHomeGalleryProjects } = require(path.join(out, 'components/gallery/galleryCatalog.js'))
   const { GALLERY_PALETTES } = require(path.join(out, 'content/galleryArtwork.js'))
   const { PROJECT_PREVIEWS, getProjectPreview } = require(path.join(out, 'content/projectPreviews.js'))
-  const revisionedAssets = [...['/gallery/fruitly', '/gallery/blox', '/gallery/kaleidoscope', '/gallery/treely', '/gallery/jh-through-the-decades', '/gallery/loonz', '/gallery/particle-flow', '/gallery/tunneltecture'].flatMap(href => Object.values(PROJECT_PREVIEWS[href])), PROJECT_PREVIEWS['/gallery/pettyshetty'].video]
+  const revisionedAssets = [...['/gallery/inkblot', '/gallery/fruitly', '/gallery/blox', '/gallery/kaleidoscope', '/gallery/treely', '/gallery/jh-through-the-decades', '/gallery/loonz', '/gallery/particle-flow', '/gallery/tunneltecture'].flatMap(href => Object.values(PROJECT_PREVIEWS[href])), PROJECT_PREVIEWS['/gallery/pettyshetty'].video]
   for (const asset of revisionedAssets) {
     const url = new URL(asset, 'http://localhost')
     const bytes = fs.readFileSync(path.join(root, 'public', url.pathname))
@@ -130,7 +130,7 @@ try {
     assert.equal(home.preview, catalog.find(item => item.id === home.id).preview, `${home.id}: homepage retains the catalog preview`)
   }
   const expected = [
-    'fruitly', 'blox', 'kaleidoscope', 'treely', 'jh-through-the-decades',
+    'inkblot', 'fruitly', 'blox', 'kaleidoscope', 'treely', 'jh-through-the-decades',
     'tunneltecture', 'gradient-studio', 'neon-sign', 'pettyshetty', 'three-gradient', 'neon-trip', 'loonz', 'darkwater', 'gradient-bands', 'particle-flow', 'droplet', 'cars',
     'joelops/demo', 'type-lab/orbit-toy', 'type-lab/glass-playground', 'type-lab/logo-studio',
     'golden-age-collectables/mild', 'golden-age-collectables/medium', 'november-2026', 'october-2026',

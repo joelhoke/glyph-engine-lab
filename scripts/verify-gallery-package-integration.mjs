@@ -76,7 +76,7 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/gallery`)
-    for (const slug of ['fruitly', 'treely', 'jh-through-the-decades', 'neon-sign', 'particle-flow', 'pettyshetty']) {
+    for (const slug of ['inkblot', 'fruitly', 'treely', 'jh-through-the-decades', 'neon-sign', 'particle-flow', 'pettyshetty']) {
       const tile = page.locator(`.sg-tile[data-tile-key][href="/gallery/${slug}"]`)
       await tile.click()
       const dialog = page.locator('dialog[open]')

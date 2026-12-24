@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en" data-studio="inkblot">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e7e4dc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#363431" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Drop ink, fold paper and reveal a one-of-a-kind print. An interactive inkblot studio.">
+  <title>Inkblot</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=jh-vector-3">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png?v=jh-vector-3">
+  <script defer src="/assets/branding/favicon.js?v=jh-vector-3"></script>
+  <link rel="stylesheet" href="./portfolio-brand.css?v=a3f2f8f9596e">
+</head>
+<body>
+  <svg aria-hidden="true" class="library" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="crest"><path d="M-.2 13 2 10Q3 7 6 9L9 6 13 7 11 2 15 1 13-1 19-4 16-5Q19-11 15-12L13-9 10-10Q7-3 4-5L2-6 0 1 5-1 3 2 0 3Z"/><circle cx="6" cy="-10" r="1.4"/><circle cx="18" cy="2" r="1.1"/><path d="M12 4Q20 6 20 0Q21 7 14 6M0-9 1 1H0Z"/></g>
+      <path id="new" d="M4 4H20V20H4Z M12 8V16 M8 12H16"/>
+      <path id="folder" d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22"/>
+      <path id="save" d="M12 3V15M7 10L12 15L17 10M4 14V20H20V14"/>
+      <path id="export" d="M12 15V3M7 8L12 3L17 8M6.5 11H4V21H20V11H17.5"/>
+      <path id="undo" d="M4 9H14C23 9 23 19 14 19H8 M9 4L4 9L9 14"/>
+      <path id="sun" d="M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12ZM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M19 5L17.5 6.5M6.5 17.5L5 19"/>
+      <path id="ink" d="M12 2C10 6 5 11 5 15A7 7 0 0 0 19 15C19 11 14 6 12 2Z"/>
+      <path id="press" d="M3 4H21V20H3Z M12 4V7 M12 10V13M12 17V20 M3 4L9 8V16L3 20"/>
+      <g id="palette"><circle cx="8" cy="15" r="5.5"/><circle cx="16" cy="15" r="5.5"/><circle cx="12" cy="8" r="5.5"/></g>
+      <path id="chevron" d="m6 9 6 6 6-6"/>
+      <path id="check" d="m4 12 5 5 11-11"/>
+      <path id="close" d="m6 6 12 12M18 6 6 18"/>
+      <path id="help" d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M9 9a3 3 0 1 1 4.3 2.7Q12 12.4 12 14M12 17v.2"/>
+    </defs>
+  </svg>
+  <header class="topbar">
+    <h1><a class="brand" href="/" aria-label="Joel Hoke home"><span class="jh-studio-badge"><svg xmlns="http://www.w3.org/2000/svg" viewBox="337 -10 194 214" class="jh-studio-mark" aria-hidden="true"><path d="M381.685 42.9401H410.615L393.305 139.47C392.435 144.23 390.955 148.53 388.895 152.24C386.845 155.94 384.315 159.14 381.385 161.74C378.455 164.33 375.095 166.38 371.395 167.83C367.685 169.27 363.735 170.13 359.665 170.36L359.025 170.4L357.155 182.47L358.075 182.45C363.735 182.33 369.235 181.29 374.425 179.37C379.615 177.44 384.415 174.69 388.695 171.2C392.985 167.7 396.655 163.3 399.615 158.12C402.565 152.95 404.675 146.92 405.885 140.18L425.215 31.2101L425.375 30.3101H383.775L381.685 42.9401Z" fill="currentColor"/><path d="M496.305 99.59C497.605 91.55 498.985 83.16 500.435 74.4C501.885 65.65 503.265 57.25 504.565 49.21C505.865 41.17 507.065 33.79 508.135 27.06C509.215 20.33 510.065 14.89 510.695 10.72H498.195L488.955 68.24H429.075L427.105 79.85H487.105L477.835 138.26H505.015L506.485 126.68H491.835C492.085 125.14 492.355 123.52 492.645 121.82C493.785 115.03 495.005 107.62 496.315 99.58L496.305 99.59Z" fill="currentColor"/></svg></span><span>Inkblot</span></a></h1>
+    <nav aria-label="Studio">
+      <button id="files" aria-expanded="false" aria-controls="fileActions">File<svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#chevron"/></svg></button>
+      <div id="fileActions">
+        <button id="newBtn"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#new"/></svg>New sheet</button>
+        <button id="openBtn"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#folder"/></svg>Open</button>
+        <button id="saveBtn" title="Save editable project"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#save"/></svg>Save</button>
+      </div>
+      <button class="jh-export-button" id="exportBtn" title="Export the paper at 3600 × 2400" aria-label="Export PNG"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"/></svg><span>Export</span></button>
+      <button id="helpBtn" aria-label="How to use Inkblot" title="How to use Inkblot"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#help"/></svg></button>
+    </nav>
+  </header>
+  <main>
+    <section class="mat" aria-label="Paper">
+      <div id="paper">
+        <div id="fixed">
+          <canvas id="art" width="1200" height="800" aria-label="Inkblot paper. Use arrow keys to aim, then Space to drop ink." tabindex="0"></canvas>
+          <canvas id="sheen" width="1200" height="800" aria-hidden="true"></canvas>
+          <canvas id="draft" width="1200" height="800" aria-hidden="true"></canvas>
+          <div id="shadow"></div>
+        </div>
+        <div id="leaf" aria-hidden="true">
+          <div class="front"><canvas id="pageFront" width="600" height="800"></canvas></div>
+          <div class="back"><canvas id="reverse" width="600" height="800"></canvas><canvas id="pressure" width="600" height="800"></canvas></div>
+        </div>
+        <span id="aim" hidden></span>
+      </div>
+    </section>
+    <div class="note">
+      <div id="guide" aria-live="polite"></div>
+      <button id="useSample" hidden>Edit sample</button>
+      <button id="stopOpen" hidden>Cancel</button>
+    </div>
+    <div id="tray" role="group" aria-label="Ink and tools">
+      <div id="wells" role="group" aria-label="Ink wells">
+        <button id="customBtn" class="well" aria-controls="customPanel" aria-expanded="false" aria-label="Custom ink color" title="Custom ink · enter a hex code">
+          <i><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></i>
+        </button>
+      </div>
+      <button id="palettes" aria-controls="choices" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#palette"/></svg><span id="paletteName">Palettes</span><svg viewBox="0 0 24 24" aria-hidden="true" class="chev icon"><use href="#chevron"/></svg></button>
+      <i class="divider"></i>
+      <div class="actions">
+        <button id="undoBtn" title="Undo (⌘/Ctrl + Z)"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#undo"/></svg>Undo</button>
+        <button id="dryBtn" title="Dry every mark immediately">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#sun"/></svg>Dry Now</span>
+          <small><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#ink"/></svg><span id="estimate">Dry</span></small>
+        </button>
+        <button id="foldBtn" title="Tap to fold, or hold and slide onto the paper to press">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#press"/></svg><span id="foldLabel">Fold</span>
+        </button>
+      </div>
+      <form id="customPanel" class="popover" aria-labelledby="customTitle" hidden>
+        <div class="pop-title"><h2 id="customTitle">Custom ink</h2><button type="button" class="dismiss" id="closeCustom" aria-label="Close custom ink"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#close"/></svg></button></div>
+        <div class="hex-row">
+          <label class="hex-field">
+            <i id="hexPreview" aria-hidden="true"></i>
+            <input type="text" id="hexInput" aria-label="Hex color" aria-describedby="hexHint" placeholder="#1F8A70" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+          </label>
+          <button type="submit" id="useInk">Use ink</button>
+        </div>
+        <p id="hexHint">Enter 3 or 6 hex digits, with or without #.</p>
+        <div id="recentInks" role="group" aria-label="Custom inks on this sheet" hidden></div>
+      </form>
+      <section id="choices" class="popover" aria-labelledby="choiceTitle" hidden>
+        <div class="pop-title">
+          <h2 id="choiceTitle">Palettes</h2>
+          <button id="newPalette" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Custom palette</button>
+          <button class="dismiss" id="closePalette" aria-label="Close palettes"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#close"/></svg></button>
+        </div>
+        <div id="swatches"></div>
+      </section>
+    </div>
+  </main>
+  <input type="file" id="openFile" accept=".inkblot,.json,application/json,application/octet-stream" hidden>
+  <div id="bead" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="paletteEditor" aria-labelledby="editorTitle">
+    <form id="paletteForm" autocomplete="off">
+      <div class="pop-title">
+        <h2 id="editorTitle">Custom palette</h2>
+        <button type="button" class="dismiss" id="closeEditor" aria-label="Close palette editor" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#close"/></svg></button>
+      </div>
+      <div id="paletteStrip" class="chips" aria-hidden="true"></div>
+      <label for="paletteTitle">Palette name</label>
+      <input id="paletteTitle" maxlength="32" type="text" required placeholder="My palette">
+      <div class="pop-title"><span id="colorCount">Colors</span>
+        <button type="button" id="addColor"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add color</button>
+      </div>
+      <div id="colorFields" role="group" aria-labelledby="colorCount"></div>
+      <p class="hint">Pick a color or paste 2–8 hex codes in a field.</p>
+      <label class="mapping">Recolor by
+        <select id="paletteMethod">
+          <option value="ink">Original ink</option>
+          <option value="density">Pigment density</option>
+          <option value="shape">Shape</option>
+        </select>
+      </label>
+      <p id="paletteError" class="hint" role="alert" hidden></p>
+      <div class="buttons">
+        <button type="button" id="deletePalette" hidden>Delete</button>
+        <button type="button" id="cancelEditor">Cancel</button>
+        <button type="submit" id="savePalette">Save &amp; use</button>
+      </div>
+    </form>
+    <div id="removePrompt" hidden>
+      <h2 id="removeTitle">Delete palette?</h2>
+      <p id="removeText"></p>
+      <div class="buttons">
+        <button type="button" id="keepPalette">Cancel</button>
+        <button type="button" id="removePalette">Delete palette</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="helpPanel" aria-labelledby="helpTitle">
+    <div class="pop-title"><h2 id="helpTitle">Making a print</h2><button class="dismiss" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#close"/></svg></button></div>
+    <p><b>Drop ink.</b> Tap the sheet or drag a color from its well and let go. Each drop lands with its own splash. A drag that starts on the sheet pulls a trail until the ink runs out.</p>
+    <p><b>Fold and reveal.</b> Tap Fold for an automatic press. Hold it for more pressure, then slide onto the folded sheet to rub a spot. Release to open.</p>
+    <p><b>Layer your print.</b> A glint tells you where ink is still wet. Only wet ink transfers. Give the edges time to dry or use Dry Now to set everything before adding more ink.</p>
+    <p><b>Try another color.</b> Palettes change the wells and recolor the print. Choose Custom palette to mix your own set, or tap + beside the wells for one hex color. Original inks shows each color as you applied it.</p>
+    <p><b>Keep it.</b> Save a project to preserve wetness and Undo history. Export PNG to keep a high resolution picture.</p>
+    <p class="keys">On the sheet, use the arrow keys to aim and Space to drop. Press F to fold and ⌘/Ctrl Z to undo. Escape cancels a gesture.</p>
+  </dialog>
+  <dialog id="confirmPanel" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Start a new sheet?</h2>
+    <p id="confirmText">Save a project to keep this print and its history.</p>
+    <div class="buttons"><button id="cancel">Cancel</button><button id="discard">Discard</button><button id="keep">Save first</button></div>
+  </dialog>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

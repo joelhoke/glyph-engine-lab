@@ -1,19 +1,22 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { PlaygroundIcon } from '../playground/PlaygroundIcon'
-import { palettes } from './studio'
-import styles from './kaleidoscope.module.css'
+import { PlaygroundIcon } from './PlaygroundIcon'
+import styles from './paletteSelect.module.css'
 
-const options = palettes.map(({ name, colors }) => ({
-  name,
-  gradient: `linear-gradient(105deg, ${[0, 1, 2, 5, 4, 3].map(i => '#' + colors[i]).join(', ')})`,
-}))
+type Palette = { name: string } & ({ colors: readonly string[] } | { gradient: string })
 
-function sample(index: number) {
-  const { name, gradient } = options[index]
-  return <>{name}<span aria-hidden="true" className={styles.spectrum} style={{ backgroundImage: gradient }} /></>
+function sample(option: Palette) {
+  return <>{option.name}{'gradient' in option
+    ? <span aria-hidden="true" className={styles.spectrum} style={{ backgroundImage: option.gradient }} />
+    : <span aria-hidden="true" className={styles.chips}>
+        {option.colors.map((color, i) => <i key={i} style={{ backgroundColor: color }} />)}
+      </span>}</>
 }
 
-export default function PaletteSelect({ value, onChange }: { value: number; onChange(value: number): void }) {
+export default function PaletteSelect({ options, value, onChange }: {
+  options: readonly Palette[]
+  value: number
+  onChange(value: number): void
+}) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -95,13 +98,13 @@ export default function PaletteSelect({ value, onChange }: { value: number; onCh
       aria-labelledby={id + '-label'} aria-controls={id + '-list'}
       aria-activedescendant={open ? id + '-' + active : undefined}
       onKeyDown={keyDown} onClick={() => setActive(open ? null : value)}>
-      {sample(value)}<span aria-hidden="true" className={styles.chevron} />
+      {sample(options[value])}<span aria-hidden="true" className={styles.chevron} />
     </button>
     <div id={id + '-list'} ref={list} className={styles.paletteList} role="listbox" hidden={!open}
       aria-labelledby={id + '-label'} onMouseDown={event => event.preventDefault()}>
-      {options.map(({ name }, i) => <div key={name} id={id + '-' + i} role="option"
+      {options.map((option, i) => <div key={option.name} id={id + '-' + i} role="option"
         aria-selected={value === i} data-active={active === i} onClick={() => choose(i)}>
-        {sample(i)}{value === i && <PlaygroundIcon name="check" />}
+        {sample(option)}{value === i && <PlaygroundIcon name="check" />}
       </div>)}
     </div>
   </div>
