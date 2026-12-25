@@ -32,6 +32,7 @@ page.setDefaultTimeout(12000)
 const button = (root, name) => root.getByRole('button', { name, exact: true })
 const palette = root => root.getByRole('combobox', { name: 'Palette', exact: true })
 const paletteList = root => root.getByRole('listbox', { name: 'Palette', exact: true })
+const background = root => root.getByLabel('Background', { exact: true })
 const canvas = root => root.locator('[data-render-state="ready"] canvas')
 const rotation = root => root.getByRole('slider', { name: 'Barrel rotation' })
 const frame = root => canvas(root).evaluate(async el => {
@@ -79,6 +80,42 @@ async function checkPalettes(root) {
   assert(original !== await frame(root), 'Choosing a palette updates the glass')
   await button(root, 'Undo').click()
   assert(original === await frame(root), 'Undo restores the palette')
+}
+
+async function checkBackground() {
+  // Only sample the middle of the frame so a colored border cannot pass.
+  const peachFraction = art => art.evaluate(async canvas => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const sample = document.createElement('canvas')
+    sample.width = sample.height = 128
+    const ctx = sample.getContext('2d')
+    const { width, height } = canvas
+    ctx.drawImage(canvas, width / 4, height / 4, width / 2, height / 2, 0, 0, 128, 128)
+    const pixels = ctx.getImageData(0, 0, 128, 128).data
+    let count = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (Math.max(255 - pixels[i], Math.abs(197 - pixels[i + 1]), Math.abs(171 - pixels[i + 2])) <= 24) count++
+    }
+    return count / (128 * 128)
+  })
+  const original = await frame(page)
+  const color = '#ffc5ab'
+  await background(page).fill(color)
+  const preview = await peachFraction(canvas(page))
+  assert(preview > .1 && preview < .9, 'Background appears between pieces of glass in the preview')
+  const link = page.getByRole('link', { name: 'Open full studio' })
+  const [editor] = await Promise.all([page.waitForEvent('popup'), link.click()])
+  try {
+    await editor.locator('#composition-tab').click()
+    assert.equal(await editor.inputValue('#frame-gap'), '0')
+    assert.equal(await editor.inputValue('#background-hex'), color)
+    const studio = await peachFraction(editor.locator('#art'))
+    assert(studio > .1 && studio < .9, 'Studio renders the background at zero spacing')
+    assert.equal((await downloadProject(editor)).study.composition.background, color)
+  } finally { await editor.close() }
+  await button(page, 'Undo').click()
+  assert.equal(await background(page).inputValue(), '#000000')
+  assert(original === await frame(page), 'Undo restores the original glass and black background')
 }
 
 async function checkCamera() {
@@ -177,6 +214,7 @@ async function checkStudio(root) {
     const { study, playhead, version } = await downloadProject(editor)
     assert.equal(version, 2)
     assert.equal(study.composition.layout, layout)
+    assert.equal(study.composition.background, params.get('background'))
     assert.equal(study.composition.columns, layout === 'side' ? 2 : 1)
     assert.equal(study.composition.rows, layout === 'stacked' ? 2 : 1)
     assert.equal(study.motion, 'outward')
@@ -219,6 +257,8 @@ try {
   await checkCamera()
   await checkOrientations(page)
   await checkDefault()
+  await checkBackground()
+  console.log('PASS: color between glass pieces at zero spacing, studio handoff, export and Undo')
   await checkVariations()
   console.log('PASS: fixed-camera Amber Bloom, scaled keyframes, two-tab library saves')
   await turn(page)
@@ -294,8 +334,10 @@ try {
     const options = embed.getByRole('group', { name: 'Study', exact: true }).getByRole('button')
     assert.deepEqual((await options.allTextContents()).map(s => s.replace(/\s+/g, ' ')), titles)
     const orientation = route === '/' ? 'Stacked' : 'Side by side'
+    await background(embed).fill('#192c52')
     await button(embed, orientation).click()
     await button(embed, route === '/' ? 'Cyan Tide' : 'Mint Halo').click()
+    assert.equal(await background(embed).inputValue(), '#192c52')
     assert.equal(await button(embed, orientation).getAttribute('aria-pressed'), 'true')
     if (route === '/gallery') {
       await button(dialog.locator('header'), 'Enter fullscreen').click()

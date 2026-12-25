@@ -28,7 +28,10 @@ function studyFor(settings) {
       ...key, value: clamp(key.value + offset, min, max),
     }))
   }
-  return { ...base, composition: composition(settings.layout), mirrors: settings.mirrors, triangle: settings.triangle, values, tracks }
+  const frames = composition(settings.layout)
+  // Older gallery links omit the background and keep the studio default.
+  if (settings.background != null) frames.background = settings.background
+  return { ...base, composition: frames, mirrors: settings.mirrors, triangle: settings.triangle, values, tracks }
 }
 
 export function createPreview(canvas) {
@@ -48,7 +51,7 @@ export function createPreview(canvas) {
   }
 }
 
-// Only transfer the layout and numeric controls. The editor reconstructs the selected
+// Only transfer the composition settings and numeric controls. The editor reconstructs the selected
 // wheel locally, validates it and never replaces a visitor's existing edits.
 export function openGalleryStudy(library) {
   const params = new URLSearchParams(location.hash.slice(1))
@@ -56,7 +59,7 @@ export function openGalleryStudy(library) {
   if (!templates.some(entry => entry.id === study)) return
   const layout = params.get('layout') ?? 'single'
   if (!['single', 'side', 'stacked'].includes(layout)) return
-  const settings = { study, layout }
+  const settings = { study, layout, background: params.get('background') }
   for (const key of ['mirrors', 'triangle', ...controls]) {
     if (!params.has(key)) return
     settings[key] = Number(params.get(key))

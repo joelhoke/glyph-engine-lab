@@ -37,7 +37,7 @@ the project page or gallery dialog. The studio builds live under
 | --- | --- |
 | Inkblot | `joelhoke/inkblot-playground`, `bfeda18b4e1c87fd6664683b7081fe65c8b6e44d` |
 | Blox | Private Site `blox-color-studio`, `a76736efe8254fc7e2671607b558da2732b133c2` |
-| Kaleidoscope | Private Site `kaleidoscope-studio-joel`, `be8d6ad6a08d3f0a451f4ce9c4b70f745c81bdd7` |
+| Kaleidoscope | Private Site `kaleidoscope-studio-joel`, `94b10561c662d2fe226dd82cf05b5d1028349dc3` |
 | Tunneltecture | `joelhoke/tunneltecture`, `e6572b6689dae0b6e7ac4b108655902254ea5c67` |
 | Three.Gradient | `joelhoke/Three.Gradient`, `f3f105e45564f5083cef99d7299aadf153ce5917` |
 | Neon Trip | Private Site `neon-shape-studio`, `bc4365ec82ccc91c1a2e072f14c9f6e12fb2909e` |
@@ -79,7 +79,7 @@ Blox was inspired by Martin Grasser’s *Squares*. The bundled Inter font includ
 
 Kaleidoscope shares the studio's WebGL renderer, four glass arrangements, and eight palettes. Run `node components/gallery/kaleidoscope/build-studio.mjs <checkout>` after `npm ci` in the pinned checkout. Run `node scripts/capture-kaleidoscope.mjs --studies-only` for the live study buttons and loading image. Omit the flag to also render the posters and eight-second loops for both themes and update their media revisions. Run `node scripts/verify-kaleidoscope.mjs` against the Pages preview.
 
-The preview shows the six colors of each preset in the palette menu. Orientation uses the studio's Single, Side by side, and Stacked layouts. Paired views share a pattern and stagger the wave by half a cycle. The studio link carries the preset ID, orientation, numeric controls, and playback state. Custom palettes, independent frames, and additional grids are available inside the full studio. The editor reads v1 and v2 projects, keeps existing edits in its browser library, and exports v2.
+The preview shows the six colors of each preset in the palette menu. Background colors the gaps between glass pieces even at zero frame spacing. Orientation uses the studio's Single, Side by side, and Stacked layouts. Paired views share a pattern and stagger the wave by half a cycle. The studio link carries the preset ID, orientation, background, numeric controls, and playback state. Older links default to black. Custom palettes, independent frames, and additional grids are available inside the full studio. The editor reads v1 and v2 projects, keeps existing edits in its browser library, and exports v2.
 
 The gallery and homepage cards show Mint Halo in light mode and Amber Bloom in dark mode. Each starts on its own opening pattern. Both loops follow the same camera move at 1.5× speed from Joel's `kaleidoscope/amber-bloom.kaleidoscope.json`. The playground opens on Amber Bloom in both themes. It and the studio use a fixed front view and keep the original twelve-second timing. Glass scale adjusts the size keys together. Mint Halo recreates the lilac and mint MP4. Cyan Tide recreates the amber and cyan MOV, including its keyframed barrel turn. Both are live studies that adapt to the canvas size.
 

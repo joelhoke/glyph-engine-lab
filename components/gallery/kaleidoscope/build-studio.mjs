@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { brandStagedSource, finishBranding } from '../../../scripts/studio-branding/branding.mjs'
 
-const revision = 'be8d6ad6a08d3f0a451f4ce9c4b70f745c81bdd7'
+const revision = '94b10561c662d2fe226dd82cf05b5d1028349dc3'
 if (!process.argv[2]) throw Error('Supply the Kaleidoscope checkout with npm ci already run.')
 const source = resolve(process.argv[2])
 const here = dirname(fileURLToPath(import.meta.url))
@@ -104,7 +104,8 @@ const current=()=>`)
   const { initialLibrary, palettes } = await import(pathToFileURL(join(stage, 'src/study.ts')).href)
   const studies = initialLibrary().entries.map(({ id, original: s }) => {
     const { symmetry, rotation, palette, size, refraction, tumble, glow } = s.values
-    return { study: id, name: s.name, layout: s.composition.layout, mirrors: s.mirrors, triangle: s.triangle, symmetry, rotation, palette, size: s.tracks.size ? 100 : size, refraction, tumble, glow }
+    const { layout, background } = s.composition
+    return { study: id, name: s.name, layout, background, mirrors: s.mirrors, triangle: s.triangle, symmetry, rotation, palette, size: s.tracks.size ? 100 : size, refraction, tumble, glow }
   })
   await rm(join(dist, '.vite'), { recursive: true })
   await rm(join(output, 'assets'), { recursive: true, force: true })

@@ -68,7 +68,7 @@ function Workspace({ onReset }: { onReset(): void }) {
     if (switchStudy) seek(next.study === 'bloom' ? openingTime : 0)
     setSettings(next)
   }
-  function edit(key: Exclude<keyof Settings, 'study' | 'name' | 'layout'>, value: number) {
+  function edit<K extends Exclude<keyof Settings, 'study' | 'name' | 'layout'>>(key: K, value: Settings[K]) {
     if (settings[key] === value) return
     const discrete = key === 'mirrors' || key === 'triangle' || key === 'palette'
     change({ ...settings, [key]: value }, discrete ? undefined : key)
@@ -79,7 +79,9 @@ function Workspace({ onReset }: { onReset(): void }) {
     onMenuOpenChange={play.setMenuOpen} controls={<div className={local.controls}>
       <SelectControl label="Study" value={settings.study}
         icon={id => <img className={local.study} width="64" height="48" alt="" src={studyImage(id)} />}
-        onChange={id => { if (id !== settings.study) change({ ...studies.find(s => s.study === id)!, layout: settings.layout }) }}>
+        onChange={id => {
+          if (id !== settings.study) change({ ...studies.find(s => s.study === id)!, layout: settings.layout, background: settings.background })
+        }}>
         {studies.map(s => <option key={s.study} value={s.study}>{s.name.replace(' ', '\n')}</option>)}
       </SelectControl>
       <div className={`${styles.settings} ${local.optics}`}>
@@ -103,7 +105,12 @@ function Workspace({ onReset }: { onReset(): void }) {
           </SelectControl>}
         <RangeControl label="Barrel rotation" min={-180} max={180} step={0.1} value={settings.rotation}
           display={`${Number(settings.rotation.toFixed(1))}°`} onChange={value => edit('rotation', value)} />
-        <PaletteSelect options={paletteOptions} value={settings.palette} onChange={v => edit('palette', v)} />
+        <div className={local.colors}>
+          <PaletteSelect options={paletteOptions} value={settings.palette} onChange={v => edit('palette', v)} />
+          <label className={styles.swatch}>Background
+            <input type="color" value={settings.background} onChange={event => edit('background', event.target.value)} />
+          </label>
+        </div>
       </div>
       <div className={local.actions}>
         <ActionButton icon={play.running ? 'pause' : 'play'} onClick={play.toggle} disabled={!play.ready || !!play.error}>
