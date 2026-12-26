@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { brandSource, finishBranding, root } from '../../../scripts/studio-branding/branding.mjs'
 
-const revision = 'bfeda18b4e1c87fd6664683b7081fe65c8b6e44d'
+const revision = '4653ce9425ae61bb4e4bbc77cf47dd2707b8f244'
 const cwd = process.argv[2]
 if (!cwd) throw Error('Supply the Inkblot checkout.')
 const output = join(root, 'public/assets/gallery/inkblot-studio')
@@ -48,5 +48,6 @@ await save('src/style.css', source('src/style.css') + `
   header #exportBtn { min-width: 0; padding-inline: 7px; }
 }
 `)
-await save('index.html', brandSource('inkblot', source('index.html')))
+const html = source('index.html').replace('./src/style.css', `./src/style.css?v=${revision.slice(0, 12)}`)
+await save('index.html', brandSource('inkblot', html))
 await finishBranding('inkblot', output)

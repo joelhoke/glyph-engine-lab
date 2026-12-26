@@ -299,7 +299,8 @@ canvas {
   transform: translateX(25%);
 }
 .closed #leaf {
-  transform: rotateY(-180deg);
+  /* Keep the folded paper just above the ink when the two halves lie flat. */
+  transform: translateZ(1px) rotateY(-180deg);
 }
 .closed #shadow {
   opacity: 1;

@@ -41,7 +41,8 @@
   background: linear-gradient(90deg, #ebe8dd, #fdfbf4 5%, #faf7ee 85%, #eee9de);
 }
 .paper[data-fold] .leaf { visibility: visible; }
-.paper[data-fold]:not([data-fold=opening]) .leaf { transform: rotateY(-180deg); }
+/* Keep the folded paper just above the ink when the two halves lie flat. */
+.paper[data-fold]:not([data-fold=opening]) .leaf { transform: translateZ(1px) rotateY(-180deg); }
 .aim {
   position: absolute;
   width: 16px;

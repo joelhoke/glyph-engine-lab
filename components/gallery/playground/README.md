@@ -35,7 +35,7 @@ the project page or gallery dialog. The studio builds live under
 
 | Project | Source revision |
 | --- | --- |
-| Inkblot | `joelhoke/inkblot-playground`, `bfeda18b4e1c87fd6664683b7081fe65c8b6e44d` |
+| Inkblot | `joelhoke/inkblot-playground`, `4653ce9425ae61bb4e4bbc77cf47dd2707b8f244` |
 | Blox | Private Site `blox-color-studio`, `a76736efe8254fc7e2671607b558da2732b133c2` |
 | Kaleidoscope | Private Site `kaleidoscope-studio-joel`, `94b10561c662d2fe226dd82cf05b5d1028349dc3` |
 | Tunneltecture | `joelhoke/tunneltecture`, `e6572b6689dae0b6e7ac4b108655902254ea5c67` |
