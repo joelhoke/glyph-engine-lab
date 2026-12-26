@@ -137,3 +137,17 @@
 +@media(max-height:560px) and (min-width:521px){
    .framing,.comparing .framing{inset:14% 0 15%}
    #app #name,.long-name #app #name,.comparing #app #name{font-size:32px;max-width:30vw}
+@@ -308,3 +320,13 @@
+ .cutting .releaseNote{visibility:hidden}
+ @media(max-width:1300px){#app #timeline:has([data-stop="8"]) #jumps{display:none}}
+ @media(max-width:760px){.releaseNote{font-size:12px;bottom:8%}.comparing .releaseNote{font-size:11px;bottom:calc(10% + 28px)}}
++/* Keep release text readable over the opened rind at any zoom. */
++#fruitly:not(.comparing) .releaseNote{bottom:0}
++.releaseNote{background:color-mix(in srgb,var(--panel-top) 88%,transparent);padding:5px 12px;border-radius:12px}
++@media(min-width:761px){#fruitly:not(.comparing) .releaseNote{max-width:min(40%,28em)}}
++/* On phones the date row is above the name and timeline. Leave room
++   for the responsive title and safe area without moving the camera. */
++@media(max-width:760px) and (min-height:561px){
++  #fruitly:not(.comparing) .releaseNote{position:fixed;bottom:calc(144px + min(12.4vw,60px) + max(21px,env(safe-area-inset-bottom)));max-width:min(94%,32em);font-size:clamp(11px,3.4vw,12px)}
++}
++@media(max-width:520px) and (max-height:560px){#fruitly:not(.comparing) .releaseNote{bottom:7px}}

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const revision = '779770593680c4c32b43d1640b3a5ba4775ff4a3'
+const revision = 'c25940ea57e815960b1a6a44502e48ccbe72c5be'
 const notices = ['LICENSE', 'EXPORT_LICENSE.md', 'THIRD_PARTY_NOTICES.md']
 if (!process.argv[2]) throw Error('Supply the Treely checkout with its locked dependencies installed.')
 const source = resolve(process.argv[2])
