@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PlaygroundShell from '../playground/PlaygroundShell';
-import { ActionButton, FullStudioLink, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls';
+import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, StudioLinks, UndoButton } from '../playground/Controls';
 import { PlaygroundIcon, type PlaygroundIconName } from '../playground/PlaygroundIcon';
 import { usePlayground, type EngineFactory } from '../playground/usePlayground';
 import { useUndoHistory } from '../playground/useUndoHistory';
@@ -262,7 +262,7 @@ export default function NeonPlayground() {
     </div>
     <div className={shared.previewFooter}>
       <p className={shared.hint}>Create on the design canvas. Your neon updates as you edit.</p>
-      {readyStudioHref ? <FullStudioLink href={readyStudioHref} /> : <span className={shared.hint}>Preparing your design for the full studio…</span>}
+      <StudioLinks href={readyStudioHref} repo="joelhoke/neon-sign-studio" />
     </div>
     {play.error && <p role="status" className={shared.status}>{play.error} The design canvas is still available.</p>}
   </PlaygroundShell>;

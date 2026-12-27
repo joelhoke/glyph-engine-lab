@@ -33,8 +33,15 @@ The simplified playgrounds use `FullStudioLink` beneath the canvas, through
 the project page or gallery dialog. The studio builds live under
 `public/assets/gallery/<slug>-studio/` and load when the visitor follows the link.
 
+For projects with a verified public repository, pass `repo="owner/name"` to
+`Preview` or use `StudioLinks` in a custom footer. This adds **Go to Github Repo**
+next to **Open full studio**. Check the public project independently of its
+original source revision. Blox and Kaleidoscope both have public repositories
+now. Run `node scripts/verify-studio-links.mjs` against the local Pages preview.
+
 | Project | Source revision |
 | --- | --- |
+| Optix | `joelhoke/optix`, `36f6b105b7f9361e3e068ae93787b5291a3280cc` |
 | Inkblot | `joelhoke/inkblot-playground`, `4653ce9425ae61bb4e4bbc77cf47dd2707b8f244` |
 | Blox | Private Site `blox-color-studio`, `a76736efe8254fc7e2671607b558da2732b133c2` |
 | Kaleidoscope | Private Site `kaleidoscope-studio-joel`, `94b10561c662d2fe226dd82cf05b5d1028349dc3` |
@@ -45,6 +52,21 @@ the project page or gallery dialog. The studio builds live under
 | DarkWater | `joelhoke/DarkWater`, `0d207080ebb992e98d30d10369bd7b0243301ae9` |
 | Gradient Bands | `joelhoke/aurora-bands`, `d82d105c92c33ffafb293cdd2261b7927002cf9d` |
 | Particle Flow | `joelhoke/particle-flow`, `138176c8381005e41299a1d818d7337408552750` |
+
+Optix shares its WebGL renderer and pointer controls with the studio. The
+playground opens on Flight in Halation or Lagoon. The studio reads the
+subject, palette, grain, loop and ripple settings from the URL fragment and
+starts a new editable project. Its own player handles animation while
+`usePlayground` manages visibility and reduced motion. In a modal, the player
+uses the drawing buffer's aspect ratio to fit the subject and render the grain
+edge to edge. The studio still opens the editable 4:3 project.
+
+Run `node components/gallery/optix/build-studio.mjs <checkout>` with the
+pinned Optix checkout and its locked dependencies installed. Then run
+`node scripts/capture-optix.mjs` to render the subject masks, posters and
+six-second clips. The placement guide fades away to reveal the motion
+illusion. Run `node scripts/verify-optix.mjs` against the Pages preview to
+check both entry points and export an edited project in Chrome and WebKit.
 
 Inkblot shares the studio's worker, paper, inks and project history. Wings is
 the original three-drop sample. Tide and Canopy are Joel's saved prints in
@@ -67,7 +89,10 @@ Blox shares the browser modules and editable First Light project in
 a separate build. The light starter is the original project. The dark starter
 uses black paper and deep teal for the original pink washes. The pink blocks
 and the palette stay intact. The full studio reconstructs the painting from
-the starter and only the visitor's edits in the URL fragment.
+the starter and only the visitor's edits in the URL fragment. Modals fit the
+original 23 × 23 grid to the shorter edge, extending the paper and washes
+with extra paintable cells. Only painting in the extension enlarges the
+editable grid sent to the studio.
 
 Run `node scripts/capture-blox.mjs` to refresh the First Light posters, both
 7.5-second loops and their URL revisions. The blocks move through five seeded

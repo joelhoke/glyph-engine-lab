@@ -169,6 +169,6 @@ export default function BandsPlayground() {
     </fieldset></details>
   </>}>
     <Preview {...play} viewport={play.ref} label="Interactive luminous gradient ribbons" hint={hint}
-      studioHref="/assets/gallery/gradient-bands-studio/" />
+      studioHref="/assets/gallery/gradient-bands-studio/" repo="joelhoke/aurora-bands" />
   </PlaygroundShell>
 }

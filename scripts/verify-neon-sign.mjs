@@ -236,7 +236,8 @@ try {
     return video && video.src.includes('neon-sign-dark.mp4') && video.currentTime > 0 && !video.paused;
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await video.waitFor({ state: 'detached' });
+  // The gallery can retain the last decoded frame when motion is reduced.
+  await page.waitForFunction(tile => !tile.querySelector('video') || tile.querySelector('video').paused, await previewCard.elementHandle());
   console.log('PASS: Light/dark hover and keyboard preview playback, suppressed by reduced motion');
   console.log('ERRORS', JSON.stringify(errors));
   assert.deepEqual(errors, []);

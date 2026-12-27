@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useSystemTheme } from '../../../engine/useSystemTheme'
-import { applyEdits, clamp, PALETTES, rectangle, starter, type Changes, type Edit } from '../../../public/assets/gallery/blox-studio/painting.js'
+import { applyEdits, clamp, MAX_GRID, PALETTES, rectangle, reframe, starter, type Changes, type Edit } from '../../../public/assets/gallery/blox-studio/painting.js'
 import { ActionButton, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { PlaygroundIcon } from '../playground/PlaygroundIcon'
 import PlaygroundShell from '../playground/PlaygroundShell'
@@ -25,16 +25,31 @@ const effects = { softness: 'Edge softness', bloom: 'Bloom', grain: 'Grain' }
 type Tool = keyof typeof tools
 type CanvasEvent = PointerEvent<HTMLCanvasElement>
 
-function point(event: CanvasEvent) {
-  const bounds = event.currentTarget.getBoundingClientRect()
-  return [clamp((event.clientX - bounds.left) / bounds.width), clamp((event.clientY - bounds.top) / bounds.height)]
+// Keep the original picture and any strokes in the extra space in view when
+// switching between a wide and a tall frame. Always add whole pairs of cells.
+function fitPainting(grid: number, changes: Changes, aspect: number) {
+  let columns = grid, rows = grid
+  if (changes.grid) {
+    for (const op of changes.ops) {
+      const points = 'pts' in op ? op.pts : op.box
+      for (let i = 0; i < points.length; i += 2) {
+        columns = Math.max(columns, Math.abs(2 * points[i] - 1) * changes.grid)
+        rows = Math.max(rows, Math.abs(2 * points[i + 1] - 1) * changes.grid)
+      }
+    }
+  }
+  const cells = Math.max(columns, rows, columns / aspect, rows * aspect)
+  const padding = Math.ceil((cells - grid) / 2)
+  return { columns, rows, frameGrid: Math.min(MAX_GRID, grid + 2 * padding) }
 }
 
 export default function BloxPlayground() {
   const theme = useSystemTheme()
   const base = useMemo(() => starter(theme === 'dark'), [theme])
   const [changes, setChanges] = useState(initial)
-  const doc = useMemo(() => applyEdits(base, changes), [base, changes])
+  const [aspect, setAspect] = useState(1)
+  const { columns, rows, frameGrid } = useMemo(() => fitPainting(base.grid, changes, aspect), [base.grid, changes, aspect])
+  const doc = useMemo(() => applyEdits(base, changes, frameGrid), [base, changes, frameGrid])
   const studioHref = useMemo(() => '/assets/gallery/blox-studio/#gallery=' +
     (changes === initial ? '' : encodeURIComponent(JSON.stringify(changes))), [changes])
   const [tool, setTool] = useState<Tool>('brush')
@@ -48,6 +63,19 @@ export default function BloxPlayground() {
   const create = useCallback((canvas: HTMLCanvasElement) => createEngine(canvas, live), [])
   const play = usePlayground(doc, create)
   const n = doc.grid
+  const side = `min(${100 * n / columns}cqw, ${100 * n / rows}cqh)`
+
+  useEffect(() => {
+    const viewport = play.ref.current
+    if (!viewport) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (!viewport.closest('[data-fill-modal]')) return
+      const { width, height } = entry.contentRect
+      if (width && height) setAspect(width / height)
+    })
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [play.ref])
 
   function edit(patch: Partial<Changes>, group?: string) {
     record(() => setChanges(changes), group)
@@ -68,6 +96,15 @@ export default function BloxPlayground() {
     setSettings(tools)
     clear()
     if (play.error) play.reset()
+  }
+
+  function point(event: CanvasEvent) {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    // Keep captured drags inside the visible part of the extended grid.
+    const frame = play.ref.current?.getBoundingClientRect() ?? bounds
+    const x = clamp(event.clientX, frame.left, frame.right)
+    const y = clamp(event.clientY, frame.top, frame.bottom)
+    return [clamp((x - bounds.left) / bounds.width), clamp((y - bounds.top) / bounds.height)]
   }
 
   function draw(event: CanvasEvent) {
@@ -107,13 +144,22 @@ export default function BloxPlayground() {
     if (drag.current?.id !== event.pointerId) return
     if (event.type === 'pointerup') {
       draw(event)
-      if (live.current) edit({ ops: [...changes.ops, live.current] })
+      const op = live.current
+      if (op) {
+        const grid = changes.grid ?? base.grid
+        const inset = (n - grid) / 2
+        const margin = inset / n + ('pts' in op ? op.radius : 0)
+        const points = 'pts' in op ? op.pts : op.box
+        const outside = inset > 0 && points.some(v => v < margin || v > 1 - margin)
+        if (outside) edit({ grid: n, ops: [...reframe(changes.ops, grid, n), op] })
+        else edit({ ops: [...changes.ops, ...reframe([op], n, grid)] })
+      }
     }
     live.current = null
     drag.current = null
   }
 
-  return <PlaygroundShell title="Blox" eyebrow="Color on a grid"
+  return <PlaygroundShell title="Blox" eyebrow="Color on a grid" fillModal
     description="Paint over First Light or clear the canvas to start from scratch. Layer crisp blocks over soft washes, then change the palette to recolor the whole piece."
     onMenuOpenChange={play.setMenuOpen} controls={<div className={local.panel}>
       <SelectControl label="Tool" value={tool} icon={{ brush: 'brush', wash: 'wash', rect: 'block', frame: 'rectangle' }}
@@ -137,7 +183,7 @@ export default function BloxPlayground() {
       </div>
       <div className={local.actions}>
         <UndoButton canUndo={canUndo} onUndo={undo} />
-        <ActionButton icon="remove" disabled={!doc.ops.length} onClick={() => edit({ clear: true, ops: [] })}>Clear</ActionButton>
+        <ActionButton icon="remove" disabled={!doc.ops.length} onClick={() => edit({ clear: true, ops: [], grid: undefined })}>Clear</ActionButton>
         <ActionButton icon="reset" onClick={reset}>Reset</ActionButton>
       </div>
       <details className={styles.details}>
@@ -148,13 +194,13 @@ export default function BloxPlayground() {
         </fieldset>
       </details>
     </div>}>
-    <Preview {...play} viewport={play.ref} label="Blox painting" hint={hint} studioHref={studioHref}
+    <Preview {...play} viewport={play.ref} label="Blox painting" hint={hint} studioHref={studioHref} repo="joelhoke/Blox"
       canvasProps={{
         onPointerDown: start, onPointerMove: draw, onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish,
         onPointerLeave: () => { if (cursor.current) cursor.current.hidden = true },
-        style: { cursor: radius ? 'none' : 'crosshair' },
+        style: { width: side, height: side, cursor: radius ? 'none' : 'crosshair' },
       }}>
-      <div className={local.overlay} aria-hidden="true">
+      <div className={local.overlay} aria-hidden="true" style={{ width: side, height: side }}>
         {radius > 0 && <span ref={cursor} hidden style={{ width: 200 * radius / n + '%' }} />}
       </div>
     </Preview>

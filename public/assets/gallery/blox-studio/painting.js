@@ -61,12 +61,29 @@ export function starter(dark = false) {
   return doc
 }
 
-// Gallery links carry only edits. Rebuild the original strokes locally, so
-// the same composition stays editable in the playground and the full studio.
-export function applyEdits(base, { clear, ops, palette, softness, bloom, grain }) {
+// Keep the grid centered on the same cell when adding room around a painting.
+// Coordinates and brush radii are stored as fractions of the entire grid.
+// Seven times the original width keeps even the finest wash above the
+// project's minimum supported radius while bounding the renderer's buffers.
+export const MAX_GRID = firstLightProject.grid * 7
+export function reframe(ops, from, to) {
+  if (from === to) return ops
+  const offset = (to - from) / 2
+  const position = value => clamp((value * from + offset) / to)
+  return ops.map(op => op.box
+    ? { ...op, box: op.box.map(position) }
+    : { ...op, pts: op.pts.map(position), radius: op.radius * from / to })
+}
+
+// Gallery links carry only edits. The preview can show extra cells without
+// changing the saved grid until the visitor actually paints in those cells.
+export function applyEdits(base, { clear, ops, palette, softness, bloom, grain, grid = base.grid }, previewGrid = base.grid) {
+  if (!Number.isInteger(grid) || grid < base.grid || grid > MAX_GRID || grid % 2 !== 1) throw Error('Invalid gallery grid')
+  const size = Math.max(grid, previewGrid)
+  const edits = reframe(ops, grid, size)
   return {
-    ...base, palette: palette ?? base.palette, softness, bloom, grain,
-    ops: clear ? ops : base.ops.concat(ops),
+    ...base, grid: size, palette: palette ?? base.palette, softness, bloom, grain,
+    ops: clear ? edits : reframe(base.ops, base.grid, size).concat(edits),
   }
 }
 
@@ -192,7 +209,7 @@ export function validate(doc) {
   const hex=v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v)
   const point=v=>range(v,0,1)
   if(!doc || doc.version!==1||typeof doc.name!=='string'||!doc.name.trim()||doc.name.length>80||
-     !integer(doc.grid,25)||doc.grid<9||doc.grid%2!==1||!integer(doc.palette,PALETTES.length-1)||
+     !integer(doc.grid,MAX_GRID)||doc.grid<9||doc.grid%2!==1||!integer(doc.palette,PALETTES.length-1)||
      !integer(doc.background,BACKGROUNDS.length-1)||!hex(doc.solid)||!integer(doc.seed,0xffffffff)||
      !['softness','bloom','grain'].every(k=>range(doc[k],0,100))||!Array.isArray(doc.ops)) return false
   return doc.ops.every(op=>{

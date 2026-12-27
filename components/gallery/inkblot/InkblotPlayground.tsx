@@ -262,7 +262,7 @@ export default function InkblotPlayground() {
       </div>
     </div>}>
     <Preview {...play} viewport={play.ref} label="Inkblot paper. Aim with the arrow keys, press Space to drop ink and F to fold." hint={hint} studioPending={!play.ready}
-      studioHref={play.ready ? studioHref : undefined}
+      studioHref={play.ready ? studioHref : undefined} repo="joelhoke/inkblot-playground"
       canvasProps={{ width: W, height: H, tabIndex: 0, 'aria-busy': pending,
         onPointerDown: beginStroke, onPointerMove: draw, onPointerUp: endStroke,
         onPointerCancel: endStroke, onLostPointerCapture: endStroke,

@@ -15,6 +15,7 @@ declare module '*/blox-studio/painting.js' {
   }
   export type Edit = Stroke | Block
   export type Changes = {
+    grid?: number
     palette?: number
     softness: number
     bloom: number
@@ -24,10 +25,12 @@ declare module '*/blox-studio/painting.js' {
   }
   export type Painting = Omit<Changes, 'clear' | 'ops'> & { palette: number; grid: number; ops: readonly unknown[] }
   export const PALETTES: { name: string; ink: string[] }[]
+  export const MAX_GRID: number
   export function starter(dark?: boolean): Painting
-  export function applyEdits(base: Painting, changes: Changes): Painting
+  export function reframe(ops: Edit[], from: number, to: number): Edit[]
+  export function applyEdits(base: Painting, changes: Changes, previewGrid?: number): Painting
   export function rectangle(n: number, x: number, y: number, w: number, h: number, color: number, opacity: number, frame: boolean): Block
-  export function clamp(value: number): number
+  export function clamp(value: number, min?: number, max?: number): number
 }
 
 declare module '*/blox-studio/render.js' {

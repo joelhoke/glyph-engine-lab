@@ -131,7 +131,7 @@ function Workspace({ onReset }: { onReset(): void }) {
     </div>}>
     <Preview {...play} viewport={play.ref} label={`${settings.name} kaleidoscope`}
       hint="Drag left or right to turn the barrel."
-      studioHref={studioHref(settings, play.running, pausedAt)}
+      studioHref={studioHref(settings, play.running, pausedAt)} repo="joelhoke/kaleidoscope"
       canvasProps={{
         style: { touchAction: 'pan-y', cursor: 'grab' },
         onPointerDown(event) {

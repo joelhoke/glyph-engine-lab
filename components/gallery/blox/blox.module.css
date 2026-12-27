@@ -1,14 +1,17 @@
-/* Keep the grid square inside the shared responsive preview. */
+/* Center the extended grid and the brush in the same coordinate space. */
 [data-render-state]:has(.overlay) {
   container-type: size;
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
+  overflow: clip;
   background: radial-gradient(var(--color-border) .75px, transparent 1px) center / 18px 18px var(--color-page);
 }
-[data-render-state]:has(.overlay) canvas, .overlay {
-  grid-area: 1 / 1;
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
+[data-render-state]:has(.overlay) canvas, .overlay { grid-area: 1 / 1; }
+/* Keep even very shallow windows covered at the studio's grid limit. */
+[data-fill-modal] [data-render-state]:has(.overlay) :is(canvas, .overlay) {
+  min-width: max(100cqw, 100cqh);
+  min-height: max(100cqw, 100cqh);
 }
 [data-render-state]:has(.overlay) canvas { position: static; box-shadow: 0 2px 22px #0a162013; }
 .overlay { position: relative; overflow: hidden; pointer-events: none; }

@@ -13,10 +13,11 @@ type PlaygroundShellProps = {
   controls: ReactNode | ((embedded: boolean) => ReactNode)
   children: ReactNode
   stickyPreview?: boolean
+  fillModal?: boolean
   onMenuOpenChange(open: boolean): void
 }
 
-export default function PlaygroundShell({ title, eyebrow = 'A study in color and motion', description, controls, children, stickyPreview, onMenuOpenChange }: PlaygroundShellProps) {
+export default function PlaygroundShell({ title, eyebrow = 'A study in color and motion', description, controls, children, stickyPreview, fillModal, onMenuOpenChange }: PlaygroundShellProps) {
   const embedded = useGalleryEmbed()
   return <div className={styles.shell} data-embedded={embedded}>
     {!embedded && <SiteHeader active="gallery" onMenuOpenChange={onMenuOpenChange} />}
@@ -26,7 +27,8 @@ export default function PlaygroundShell({ title, eyebrow = 'A study in color and
         <p className={styles.eyebrow}>{eyebrow}</p>
         <h1>{title}</h1><p>{description}</p>
       </header>
-      <section className={styles.workspace} data-playground-workspace data-sticky-preview={stickyPreview} aria-label={`${title} playground`}>
+      <section className={styles.workspace} data-playground-workspace data-sticky-preview={stickyPreview}
+        data-fill-modal={embedded && fillModal ? true : undefined} aria-label={`${title} playground`}>
         <aside className={styles.controls} aria-label="Playground controls">
           {typeof controls === 'function' ? controls(embedded) : controls}
         </aside>

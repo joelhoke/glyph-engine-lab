@@ -105,15 +105,14 @@
 .inks button[aria-pressed=true] span { outline: 2px solid var(--color-text); outline-offset: 2px; }
 
 @media (max-width: 767px) {
-  [data-render-state]:has(.paper) { max-height: 64vw; }
-  .panel { gap: .75rem; }
+  [data-render-state]:has(.paper) { max-height: 62vw; }
+  .panel { gap: .5rem; }
   .panel fieldset { gap: .5rem; }
 }
 @media (min-width: 346px) and (max-width: 767px) {
-  /* Keep Fold in place when the paper switches to its short progress hint. */
-  [data-render-state]:has(.paper) + div { padding: .5rem .625rem; gap: .5rem; }
-  [data-render-state]:has(.paper) + div > p { flex-basis: 8rem; line-height: 1.5; min-height: 3lh; }
-  [data-render-state]:has(.paper) + div > :is(a, span) { font-size: .69rem; padding-inline: .45rem; gap: .3rem; }
+  /* Reserve two lines above the links so a shorter progress hint never moves Fold. */
+  [data-render-state]:has(.paper) + div { padding: .5rem .625rem; gap: .25rem .5rem; }
+  [data-render-state]:has(.paper) + div > p { line-height: 1.5; min-height: 2lh; }
 }
 @media (max-width: 370px) {
   .actions button { flex-direction: column; }

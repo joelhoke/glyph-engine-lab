@@ -116,7 +116,7 @@ export default function FlowPlayground() {
     </div>}>
     <Preview {...play} viewport={play.ref} label="Interactive particle formation"
       hint={`Move your pointer or touch the canvas to ${edits.pointer} particles. Focus the canvas and use the arrow keys to steer.`}
-      studioHref="/assets/gallery/particle-flow-studio/">
+      studioHref="/assets/gallery/particle-flow-studio/" repo="joelhoke/particle-flow">
       <span className={flowStyles.forceMarker} aria-hidden="true" hidden ref={marker} />
     </Preview>
   </PlaygroundShell>

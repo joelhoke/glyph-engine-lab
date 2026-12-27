@@ -43,7 +43,11 @@ function refresh() {
   $('undo').disabled=!past.length;$('redo').disabled=!future.length
   $('title').textContent=doc.name
   document.title=doc.name==='Untitled'?'Blox — Color studio':doc.name+' — Blox'
-  $('gridSize').value=String(doc.grid)
+  // An extended gallery painting can have more cells than the studio presets.
+  const gridSize=$('gridSize')
+  if(doc.grid>25 && !Array.from(gridSize.options).some(option=>option.value===String(doc.grid)))
+    gridSize.add(new Option(doc.grid+' × '+doc.grid,doc.grid))
+  gridSize.value=String(doc.grid)
   $('guide').style.backgroundSize=100/doc.grid+'% '+100/doc.grid+'%'
   $('paletteName').textContent=PALETTES[doc.palette].name
   $('backgroundName').textContent=BACKGROUNDS[doc.background]

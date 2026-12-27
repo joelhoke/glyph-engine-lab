@@ -22,6 +22,7 @@ studios.push({ id: 'tunneltecture', theme: 'light', source: 'src/main.tsx', acce
 studios.push({ id: 'kaleidoscope', theme: 'dark', source: 'src/layout.ts', accent: mix('#8abaff', '#0c5e7d', .25) })
 studios.push({ id: 'blox', theme: 'light', source: 'index.html', accent: mix('#8abaff', '#0c5e7d', .75) })
 studios.push({ id: 'inkblot', theme: 'light', source: 'index.html', accent: '#0c5e7d' })
+studios.push({ id: 'optix', theme: 'dark', source: 'src/main.tsx', accent: '#8abaff' })
 
 function mix(a, b, t) {
   const rgb = hex => hex.slice(1).match(/../g).map(x => parseInt(x, 16))
@@ -64,6 +65,8 @@ function brandLogo(id, code) {
   const svg = `<span class="jh-studio-badge">${markSvg({ className: 'jh-studio-mark' })}</span>`
   const jsx = svg.replaceAll('class=', 'className=')
   switch (id) {
+    case 'optix': return replaceOnce(code, /<div className="brand row">\s*<img [^>]+>\s*Optix\s*<\/div>/,
+      `<a className="brand" href="/">${jsx}<span>Optix</span></a>`, id)
     case 'inkblot': return replaceOnce(code, /<h1><svg [^\n]+<\/svg>Inkblot<\/h1>/,
       `<h1><a class="brand" href="/">${svg}<span>Inkblot</span></a></h1>`, id)
     case 'blox': return replaceOnce(code, /<div class="brand"><img [^>]+>Blox<\/div>/,
@@ -126,7 +129,7 @@ export function brandSource(id, code) {
     header = replaceOnce(header, /<button class="button export-button"[^>]*>[\s\S]*?<\/button>/,
       (() => { const button = header.match(/<button class="button export-button"[^>]*>/)?.[0]; return button?.replace('button export-button', 'button export-button jh-export-button') + downloadSvg + '<span>Export</span></button>' })(), id + ' export')
   } else {
-    const classes = id === 'gradient-studio' || id === 'neon-sign' ? 'primary' : id === 'loonz' ? 'button button-dark' : id === 'gradient-bands' ? 'button export-button' : 'export-button'
+    const classes = ['gradient-studio', 'neon-sign', 'optix'].includes(id) ? 'primary' : id === 'loonz' ? 'button button-dark' : id === 'gradient-bands' ? 'button export-button' : 'export-button'
     // The closing tag starts after the onClick handler, which may itself contain >.
     const pattern = new RegExp(`<button\\b[\\s\\S]*?className="${classes}"[\\s\\S]*?<\\/button>`, 'g')
     const candidates = [...header.matchAll(pattern)].filter(m => /Export/.test(m[0]))

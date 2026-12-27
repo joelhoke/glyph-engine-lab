@@ -50,9 +50,15 @@
 .timeline { flex: 1 1 19rem; min-width: 0; }
 .previewFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 1rem; border-top: 1px solid var(--color-border); }
 .previewFooter .hint { flex: 1 1 15rem; }
+.previewFooter:has(.studioLinks) { container-type: inline-size; }
+.studioLinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-inline-start: auto; }
 .studioLink { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .45rem .75rem; border: 1px solid var(--color-input-border); border-radius: 8px; background: var(--color-action-bg); color: var(--color-text); font-size: .76rem; text-decoration: none; }
 .studioLink:hover { background: var(--color-action-bg-hover); }
 .studioLink svg { width: 1rem; height: 1rem; flex: none; }
+@container (max-width: 23rem) {
+  .studioLinks { width: 100%; }
+  .studioLinks .studioLink { padding-inline: .25rem; gap: .3rem; font-size: .69rem; text-align: center; line-height: 1.3; }
+}
 .timeline label { display: flex; justify-content: space-between; font-size: 0.7rem; }
 .timeline label span { color: var(--color-text-faint); font-variant-numeric: tabular-nums; }
 .stops { display: flex; justify-content: space-between; color: var(--color-text-faint); font-size: 0.6rem; }
@@ -110,6 +116,9 @@
   .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) .stage { position: relative; top: auto; display: flex; flex-direction: column; max-height: 100%; overflow-y: auto; overscroll-behavior-y: none; }
   .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) .viewport { min-height: 0; flex-shrink: 1; }
   .shell[data-embedded=true] .workspace:not([data-animation-mode='scroll']) :is(.previewFooter, .status) { flex-shrink: 0; }
+  /* Give the artwork all remaining height, even when the footer wraps. */
+  .workspace[data-fill-modal] .stage { height: 100%; }
+  .workspace[data-fill-modal] .viewport { flex-grow: 1; }
 }
 
 @media (max-width: 767px) {

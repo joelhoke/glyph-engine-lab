@@ -11,6 +11,7 @@ export const GALLERY_PLAYGROUNDS: HomeGalleryProject[] = [{
   thumbnail: '/assets/home/flower/plumeria.webp',
   requiresPassword: false,
 }, ...[
+  { id: 'optix', publishedAt: '2026-12-27', title: 'Optix', summary: 'Find a bird in moving grain. Pause to make it disappear, then stir the colors and watch it fly again.' },
   { id: 'inkblot', publishedAt: '2026-12-24', title: 'Inkblot', summary: 'Drop ink on paper, fold it, and see what takes shape. Press longer to spread the color.' },
   { id: 'blox', publishedAt: '2026-12-19', title: 'Blox', summary: 'Paint translucent blocks over soft washes of color. Pick a new palette to recolor the whole piece.' },
   { id: 'kaleidoscope', publishedAt: '2026-12-19', title: 'Kaleidoscope', summary: 'Turn the barrel to shift the glass. Change the mirror angle and watch a new pattern take shape.' },

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { chromium } from 'playwright-core'
-import { PALETTES, starter, validate } from '../public/assets/gallery/blox-studio/painting.js'
+import { applyEdits, MAX_GRID, PALETTES, paintLayer, starter, validate } from '../public/assets/gallery/blox-studio/painting.js'
 
 const light = JSON.parse(await readFile('public/assets/gallery/blox-studio/first-light.blox.json', 'utf8'))
 const dark = starter(true)
@@ -14,6 +14,20 @@ assert(validate(dark))
 assert.deepEqual(dark, { ...light, solid: '#000000', ops: light.ops.map(op =>
   op.kind === 'wash' && op.color === 0 ? { ...op, color: '#041a23' } : op) })
 assert.equal(PALETTES[light.palette].ink[0], '#ffdae9')
+
+// Every painted block must stay in its original cell inside the added paper.
+const colors = PALETTES[light.palette]
+const originalGrid = paintLayer(light.ops, light.grid, colors)
+for (const grid of [25, 43, 55, MAX_GRID]) {
+  const extended = applyEdits(light, { ...light, ops: [] }, grid)
+  assert(validate(extended))
+  const pixels = paintLayer(extended.ops, grid, colors)
+  const pad = (grid - light.grid) / 2
+  for (let y = 0; y < light.grid; y++) {
+    const offset = ((y + pad) * grid + pad) * 4
+    assert.deepEqual(pixels.slice(offset, offset + light.grid * 4), originalGrid.slice(y * light.grid * 4, (y + 1) * light.grid * 4))
+  }
+}
 
 const base = process.argv[2] || 'http://127.0.0.1:8788'
 const qa = await mkdtemp(join(tmpdir(), 'blox-qa-'))
@@ -28,32 +42,51 @@ context.on('page', p => p.on('pageerror', e => errors.push(e.message)))
 const page = await context.newPage()
 const button = (root, name) => root.getByRole('button', { name, exact: true })
 const art = root => root.locator('[data-render-state=ready] canvas')
-const shot = (name, p = page) => p.screenshot({ path: join(qa, name + '.png'), fullPage: true })
+const shot = (name, p = page) => p.screenshot({ path: join(qa, name + '.png'), fullPage: !name.endsWith('-dialog') })
+async function galleryEdits(root) {
+  const href = await root.getByRole('link', { name: 'Open full studio' }).getAttribute('href')
+  const params = new URLSearchParams(new URL(href, base).hash.slice(1))
+  return JSON.parse(params.get('gallery') || 'null')
+}
 const image = root => art(root).evaluate(async el => {
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   return el.toDataURL('image/webp', .65)
 })
 
 async function centered(canvas, viewport) {
-  const [dx, dy, ratio] = await canvas.evaluate(async (el, selector) => {
+  const [dx, dy, ratio, sizeError] = await canvas.evaluate(async (el, {selector, grid}) => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const area = el.closest(selector).getBoundingClientRect(), b = el.getBoundingClientRect()
-    return [(b.left + b.right - area.left - area.right) / 2, (b.top + b.bottom - area.top - area.bottom) / 2, b.width / b.height]
-  }, viewport)
+    const cell = Math.min(area.width, area.height) / grid
+    const extra = el.closest('[data-embedded=true]') ? Math.ceil(Math.abs(area.width - area.height) / (2 * cell)) : 0
+    return [(b.left + b.right - area.left - area.right) / 2, (b.top + b.bottom - area.top - area.bottom) / 2,
+      b.width / b.height, Math.abs(b.width - cell * (grid + 2 * extra))]
+  }, {selector: viewport, grid: light.grid})
   assert(Math.abs(dx) < 1 && Math.abs(dy) < 1 && ratio === 1, `Canvas offset ${dx}, ${dy} and ratio ${ratio} in ${viewport}`)
+  if (viewport === '[data-render-state]') assert(sizeError < 1, 'the full original grid fits the short edge')
 }
 
 async function stroke(root) {
   const el = art(root)
-  await el.scrollIntoViewIfNeeded()
-  const b = await el.boundingBox()
+  const surface = root === page ? el : root.locator('[data-render-state=ready]')
+  await surface.scrollIntoViewIfNeeded()
+  const b = await surface.boundingBox()
+  const x = b.x + 10, y = b.y + 10
   const before = await image(root)
-  await page.mouse.move(b.x + b.width * .13, b.y + b.height * .2)
+  await page.mouse.move(x, y)
+  if (root !== page) {
+    const ring = await root.locator('[data-render-state] div[aria-hidden] span').boundingBox()
+    assert(Math.abs(ring.x + ring.width / 2 - x) < 1 && Math.abs(ring.y + ring.height / 2 - y) < 1,
+      'brush follows the pointer into the extended area')
+    assert(Math.abs(ring.width - 5 * Math.min(b.width, b.height) / light.grid) < 1, 'brush size stays at five original cells')
+  }
   await page.mouse.down()
-  await page.mouse.move(b.x + b.width * .78, b.y + b.height * .72, { steps: 12 })
+  await page.mouse.move(b.x + b.width - 10, b.y + b.height - 10, { steps: 12 })
   await page.mouse.up()
   assert(before !== await image(root), 'The stroke changed the painting')
   assert(await button(root, 'Undo').isEnabled())
+  const painting = await el.boundingBox()
+  return [(x - painting.x) / painting.width, (y - painting.y) / painting.height]
 }
 
 async function exportProject(editor) {
@@ -72,6 +105,7 @@ async function studio(root, expected, name) {
       return c?.width > 300 && (c.getContext('2d').getImageData(4,4,1,1).data[0] < 50) === (solid === '#000000')
     }, expected.solid)
     assert(isDeepStrictEqual(await exportProject(editor), expected), 'Export matches the playground painting')
+    assert.equal(await editor.locator('#gridSize').inputValue(), String(expected.grid))
     await centered(editor.locator('#canvas'), '#viewport')
     await centered(editor.locator('#canvas'), '#workspace')
     await button(editor, 'Show grid').click()
@@ -130,6 +164,13 @@ try {
   assert(mobileStart !== await image(mobile))
   await button(mobile, 'Undo').tap()
   assert(mobileStart === await image(mobile))
+  await mobile.goto(base + '/gallery?project=blox')
+  const modal = mobile.locator('dialog[open] iframe').contentFrame()
+  await modal.locator('[data-embedded=true]').waitFor()
+  await centered(art(modal), '[data-render-state]')
+  await shot('mobile-dialog', mobile)
+  await modal.locator('[data-render-state=ready]').tap({ position: { x: 12, y: 12 } })
+  assert(await button(modal, 'Undo').isEnabled())
   await mobile.close()
   console.log('Passed painting, Undo, Reset, theme changes, studio export, centering and mobile touch')
 
@@ -148,17 +189,37 @@ try {
     const embed = dialog.locator('iframe').contentFrame()
     await embed.locator('[data-embedded=true]').waitFor()
     await centered(art(embed), '[data-render-state]')
+    assert.equal(await galleryEdits(embed), null)
     await shot(name + '-dialog')
+    await embed.locator('[data-render-state=ready]').click()
+    const center = await galleryEdits(embed)
+    assert.equal(center.grid ?? light.grid, light.grid, 'a central stroke keeps the original project size')
+    assert(Math.abs(center.ops[0].radius * light.grid - 2.5) < .001)
+    await button(embed, 'Undo').click()
     await button(dialog, 'Enter fullscreen').click()
     await centered(art(embed), '[data-render-state]')
     await page.keyboard.press('Escape')
     await button(dialog, 'Enter fullscreen').waitFor()
-    await stroke(embed)
-    const href = await embed.getByRole('link', { name: 'Open full studio' }).getAttribute('href')
-    const edits = JSON.parse(new URLSearchParams(new URL(href, base).hash.slice(1)).get('gallery'))
+    const [x, y] = await stroke(embed)
+    const edits = await galleryEdits(embed)
+    assert(edits.grid > light.grid, 'the studio keeps strokes beyond the original edges')
     assert.equal(edits.ops.length, 1)
     assert.equal(edits.ops[0].kind, 'brush')
-    await studio(embed, { ...light, ops: [...light.ops, ...edits.ops] }, name)
+    const [sx, sy] = edits.ops[0].pts
+    assert(Math.abs(x - sx) < .002 && Math.abs(y - sy) < .002, 'saved point matches the full painting')
+    if (name === 'grid') {
+      await page.setViewportSize({ width: 834, height: 1194 })
+      const viewport = embed.locator('[data-render-state=ready]')
+      await viewport.hover()
+      const area = await viewport.boundingBox()
+      const ring = await embed.locator('[data-render-state] div[aria-hidden] span').boundingBox()
+      const span = (1 - 2 * sx) * edits.grid * ring.width / 5
+      assert(span <= area.width + 1, 'the extended stroke stays in frame after rotating to portrait')
+      assert.deepEqual(await galleryEdits(embed), edits, 'resizing leaves the painting intact')
+      await shot('portrait-dialog')
+      await page.setViewportSize(desktop)
+    }
+    await studio(embed, applyEdits(light, edits), name)
     await button(dialog, 'Close preview').click()
     await dialog.waitFor({ state: 'hidden' })
     assert(await card.evaluate(el => document.activeElement === el), 'Focus returns to Blox on ' + route)
