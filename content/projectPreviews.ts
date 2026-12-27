@@ -49,7 +49,7 @@ export const PROJECT_PREVIEWS: Record<string, ProjectPreview> = {
     video: '/assets/gallery/previews/tunneltecture.mp4?v=456817ed80a3',
     darkVideo: '/assets/gallery/previews/tunneltecture-dark.mp4?v=33bc4756a1bf',
   },
-  '/gallery/gradient-studio': { poster: '/assets/gallery/gradient-studio.webp?v=05a5914ccfe7', video: '/assets/gallery/previews/gradient-studio.mp4?v=6a347ef49a78' },
+  '/gallery/gradient-studio': { poster: '/assets/gallery/gradient-studio.webp?v=05a5914ccfe7', video: '/assets/gallery/previews/gradient-studio.mp4?v=7448814596c8' },
   '/gallery/pettyshetty': {
     poster: '/assets/gallery/pettyshetty.webp',
     video: '/assets/gallery/previews/pettyshetty.mp4?v=02c508240653',

@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brandStagedSource, finishBranding } from '../../../scripts/studio-branding/branding.mjs';
 
-const revision = '643077faddc4ca4b93c8f4ad5bb5aff9e4b70ef2';
+const revision = '1536f986303d40d3b2121b3f2ed7c36bb8d2274e';
 if (!process.argv[2]) throw Error('Supply the GradientBuilder checkout with its locked dependencies installed.');
 const source = resolve(process.argv[2]);
 const here = dirname(fileURLToPath(import.meta.url));

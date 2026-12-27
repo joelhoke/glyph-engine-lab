@@ -14,7 +14,7 @@ import { usePlayground, type EngineFactory } from "../playground/usePlayground";
 import { useUndoHistory } from "../playground/useUndoHistory";
 import { useLightTheme } from "../playground/useLightTheme";
 import { CANVAS_THEMES } from "../../../engine/theme";
-import { clone, isLineSurface, surfaceKinds, surfaceLabels, type GradientDocument, type SurfaceKind } from "./model";
+import { clone, isLineSurface, spacingKey, surfaceKinds, surfaceLabels, type GradientDocument, type SurfaceKind } from "./model";
 import { fromPreset, presets, applyPalette } from "./presets";
 import styles from "../playground/playground.module.css";
 import localStyles from "./gradient.module.css";
@@ -23,8 +23,18 @@ import { createGalleryEngine, type GallerySettings, type SampleHit } from "./ren
 import { OBJECT_OPTIONS, type ObjectShape } from "./objects";
 import { ColorInspector } from "./ColorInspector";
 
-const galleryPresets = presets.filter(p => ["afterglow", "undertow", "orbit", "soft-signal", "chromatic-code"].includes(p.id));
-const presetIcons = { afterglow: 'glow', undertow: 'flow', orbit: 'orbit', 'soft-signal': 'noise', 'chromatic-code': 'elements' } as const;
+const presetIcons = {
+  afterglow: 'glow', undertow: 'flow', orbit: 'orbit', 'soft-signal': 'noise', 'chromatic-code': 'elements',
+  'organic-lines': 'flow', halftone: 'underwater', 'paper-halftone': 'radial', smoke: 'wash',
+  'ribbed-glass': 'bands', silk: 'nodes', pixels: 'block',
+} as const;
+const galleryPresets = presets.filter(p => p.id in presetIcons);
+const modalPresets = galleryPresets.filter(p => !['soft-signal', 'halftone', 'orbit'].includes(p.id));
+const textureControls: Partial<Record<SurfaceKind, readonly [string, string, string?]>> = {
+  smoke: ['Cloud scale', 'Turbulence'],
+  silk: ['Fold scale', 'Sheen', 'Fold angle (°)'],
+  'ribbed-glass': ['Rib scale', 'Refraction', 'Rib angle (°)'],
+};
 
 export default function GradientPlayground() {
   const [revision, setRevision] = useState(0);
@@ -49,12 +59,7 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
   const inspect = useRef<(value: SampleHit | null) => void>(() => {});
   const themedDocument = useMemo(() => {
     const d = clone(doc);
-    if (
-      d.layers.length > 0 &&
-      preset !== "chromatic-code" &&
-      preset !== "soft-signal" &&
-      !preset.endsWith("-window")
-    ) {
+    if (["afterglow", "undertow", "orbit"].includes(preset)) {
       d.background = CANVAS_THEMES[light ? "light" : "dark"].canvas;
     }
     return d;
@@ -113,7 +118,9 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
   const l = doc.layers[0];
   const lineSurface = l && isLineSurface(l.surface.kind);
   const inkSurface = lineSurface || l?.surface.kind === "dither";
-  const controls = (
+  const texture = l && textureControls[l.surface.kind];
+  const pixelSurface = l?.surface.kind === "pixels" || l?.surface.kind === "dither";
+  const controls = (embedded: boolean) => (
     <>
       <div className={styles.settings}>
         <SelectControl
@@ -130,7 +137,7 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
             setDoc(fromPreset(v));
           }}
         >
-          {galleryPresets.map((p) => (
+          {(embedded ? modalPresets : galleryPresets).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
@@ -157,15 +164,32 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
       {l && (
         <>
           <SelectControl label="Surface" value={l.surface.kind} buttons icon={{ soft: 'glow', halftone: 'noise', tiles: 'elements',
+            smoke: 'wash', silk: 'nodes', 'ribbed-glass': 'bands', pixels: 'block',
             dither: 'noise', 'organic-lines': 'flow', 'straight-lines': 'line', hatching: 'bands' }}
             onChange={value => update(d => { d.layers[0].surface.kind = value as SurfaceKind; })}>
-            {surfaceKinds.map(kind => <option key={kind} value={kind}>{kind === "halftone" ? "Dots" : surfaceLabels[kind]}</option>)}
+            {surfaceKinds.map(kind => <option key={kind} value={kind}>{surfaceLabels[kind]}</option>)}
           </SelectControl>
-          {inkSurface && <div className={styles.settings}>
-            <RangeControl label={lineSurface ? "Spacing" : "Pixel size"} value={l.surface.spacing} min={2} max={40} step={1}
-              onChange={v => update(d => { d.layers[0].surface.spacing = v; }, "spacing")} />
-            <RangeControl label="Ink amount" value={l.surface.ink} min={0.05}
-              onChange={v => update(d => { d.layers[0].surface.ink = v; }, "ink")} />
+          {texture && <div className={styles.settings}>
+            <RangeControl label={texture[0]} value={l.surface.textureScale} min={0.25} max={3} step={0.05}
+              onChange={v => update(d => { d.layers[0].surface.textureScale = v; }, "textureScale")} />
+            <RangeControl label={texture[1]} value={l.surface.textureStrength} max={2}
+              onChange={v => update(d => { d.layers[0].surface.textureStrength = v; }, "textureStrength")} />
+            {texture[2] && <RangeControl label={texture[2]} value={l.surface.textureAngle} min={-180} max={180} step={1}
+              onChange={v => update(d => { d.layers[0].surface.textureAngle = v; }, "textureAngle")} />}
+          </div>}
+          {l.surface.kind === "halftone" && <SelectControl label="Halftone style" value={l.surface.halftoneMode}
+            icon={{ bands: 'bands', dots: 'underwater', overlay: 'shapes' }}
+            onChange={value => update(d => { d.layers[0].surface.halftoneMode = value as typeof l.surface.halftoneMode; })}>
+            <option value="bands">Color bands</option><option value="dots">Separate dots</option><option value="overlay">Overlay</option>
+          </SelectControl>}
+          {(lineSurface || pixelSurface || l.surface.kind === "halftone") && <div className={styles.settings}>
+            <RangeControl label={pixelSurface ? "Pixel size" : "Spacing"} value={l.surface[spacingKey(l.surface)]}
+              min={2} max={l.surface.kind === "pixels" ? 128 : 40} step={1}
+              onChange={v => update(d => { d.layers[0].surface[spacingKey(l.surface)] = v; }, spacingKey(l.surface))} />
+            {l.surface.kind === "organic-lines" && <RangeControl label="Spacing response" value={l.surface.spacingResponse}
+              onChange={v => update(d => { d.layers[0].surface.spacingResponse = v; }, "spacingResponse")} />}
+            {inkSurface && <RangeControl label="Ink amount" value={l.surface.ink} min={0.05}
+              onChange={v => update(d => { d.layers[0].surface.ink = v; }, "ink")} />}
             {lineSurface && <RangeControl label="Line angle (°)" value={l.surface.lineAngle} min={-180} max={180} step={1}
               onChange={v => update(d => { d.layers[0].surface.lineAngle = v; }, "lineAngle")} />}
           </div>}

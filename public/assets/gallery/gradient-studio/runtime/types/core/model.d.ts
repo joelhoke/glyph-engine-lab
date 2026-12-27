@@ -1,10 +1,12 @@
 export type GradientKind = "linear" | "radial" | "mesh";
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
-export declare const surfaceKinds: readonly ["soft", "halftone", "tiles", "dither", "organic-lines", "straight-lines", "hatching"];
+export declare const surfaceKinds: readonly ["soft", "smoke", "silk", "ribbed-glass", "halftone", "pixels", "tiles", "dither", "organic-lines", "straight-lines", "hatching"];
 export type SurfaceKind = typeof surfaceKinds[number];
 export declare const surfaceLabels: Record<SurfaceKind, string>;
 export declare function isLineSurface(kind: SurfaceKind): kind is "organic-lines" | "straight-lines" | "hatching";
-export declare function needsSurfaceLayout(kind: SurfaceKind): kind is "halftone" | "tiles" | "dither";
+export declare function needsSurfaceLayout(kind: SurfaceKind): kind is "halftone" | "pixels" | "tiles" | "dither";
+export declare function isTextureSurface(kind: SurfaceKind): kind is "smoke" | "silk" | "ribbed-glass";
+export declare function spacingKey(surface: Layer["surface"]): "pixelSize" | "bandSpacing" | "spacing";
 export type Vec = {
     x: number;
     y: number;
@@ -62,10 +64,16 @@ export interface Layer {
     };
     surface: {
         kind: SurfaceKind;
-        halftoneMode: "dots" | "overlay";
+        halftoneMode: "bands" | "dots" | "overlay";
+        textureScale: number;
+        textureStrength: number;
+        textureAngle: number;
+        pixelSize: number;
+        bandSpacing: number;
         dotSize: number;
         ink: number;
         lineAngle: number;
+        spacingResponse: number;
         grain: number;
         dither: number;
         glow: number;

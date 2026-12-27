@@ -1,19 +1,36 @@
 export type GradientKind = "linear" | "radial" | "mesh";
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
-export const surfaceKinds = ["soft", "halftone", "tiles", "dither", "organic-lines", "straight-lines", "hatching"] as const;
+export const surfaceKinds = [
+  "soft", "smoke", "silk", "ribbed-glass", "halftone", "pixels",
+  "tiles", "dither", "organic-lines", "straight-lines", "hatching",
+] as const;
 export type SurfaceKind = typeof surfaceKinds[number];
 export const surfaceLabels: Record<SurfaceKind, string> = {
   soft: "Soft field", halftone: "Halftone", tiles: "Tiles", dither: "Dither",
+  smoke: "Smoke", "ribbed-glass": "Ribbed glass", silk: "Silk", pixels: "Pixels",
   "organic-lines": "Organic lines", "straight-lines": "Straight lines", hatching: "Hatching",
 };
 export function isLineSurface(kind: SurfaceKind) {
   return kind === "organic-lines" || kind === "straight-lines" || kind === "hatching";
 }
 export function needsSurfaceLayout(kind: SurfaceKind) {
-  return kind === "halftone" || kind === "tiles" || kind === "dither";
+  return kind === "halftone" || kind === "tiles" || kind === "dither" || kind === "pixels";
 }
+export function isTextureSurface(kind: SurfaceKind) {
+  return kind === "smoke" || kind === "ribbed-glass" || kind === "silk";
+}
+// Changing the scale of a coarse print must not overwrite a fine dither grid.
+export function spacingKey(surface: Layer["surface"]) {
+  if (surface.kind === "pixels") return "pixelSize";
+  if (surface.kind === "halftone" && surface.halftoneMode === "bands") return "bandSpacing";
+  return "spacing";
+}
+const textureDefaults = {
+  textureScale: 1, textureStrength: 1, textureAngle: 0, pixelSize: 42, bandSpacing: 16,
+};
 const defaultInk = 0.5;
 const defaultLineAngle = -30;
+const defaultSpacingResponse = 1;
 export type Vec = { x: number; y: number };
 export type Stop = {
   id: string;
@@ -64,10 +81,16 @@ export interface Layer {
   interaction: { radius: number; strength: number; decay: number };
   surface: {
     kind: SurfaceKind;
-    halftoneMode: "dots" | "overlay";
+    halftoneMode: "bands" | "dots" | "overlay";
+    textureScale: number;
+    textureStrength: number;
+    textureAngle: number;
+    pixelSize: number;
+    bandSpacing: number;
     dotSize: number;
     ink: number;
     lineAngle: number;
+    spacingResponse: number;
     grain: number;
     dither: number;
     glow: number;
@@ -154,10 +177,12 @@ export function makeLayer(kind: GradientKind = "mesh"): Layer {
     interaction: { radius: 0.27, strength: 0.8, decay: 1 },
     surface: {
       kind: "soft",
-      halftoneMode: "dots",
+      halftoneMode: "bands",
+      ...textureDefaults,
       dotSize: 0.84,
       ink: defaultInk,
       lineAngle: defaultLineAngle,
+      spacingResponse: defaultSpacingResponse,
       grain: 0.025,
       dither: 1,
       glow: 0.05,
@@ -168,7 +193,7 @@ export function makeLayer(kind: GradientKind = "mesh"): Layer {
       blackCutoff: 0.04,
       spacing: 6,
       contrast: 0.55,
-      retention: 0.85,
+      retention: 1,
       gap: 1.5,
       numerals: false,
     },
@@ -372,7 +397,13 @@ export function validateDocument(input: unknown): GradientDocument {
           kind: choice(s.kind, surfaceKinds),
           ink: num(s.ink === undefined ? defaultInk : s.ink, 0.05, 1, "Ink amount"),
           lineAngle: num(s.lineAngle === undefined ? defaultLineAngle : s.lineAngle, -180, 180, "Line angle"),
-          halftoneMode: choice(s.halftoneMode, ["dots", "overlay"]),
+          spacingResponse: num(s.spacingResponse === undefined ? defaultSpacingResponse : s.spacingResponse, 0, 1, "Spacing response"),
+          halftoneMode: choice(s.halftoneMode, ["bands", "dots", "overlay"]),
+          textureScale: num(s.textureScale === undefined ? textureDefaults.textureScale : s.textureScale, .25, 3, "Texture scale"),
+          textureStrength: num(s.textureStrength === undefined ? textureDefaults.textureStrength : s.textureStrength, 0, 2, "Texture strength"),
+          textureAngle: num(s.textureAngle === undefined ? textureDefaults.textureAngle : s.textureAngle, -180, 180, "Texture angle"),
+          pixelSize: num(s.pixelSize === undefined ? textureDefaults.pixelSize : s.pixelSize, 2, 128, "Pixel size"),
+          bandSpacing: num(s.bandSpacing === undefined ? textureDefaults.bandSpacing : s.bandSpacing, 2, 40, "Color band spacing"),
           dotSize: num(s.dotSize, 0.1, 0.98, "Dot diameter"),
           grain: num(s.grain, 0, 0.3, "Grain"),
           dither: num(s.dither, 0, 1, "Dither"),

@@ -1,4 +1,4 @@
-// Render the approved gradient through its surface styles and Cube, Sphere, Torus previews.
+// Cycle Chromatic code's flat surfaces, then showcase a different studio preset on each object.
 import { chromium } from 'playwright-core';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -9,6 +9,7 @@ import { installThumbnailMorphs } from './gradient-thumbnail-morph.mjs';
 
 const base = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'http://127.0.0.1:8788';
 const doc = JSON.parse(await readFile('components/gallery/gradient-studio/presets/chromatic-code.gradient.json', 'utf8'));
+const objectPresets = { cube: 'pixels', sphere: 'ribbed-glass', torus: 'silk' };
 const runtimeUrl = (await readFile('components/gallery/gradient-studio/runtime.ts', 'utf8')).match(/'([^']+gradient-engine\.js\?v=[a-f0-9]+)'/)[1];
 const directory = '/private/tmp/jh-gradient-studio-capture';
 await mkdir(directory, { recursive: true });
@@ -21,7 +22,8 @@ context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
 try {
   // Keep this card mounted across replacement to verify ordinary refresh/cache behavior.
   const gallery = await context.newPage();
-  await gallery.goto(base + '/gallery');
+  // Let hydration and the initial gallery layout finish replacing the static cards.
+  await gallery.goto(base + '/gallery', { waitUntil: 'networkidle' });
   const card = gallery.getByRole('list', { name: 'All gallery works', exact: true }).locator('a[href="/gallery/gradient-studio"]');
   await card.scrollIntoViewIfNeeded();
   await card.locator('img').evaluate(image => image.decode());
@@ -31,16 +33,18 @@ try {
   const page = await context.newPage();
   await page.route('**/__gradient-capture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><style>body{margin:0;background:black}canvas{display:block}</style>' }));
   await page.goto(base + '/__gradient-capture');
-  await page.evaluate(async ({ doc, runtimeUrl }) => {
-    const { createRenderer, validateDocument } = await import(runtimeUrl);
+  await page.evaluate(async ({ doc, objectPresets, runtimeUrl }) => {
+    const { createRenderer, fromPreset, validateDocument } = await import(runtimeUrl);
     const artwork = validateDocument(doc);
     const engines = {};
-    for (const [name, kind, view] of [
-      ['tiles', 'tiles', '2d'], ['soft', 'soft', '2d'], ['halftone', 'halftone', '2d'],
-      ['cube', 'soft', 'cube'], ['sphere', 'tiles', 'sphere'], ['torus', 'halftone', 'torus'],
-    ]) {
-      const source = structuredClone(artwork);
-      source.layers[0].surface.kind = kind;
+    for (const name of ['soft', 'tiles', 'organic-lines', ...Object.keys(objectPresets)]) {
+      const preset = objectPresets[name];
+      const view = preset ? name : '2d';
+      const source = preset ? fromPreset(preset) : structuredClone(artwork);
+      if (name === 'organic-lines') {
+        // Use the preset's wider line spacing while keeping Chromatic code's colors and motion.
+        source.layers[0].surface = fromPreset(name).layers[0].surface;
+      } else if (!preset) source.layers[0].surface.kind = name;
       const canvas = document.createElement('canvas');
       const renderer = createRenderer(canvas, source);
       const height = view === '2d' ? 960 : 720;
@@ -55,7 +59,7 @@ try {
     output.width = 960; output.height = 720;
     document.body.append(output);
     window.capture = { engines, output, ctx: output.getContext('2d') };
-  }, { doc, runtimeUrl });
+  }, { doc, objectPresets, runtimeUrl });
   await page.evaluate(installThumbnailMorphs);
   // Both ends must match the real studio frames, avoiding a pop into or out of the morph.
   for (const [from, to] of [['soft','cube'], ['cube','sphere'], ['sphere','torus'], ['torus','soft']]) for (const progress of [0, 1]) {
@@ -76,7 +80,7 @@ try {
     const seconds = frame / fps;
     let from = 'soft', to = 'soft', mix = 0;
     for (const [start, end, next] of [
-      [1, 1.18, 'tiles'], [2.05, 2.23, 'halftone'], [3.1, 3.28, 'soft'],
+      [1, 1.18, 'tiles'], [2.05, 2.23, 'organic-lines'], [3.1, 3.28, 'soft'],
       [3.4, 4.25, 'cube'], [4.5, 5.35, 'sphere'], [5.6, 6.45, 'torus'], [6.85, 7.85, 'soft'],
     ]) {
       if (seconds < start) break;
@@ -85,7 +89,7 @@ try {
       from = to;
     }
     // One full authored 12-second cycle in the eight-second card preview.
-    // Every surface and morph samples the identical moving field.
+    // Keep both live presets moving on the same clock throughout each morph.
     const time = doc.duration * frame / (fps * duration);
     const png = Buffer.from(await page.evaluate(({ from, to, mix, time }) => {
       const { engines, output, ctx } = window.capture;
@@ -116,7 +120,7 @@ try {
   console.log(`PASS: Loop seam ${seam.toFixed(3)} matches the normal motion step ${step.toFixed(3)}.`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${directory}/%03d.png`,
     '-frames:v', String(fps * duration), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '19', '-movflags', '+faststart', '-an', `${assets}/previews/gradient-studio.mp4`]);
-  await writeFile(`${directory}/timeline.json`, JSON.stringify({ duration, sourceDuration: doc.duration, timeline }, null, 2));
+  await writeFile(`${directory}/timeline.json`, JSON.stringify({ duration, sourceDuration: doc.duration, objectPresets, timeline }, null, 2));
   const hashes = await Promise.all(['gradient-studio.webp', 'previews/gradient-studio.mp4'].map(async file =>
     createHash('sha256').update(await readFile(`${assets}/${file}`)).digest('hex').slice(0, 12)));
   const registry = 'content/projectPreviews.ts';
@@ -130,7 +134,7 @@ try {
   }
   const registryText = await readFile('content/projectPreviews.ts', 'utf8');
   const [, poster, video] = registryText.match(/'\/gallery\/gradient-studio': \{ poster: '([^']+)', video: '([^']+)' \}/);
-  await gallery.reload();
+  await gallery.reload({ waitUntil: 'networkidle' });
   await card.scrollIntoViewIfNeeded();
   await card.locator('img').evaluate(image => image.decode());
   assert.equal(await card.locator('img').getAttribute('src'), poster);

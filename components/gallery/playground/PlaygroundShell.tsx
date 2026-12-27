@@ -10,7 +10,7 @@ type PlaygroundShellProps = {
   title: string
   eyebrow?: string
   description: string
-  controls: ReactNode
+  controls: ReactNode | ((embedded: boolean) => ReactNode)
   children: ReactNode
   stickyPreview?: boolean
   onMenuOpenChange(open: boolean): void
@@ -27,7 +27,9 @@ export default function PlaygroundShell({ title, eyebrow = 'A study in color and
         <h1>{title}</h1><p>{description}</p>
       </header>
       <section className={styles.workspace} data-playground-workspace data-sticky-preview={stickyPreview} aria-label={`${title} playground`}>
-        <aside className={styles.controls} aria-label="Playground controls">{controls}</aside>
+        <aside className={styles.controls} aria-label="Playground controls">
+          {typeof controls === 'function' ? controls(embedded) : controls}
+        </aside>
         <div className={styles.track}><div className={styles.stage}>{children}</div></div>
       </section>
       <footer className={styles.footer}>A little color, a little curiosity. <Link href="/gallery">Keep exploring the gallery →</Link></footer>

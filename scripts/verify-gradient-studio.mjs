@@ -3,6 +3,10 @@ import { mkdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const approved = JSON.parse(await readFile('components/gallery/gradient-studio/presets/chromatic-code.gradient.json', 'utf8'));
+const newPresets = {
+  'Organic lines': 'organic-lines', 'Color halftone': 'halftone', 'Paper halftone': 'halftone',
+  'Iris smoke': 'smoke', 'Ribbed glass': 'ribbed-glass', 'Rose silk': 'silk', 'Arcade pixels': 'pixels',
+};
 const base = process.argv[2] || 'http://127.0.0.1:8788';
 const qa = '/private/tmp/jh-gradient-studio-qa';
 await mkdir(qa, { recursive: true });
@@ -100,6 +104,8 @@ async function openStudio(root, expected) {
   await studio.getByText('Saved on this device', { exact: true }).waitFor();
   assert(!new URL(studio.url()).searchParams.has('handoff'), 'Handoff is consumed before further editing');
   assert.equal(await studio.getByLabel('Project name', { exact: true }).inputValue(), expected.name);
+  const studioPresets = await studio.locator('.preset-card span').allTextContents();
+  for (const name of Object.keys(newPresets)) assert(studioPresets.includes(name), `Missing studio preset: ${name}`);
   const saved = await studio.evaluate(() => new Promise(resolve => {
     const r = indexedDB.open('gradient-studio-v1', 2);
     r.onsuccess = () => {
@@ -175,22 +181,37 @@ try {
   assert(await button(page, 'Undo').isDisabled());
   await stroke(page);
   assert((await documentAt(page)).layers[0].gesture.length > 10);
-  const presetNames = ['Afterglow', 'Undertow', 'Orbit', 'Soft signal', 'Chromatic code'];
+  const presetNames = ['Afterglow', 'Undertow', 'Orbit', 'Soft signal', 'Chromatic code', ...Object.keys(newPresets)];
   const choices = page.getByRole('group', { name: 'Starting point', exact: true });
   assert.deepEqual(await choices.getByRole('button').allTextContents(), presetNames);
   for (const name of presetNames) {
     await button(choices, name).click();
     await ready(page);
-    assert((await documentAt(page)).layers.length > 0);
-    await assertAspect(page, name === 'Chromatic code' ? 1 : 4/3);
+    const preset = await documentAt(page);
+    assert.equal(preset.name, name);
+    const layer = preset.layers[0];
+    if (name in newPresets) {
+      assert.equal(layer.surface.kind, newPresets[name]);
+      if (layer.surface.kind === 'halftone') assert.equal(layer.surface.halftoneMode, 'bands');
+      if (name === 'Paper halftone') assert.equal(preset.background, '#fff0d2');
+      if (name === 'Organic lines') assert.equal(layer.points.length, 5);
+      await page.locator('[data-render-state]').screenshot({ path: `${qa}/${name}.png` });
+    }
+    await assertAspect(page, ['Chromatic code', 'Organic lines'].includes(name) ? 1 : 4/3);
     assert(await page.locator('input[type=color]').evaluateAll(inputs => inputs.every(input => input.getBoundingClientRect().width >= 44)), 'Every color remains a usable touch target');
   }
+  await page.getByRole('slider', { name: 'Pixel size' }).fill('65');
+  const pixels = await documentAt(page);
+  assert.equal(pixels.layers[0].surface.pixelSize, 65);
+  await openStudio(page, pixels);
+  await button(choices, 'Chromatic code').click();
   const chromatic = await documentAt(page);
   assert.deepEqual(chromatic.layers[0].points.map(p => p.color), approved.layers[0].points.map(p => p.color));
   const surface = page.getByRole('group', { name: 'Surface', exact: true });
   const surfaceFrames = new Set();
   for (const [name, kind] of Object.entries({
-    'Soft field': 'soft', Dots: 'halftone', Tiles: 'tiles', Dither: 'dither',
+    'Soft field': 'soft', Halftone: 'halftone', Tiles: 'tiles', Dither: 'dither',
+    Smoke: 'smoke', Silk: 'silk', 'Ribbed glass': 'ribbed-glass', Pixels: 'pixels',
     'Organic lines': 'organic-lines', 'Straight lines': 'straight-lines', Hatching: 'hatching',
   })) {
     await button(surface, name).click();
@@ -200,7 +221,7 @@ try {
     assert.deepEqual(changed.layers[0].motion, chromatic.layers[0].motion);
     surfaceFrames.add(await page.getByLabel('Interactive gradient', { exact: true }).evaluate(c => c.toDataURL()));
   }
-  assert.equal(surfaceFrames.size, 7, 'Surface choices visibly change the same color field');
+  assert.equal(surfaceFrames.size, 11, 'Surface choices visibly change the same color field');
   await button(page, 'Undo').click();
   assert.equal((await documentAt(page)).layers[0].surface.kind, 'straight-lines');
   await button(surface, 'Dither').click();
@@ -238,6 +259,11 @@ try {
     const dialog = page.getByRole('dialog', { name: 'Gradient Studio', exact: true });
     const frame = dialog.locator('iframe').contentFrame();
     await ready(frame);
+    const modalChoices = frame.getByRole('group', { name: 'Starting point', exact: true });
+    assert.deepEqual(await modalChoices.getByRole('button').allTextContents(), [
+      'Afterglow', 'Undertow', 'Chromatic code', 'Organic lines', 'Paper halftone',
+      'Iris smoke', 'Ribbed glass', 'Rose silk', 'Arcade pixels',
+    ]);
     assert.equal(await button(frame.getByRole('group', { name: 'Canvas tool', exact: true }), 'Inspect').getAttribute('aria-pressed'), 'true');
     await frame.getByLabel('Interactive gradient', { exact: true }).click();
     await frame.getByRole('region', { name: 'Sampled color', exact: true }).waitFor();
@@ -245,7 +271,7 @@ try {
     const doc = await documentAt(frame);
     assert(doc.layers[0].gesture.length > 10);
     await openStudio(frame, doc);
-    await button(frame.getByRole('group', { name: 'Starting point', exact: true }), 'Chromatic code').click();
+    await button(modalChoices, 'Chromatic code').click();
     await assertAspect(frame, 1);
     await dialog.screenshot({ path: `${qa}/${entry === '/' ? 'home' : 'gallery'}-chromatic.png` });
     await verifyObjects(frame);
@@ -260,7 +286,7 @@ try {
       const reset = await button(frame, 'Reset object view').boundingBox();
       assert(Math.abs(select.y + select.height - reset.y - reset.height) < 1, 'Object dropdown and reset align along their lower edge');
       await button(frame, '2D').click();
-      await button(frame.getByRole('group', { name: 'Starting point', exact: true }), 'Undertow').click();
+      await button(modalChoices, 'Undertow').click();
       await assertAspect(frame, 4/3);
       await button(frame.getByRole('group', { name: 'Canvas tool', exact: true }), 'Inspect').click();
       await frame.getByLabel('Interactive gradient', { exact: true }).click();
@@ -289,7 +315,10 @@ try {
   }
   await page.screenshot({ path: `${qa}/gallery.png` });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await card.locator('video').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => {
+    const video = document.querySelector('[aria-label="All gallery works"] a[href="/gallery/gradient-studio"] video');
+    return !video || video.paused;
+  });
   assert.deepEqual(errors, []);
   console.log('PASS: Themed posters, hover/focus video, reduced-motion poster, no browser errors');
 } catch (error) {

@@ -48,6 +48,19 @@ export interface SampleOptions {
 }
 export type GradientKind = "linear" | "radial" | "mesh";
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
+export declare const surfaceKinds: readonly [
+    "soft",
+    "smoke",
+    "silk",
+    "ribbed-glass",
+    "halftone",
+    "pixels",
+    "tiles",
+    "dither",
+    "organic-lines",
+    "straight-lines",
+    "hatching"
+];
 export type SurfaceKind = typeof surfaceKinds[number];
 export type Vec = {
     x: number;
@@ -106,10 +119,16 @@ export interface Layer {
     };
     surface: {
         kind: SurfaceKind;
-        halftoneMode: "dots" | "overlay";
+        halftoneMode: "bands" | "dots" | "overlay";
+        textureScale: number;
+        textureStrength: number;
+        textureAngle: number;
+        pixelSize: number;
+        bandSpacing: number;
         dotSize: number;
         ink: number;
         lineAngle: number;
+        spacingResponse: number;
         grain: number;
         dither: number;
         glow: number;
