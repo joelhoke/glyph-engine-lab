@@ -50,12 +50,22 @@ export default function BloxPlayground() {
   const [aspect, setAspect] = useState(1)
   const { columns, rows, frameGrid } = useMemo(() => fitPainting(base.grid, changes, aspect), [base.grid, changes, aspect])
   const doc = useMemo(() => applyEdits(base, changes, frameGrid), [base, changes, frameGrid])
-  const studioHref = useMemo(() => '/assets/gallery/blox-studio/#gallery=' +
-    (changes === initial ? '' : encodeURIComponent(JSON.stringify(changes))), [changes])
   const [tool, setTool] = useState<Tool>('brush')
   const [settings, setSettings] = useState(tools)
   const [color, setColor] = useState(2)
   const { radius, opacity, hint } = settings[tool]
+  const studioHref = useMemo(() => {
+    const params = new URLSearchParams({
+      gallery: changes === initial ? '' : JSON.stringify(changes), tool, color: String(color),
+    })
+    // The editor has one rectangle tool with filled and framed modes.
+    const rect = tool === 'frame' ? settings.frame : settings.rect
+    for (const [id, brush] of Object.entries({ brush: settings.brush, wash: settings.wash, rect })) {
+      params.set(id + 'Opacity', String(brush.opacity))
+      if (brush.radius) params.set(id + 'Radius', String(brush.radius))
+    }
+    return '/assets/gallery/blox-studio/#' + params
+  }, [changes, tool, color, settings])
   const { record, canUndo, undo, clear } = useUndoHistory()
   const live = useRef<Edit | null>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)

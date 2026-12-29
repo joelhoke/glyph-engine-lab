@@ -1,0 +1,66 @@
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -11,4 +11,38 @@
+ import {Timeline} from './Timeline';
++import { validateProject } from './model';
++import { readGallery } from '../studioHandoff';
++
++const gallery = readGallery(({gradient, playing, seconds, mode, progress, direction, hold, elapsed}) => {
++  if (!Number.isFinite(elapsed) || elapsed < 0 || !Number.isFinite(progress) || progress < 0 || progress > 1 || ![1,-1].includes(direction) ||
++      !Number.isFinite(seconds) || seconds < 8 || seconds > 40 || !Number.isFinite(hold) || hold < 0 || hold >= .5 ||
++      !['time', 'scroll'].includes(mode) || typeof playing !== 'boolean') return null;
++  const p = defaultProject();
++  const {palette, scope, mode: style, scale, softness, direction: angle, phase, speed, noise} = gradient;
++  if (!Array.isArray(palette) || palette.length !== p.gradient.stops.length) return null;
++  p.gradient = {
++    scope, mode: style, scale, softness, direction: angle, phase, speed, noise,
++    stops: p.gradient.stops.map(({id}, i) => ({id, color: palette[i], position: i / palette.length})),
++  };
++  // Key only Plumeria → Rose → Daisy → Cherry and back, within the studio's
++  // longer cycle. Each segment keeps the playground's pause at both ends.
++  const count = flowerCycle('plumeria').length;
++  p.duration = seconds * 2;
++  p.range = [0, p.duration];
++  p.morph.mode = 'cycle';
++  p.morph.control = mode === 'scroll' ? 'scroll' : 'timeline';
++  for (let i = 0; i < 6; i++) {
++    const from = Math.min(i, 6-i), to = Math.min(i+1, 5-i);
++    setKey(p, 'morph.amount', seconds * (i+hold) / 3, from / count);
++    setKey(p, 'morph.amount', seconds * (i+1-hold) / 3, to / count);
++  }
++  const time = seconds * (direction === 1 ? progress : 2-progress);
++  // Scrubbing moves the morph without advancing the preview's color clock.
++  p.gradient.phase = (phase + (elapsed - time) * speed) % 1;
++  p.animation.offset = (elapsed - time) % p.animation.end;
++  p.morph.scroll = evaluateProject({...p, morph:{...p.morph,control:'timeline'}}, time).morph.amount;
++  return {project: validateProject(p), time, playing};
++});
++
+ export default function App(){
+- const [project,setProject]=useState(defaultProject),[source,setSource]=useState<Source>(defaultSource),[playing,setPlaying]=useState(true),[inspector,setInspector]=useState(true),[clean,setClean]=useState(false),[time,setTime]=useState(0),[busy,setBusy]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[ready,setReady]=useState(false),[revision,setRevision]=useState(0),[saved,setSaved]=useState(false);
++ const [project,setProject]=useState(() => gallery?.project ?? defaultProject()),[source,setSource]=useState<Source>(defaultSource),[playing,setPlaying]=useState(gallery?.playing ?? true),[inspector,setInspector]=useState(true),[clean,setClean]=useState(false),[time,setTime]=useState(gallery?.time ?? 0),[busy,setBusy]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[ready,setReady]=useState(false),[revision,setRevision]=useState(0),[saved,setSaved]=useState(false);
+  const [exportOpen,setExportOpen]=useState(false),[format,setFormat]=useState<ExportFormat>('mp4'),[support,setSupport]=useState<{mp4:boolean;webm:boolean}|null>(null),[progress,setProgress]=useState<number|null>(null);
+@@ -39,3 +73,7 @@
+    e.onCamera=c=>edit(p=>{p.camera=c;});e.onError=setError;
+-   readSession().then(async snapshot=>{if(!alive)return;if(snapshot){setBusy('Restoring project');await restore(snapshot);}if(alive){setReady(true);setBusy('');}}).catch(err=>{if(alive){setMessage('Autosave could not be restored. You can still open and save project files.');setReady(true);setBusy('');}});
++   if (gallery) {
++     e.playing = gallery.playing;
++     e.seek(gallery.time);
++     setReady(true);
++   } else readSession().then(async snapshot=>{if(!alive)return;if(snapshot){setBusy('Restoring project');await restore(snapshot);}if(alive){setReady(true);setBusy('');}}).catch(err=>{if(alive){setMessage('Autosave could not be restored. You can still open and save project files.');setReady(true);setBusy('');}});
+    }catch(err){report(err);setReady(true);}
+@@ -43,3 +81,3 @@
+  },[]);
+- useEffect(()=>{if(!ready)return;const t=setTimeout(()=>{saveSession({project,source}).then(()=>setSaved(true)).catch(()=>setMessage('Browser autosave is unavailable. Use Save project to keep your work.'));},1200);return()=>clearTimeout(t);},[project,source,ready]);
++ useEffect(()=>{if(!ready || project === gallery?.project)return;const t=setTimeout(()=>{saveSession({project,source}).then(()=>setSaved(true)).catch(()=>setMessage('Browser autosave is unavailable. Use Save project to keep your work.'));},1200);return()=>clearTimeout(t);},[project,source,ready]);
+  useEffect(()=>{if(!message)return;const t=setTimeout(()=>setMessage(''),4500);return()=>clearTimeout(t);},[message]);
+@@ -70,3 +108,3 @@
+   <input ref={openFile} type="file" hidden accept=".gradient,.zip" onChange={e=>openProject(e.target.files?.[0])}/>
+-  <header className="toolbar"><span className="wordmark">Three<span>.</span>Gradient</span><span className="toolbar-divider"/><IconButton label="Import asset" onClick={()=>upload.current?.click()} disabled={!!busy}><Upload size={15}/></IconButton><IconButton label="Open project" onClick={()=>openFile.current?.click()} disabled={!!busy}><FolderOpen size={16}/></IconButton><IconButton label="Save project" onClick={saveProject} disabled={!!busy}><Save size={15}/></IconButton><span className="toolbar-divider"/><IconButton label="Undo (⌘Z)" onClick={undo} disabled={!history.current.past.length||!!busy}><Undo2 size={15}/></IconButton><IconButton label="Redo (⇧⌘Z)" onClick={redo} disabled={!history.current.future.length||!!busy}><Redo2 size={15}/></IconButton><div className="toolbar-spacer"/><span className="save-state" title={saved?'Saved to this browser':'Saving locally'}>{saved?<Check size={11}/>:<span className="tiny-dot"/>}Local</span><IconButton label="Hide controls (H)" onClick={()=>setClean(true)}><Maximize size={14}/></IconButton><IconButton label={inspector?'Hide inspector':'Show inspector'} onClick={()=>setInspector(!inspector)}>{inspector?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</IconButton><button className="export-button" onClick={()=>setExportOpen(true)} disabled={!!busy||!engine.current}><Download size={14}/>Export</button></header>
++  <header className="toolbar"><span className="wordmark">Three<span>.</span>Gradient</span><span className="toolbar-divider"/><IconButton label="Import asset" onClick={()=>upload.current?.click()} disabled={!!busy}><Upload size={15}/></IconButton><IconButton label="Open project" onClick={()=>openFile.current?.click()} disabled={!!busy}><FolderOpen size={16}/></IconButton><IconButton label="Save project" onClick={saveProject} disabled={!!busy}><Save size={15}/></IconButton><span className="toolbar-divider"/><IconButton label="Undo (⌘Z)" onClick={undo} disabled={!history.current.past.length||!!busy}><Undo2 size={15}/></IconButton><IconButton label="Redo (⇧⌘Z)" onClick={redo} disabled={!history.current.future.length||!!busy}><Redo2 size={15}/></IconButton><div className="toolbar-spacer"/>{project === gallery?.project ? <span className="save-state">From gallery</span> : <span className="save-state" title={saved?'Saved to this browser':'Saving locally'}>{saved?<Check size={11}/>:<span className="tiny-dot"/>}Local</span>}<IconButton label="Hide controls (H)" onClick={()=>setClean(true)}><Maximize size={14}/></IconButton><IconButton label={inspector?'Hide inspector':'Show inspector'} onClick={()=>setInspector(!inspector)}>{inspector?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</IconButton><button className="export-button" onClick={()=>setExportOpen(true)} disabled={!!busy||!engine.current}><Download size={14}/>Export</button></header>
+   <main className="workspace"><div className="viewport-area" onDragOver={e=>{e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!busy&&progress===null)importModel(e.dataTransfer.files);}}><div className="viewport-meta"><span>{source.name.replace(/\.(glb|gltf)$/i,'')}</span><span>{dims[0]} × {dims[1]}</span></div><div className="artwork-wrap"><div className={`artwork ${project.aspect}`} ref={host} title={source.kind==='flower'&&project.morph.control==='scroll'?'Scroll to morph · drag to orbit · pinch to zoom':undefined} aria-label="3D artwork viewport"/></div><div className="viewport-footer"><div className="aspect-switch" role="group" aria-label="Composition aspect">{(['portrait','square','landscape']as const).map(a=><button title={a} aria-label={`${a} composition`} aria-pressed={project.aspect===a} className={project.aspect===a?'selected':''} onClick={()=>edit(p=>{p.aspect=a;})} key={a}><span className={`aspect-icon ${a}`}/></button>)}</div><IconButton label="Reset camera" onClick={()=>edit(p=>{p.camera=defaultProject().camera;})}><RotateCcw size={13}/></IconButton></div></div>
+@@ -86,3 +124,3 @@
+   <button className="text-button add-stop" disabled={project.gradient.stops.length>=8} onClick={()=>edit(p=>{p.gradient.stops.push({id:uid(),color:'#ffffff',position:.95});})}><Plus size={11}/> Add stop</button>
+-  {number('gradient.scale','Scale',.05,5)}{number('gradient.softness','Softness',0,1)}{number('gradient.direction','Direction',-180,180,1,'°')}{number('gradient.noise','Noise strength',0,3)}
++  {number('gradient.scale','Scale',.05,5)}{number('gradient.softness','Softness',0,1)}{number('gradient.direction','Direction',-180,360,1,'°')}{number('gradient.noise','Noise strength',0,3)}
+   </Section>

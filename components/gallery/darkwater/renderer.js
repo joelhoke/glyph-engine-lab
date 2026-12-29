@@ -22,6 +22,8 @@ export function createDarkWater(canvas, initial, fail, onShapes, record) {
   renderer.debug.onShaderError=()=>fail('The water shader could not start on this GPU. Reset to try again.')
   const camera=new THREE.PerspectiveCamera(48,1,.05,150)
   const controls=new OrbitControls(camera,canvas)
+  let orbited = false
+  controls.addEventListener('end', () => { orbited = true })
   controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=2;controls.maxDistance=30;controls.maxPolarAngle=Math.PI*.94
   const settings=defaultSettings(),lights=new LightCollection(),ripples=new RippleController(),shapes=new ShapeController(),models=new ModelLibrary()
   settings.causticQuality=256
@@ -60,6 +62,7 @@ export function createDarkWater(canvas, initial, fail, onShapes, record) {
     studio.uniforms.uBackdrop.value.set(value.lightTheme ? '#c0ccd4' : '#0d1420')
     controls.enabled=value.tool==='orbit'
     if(view!==value.view){
+      orbited = false
       view=value.view
       controls.enableDamping=false
       if(view==='overhead'){camera.position.set(0,17,.01);controls.target.set(0,0,0)}
@@ -249,6 +252,17 @@ export function createDarkWater(canvas, initial, fail, onShapes, record) {
   update(initial)
   return {
     update,
+    snapshot() {
+      return {
+        orbited, eye: camera.position.toArray(), target: controls.target.toArray(), time: studio.time,
+        selected: shapes.selectedId,
+        bodies: shapes.bodies.map(body => ({
+          id: body.id, kind: body.kind, size: body.size, entered: body.entered,
+          position: body.position.toArray(), rotation: body.rotation.toArray(),
+          velocity: body.velocity.toArray(), angularVelocity: body.angularVelocity.toArray(),
+        })),
+      }
+    },
     cancelPending: cancel,
     addShape() { cancel(); addShapeAt(controls.target.clone().setY(0), 1) },
     selectShape(id) { cancel(); shapes.select(id); reportShapes() },

@@ -1,0 +1,37 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -66,11 +66,16 @@
+ `;
+ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+-let config: ParticleConfig = { ...DEFAULT_CONFIG };
++import { readGallery } from '../studioHandoff';
++const gallery = readGallery(({settings, name, playing}) => {
++  if (typeof playing !== 'boolean' || typeof name !== 'string' || name.length > 40) return null;
++  return { config: validateConfig(settings), name, playing };
++});
++let config: ParticleConfig = gallery?.config ?? { ...DEFAULT_CONFIG };
+ let effect: ParticleFlow | undefined;
+ let pane: Pane | undefined;
+ let activePanel = 'look';
+ let activePreset = 0;
+-let modified = false;
+-let wantsPlaying = !matchMedia('(prefers-reduced-motion: reduce)').matches;
++let modified = !!gallery;
++let wantsPlaying = gallery?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let toastTimer = 0;
+ let warning = '';
+@@ -388,5 +393,13 @@
+   if (effect) { config = effect.getConfig(); updateChrome(); buildPane(); }
+ });
+-try { effect = createParticleFlow($('canvas-host'), config); config = effect.getConfig(); }
++try {
++  effect = createParticleFlow($('canvas-host'), config);
++  config = effect.getConfig();
++  if (gallery) {
++    $('preset-title').textContent = gallery.name + '.';
++    $('preset-description').textContent = 'From the gallery playground.';
++    if (wantsPlaying) effect.play(); else effect.pause();
++  }
++}
+ catch (error) {
+   $<HTMLButtonElement>('move-formation').disabled = true;

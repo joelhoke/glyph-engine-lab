@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import PlaygroundShell from '../playground/PlaygroundShell'
 import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
+import { withStudioState } from '../playground/studioHandoff'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
 import { studioBackdrop } from './engine/colors'
 import { useSystemTheme } from '../../../engine/useSystemTheme'
@@ -14,8 +15,9 @@ import { DEFAULT_DRAWING_COLOR, defaultScene, newBalloon, shape } from './engine
 import type { PlaygroundRenderer } from './engine/renderer'
 import { MAX_BALLOONS, type Balloon, type SceneDocument, type Vec2 } from './engine/types'
 
-type Settings = { scene: SceneDocument; selected: string; mode: 'select' | 'orbit' | 'draw' }
+type Settings = { scene: SceneDocument; selected: string; mode: 'select' | 'orbit' | 'draw'; cameraEdited?: boolean }
 type BalloonSetting = 'color' | 'scale' | 'inflation' | 'roughness'
+const studio = '/assets/gallery/loonz-studio/'
 function BalloonIcon({ outline }: { outline: Vec2[] }) {
   const points = outline.map(([x, y]) => `${(12 + 10 * x).toFixed(1)},${(12 - 10 * y).toFixed(1)}`).join(' ')
   return <svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
@@ -70,7 +72,7 @@ export default function LoonzPlayground() {
         record(() => updateBalloon(id, { position: previous }))
         updateBalloon(id, { position })
       },
-      camera: camera => setSettings(s => ({ ...s, scene: { ...s.scene, camera } })),
+      camera: camera => setSettings(s => ({ ...s, cameraEdited: true, scene: { ...s.scene, camera } })),
       box: () => {}, stats: () => {}, background: () => {}, error: fail,
     })
     rendererRef.current = renderer
@@ -99,6 +101,8 @@ export default function LoonzPlayground() {
 
   const play = usePlayground(displaySettings, create)
   const selectedBalloon = settings.scene.balloons.find(b => b.id === settings.selected)
+  const customized = canUndo || play.playbackChanged || settings.cameraEdited ||
+    settings.mode !== 'draw' || settings.selected !== settings.scene.balloons[0]?.id
   const full = settings.scene.balloons.length >= MAX_BALLOONS
 
   function changeBalloon<K extends BalloonSetting>(key: K, value: Balloon[K]) {
@@ -238,7 +242,9 @@ export default function LoonzPlayground() {
       <PaletteControl label="Background" colors={[background]} onChange={([color]) => changeBackground(color)} />
     </>}>
     <Preview {...play} viewport={play.ref} label="Interactive floating foil balloons" hint={full && settings.mode === 'draw' ? atCapacity : toolHints[settings.mode]}
-      studioHref="/assets/gallery/loonz-studio/">
+      studioHref={customized ? () => withStudioState(studio, {
+        ...displaySettings, scene: rendererRef.current?.snapshot() ?? displaySettings.scene, drawingColor, playing: play.running,
+      }) : studio}>
       {settings.mode === 'draw' && play.ready && !play.error && !full && <DrawingSurface color={drawingColor} onFinish={inflate} />}
     </Preview>
   </PlaygroundShell>

@@ -4,6 +4,7 @@ import { useLightTheme } from '../playground/useLightTheme'
 import PlaygroundShell from '../playground/PlaygroundShell'
 import { PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
+import { withStudioState } from '../playground/studioHandoff'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
 import { useUndoHistory } from '../playground/useUndoHistory'
 import { neonDefaults, type NeonSettings } from './renderer'
@@ -11,6 +12,7 @@ import { limitText, typefaces } from './text-mask'
 import styles from '../playground/playground.module.css'
 
 const shapeNames = ['Circle', 'Square', 'Triangle', 'Diamond', 'Hexagon', 'Star']
+const studio = '/assets/gallery/neon-trip-studio/'
 const motionNames = ['Rolling', 'Breathing', 'Rippling', 'Flowing']
 const shapeIcons = [
   <circle key="circle" cx="12" cy="12" r="8" />,
@@ -94,5 +96,7 @@ export default function NeonPlayground() {
       <PaletteControl label="Background" colors={[settings.background]} onChange={([color]) => changeBackground(color)} />
     </fieldset></details>
   </>}><Preview {...play} viewport={play.ref} label="Luminous neon artwork" hint="Try a shape or a short word, then explore the colors and light motion."
-    studioHref="/assets/gallery/neon-trip-studio/" /></PlaygroundShell>
+    studioHref={canUndo || play.playbackChanged
+      ? () => withStudioState(studio, { settings, playing: play.running, ...play.getFrame() })
+      : studio} /></PlaygroundShell>
 }

@@ -42,7 +42,7 @@ export function galleryStudy() {
     const study = project(JSON.parse(params.get('gallery')))
     // A refresh should reopen the autosave instead of creating a duplicate.
     history.replaceState(null, '', location.pathname + location.search)
-    return { study, paused: params.get('paused') === '1' }
+    return { study, paused: params.get('paused') === '1', guide: params.get('guide') === '1' }
   } catch {
     // Invalid links fall back to the studio's own project library.
   }

@@ -1,0 +1,59 @@
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -65,4 +65,5 @@
+ import type { ModelMapping, ObjectView } from "./engine/renderer";
+ import { OBJECT_OPTIONS } from "./engine/objects";
++import { readGallery } from "../studioHandoff";
+ import type { ImportedObject } from "./engine/import-object";
+ import { download } from "./export";
+@@ -116,4 +117,5 @@
+   const thumbnails = usePresetThumbnails();
+   const fullscreen = useArtworkFullscreen();
++  const cameraFromGallery = useRef<number[] | null>(null);
+   const preview = useRef<PreviewHandle>({
+       renderer: null,
+@@ -410,4 +412,20 @@
+           replace(initial, true);
+           if (id) {
++            const controls = readGallery(({mode, object, tool, playing, time, camera}) => {
++              const shape = OBJECT_OPTIONS.find(item => item.id === object);
++              if (!shape || !["2d","3d"].includes(mode) || !["inspect","stir"].includes(tool) ||
++                  typeof playing !== "boolean" || !Number.isFinite(time) || time < 0) return null;
++              const eye = Array.isArray(camera) && camera.length === 3 &&
++                camera.every(n => Number.isFinite(n) && Math.abs(n) <= 8) ? camera : null;
++              return {mode, object: shape.id, tool, playing, time, eye};
++            });
++            if (controls) {
++              lastObject.current = controls.object;
++              chooseView(controls.mode === "3d" ? controls.object : "2d");
++              setTool(controls.tool === "inspect" ? "inspect" : "interact");
++              cameraFromGallery.current = controls.eye;
++              setPlaying(controls.playing);
++              setTime(controls.time % initial.duration);
++            }
+             const url = new URL(location.href);
+             url.searchParams.delete("handoff");
+@@ -428,4 +446,10 @@
+     };
+   }, []);
++  useEffect(() => {
++    if (loaded && cameraFromGallery.current) {
++      preview.current.renderer?.setCamera(cameraFromGallery.current);
++      cameraFromGallery.current = null;
++    }
++  }, [loaded]);
+   useEffect(() => {
+     if (!loaded || recording) return;
+--- a/src/engine/renderer.ts
++++ b/src/engine/renderer.ts
+@@ -650,4 +650,10 @@
+       present();
+     },
++    getCamera: () => objectCamera.position.toArray(),
++    setCamera(eye: number[]) {
++      objectCamera.position.fromArray(eye);
++      controls.update();
++      present();
++    },
+     resetCamera() {
+       objectCamera.position.set(2.4, 1.5, 3.7);

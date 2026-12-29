@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import PlaygroundShell from '../playground/PlaygroundShell'
 import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
+import { withStudioState } from '../playground/studioHandoff'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
 import { useUndoHistory } from '../playground/useUndoHistory'
 import { useLightTheme } from '../playground/useLightTheme'
@@ -12,6 +13,7 @@ import type { BandSettings, Brush } from './renderer'
 import styles from '../playground/playground.module.css'
 
 const drawingStudy = -1
+const studio = '/assets/gallery/gradient-bands-studio/'
 const styleIcons = { Silk: 'flow', Radiant: 'rays', Neon: 'glow' } as const
 const backgroundColors = [
   ['#f8f7f4', '#181624'], // Daydream
@@ -169,6 +171,8 @@ export default function BandsPlayground() {
     </fieldset></details>
   </>}>
     <Preview {...play} viewport={play.ref} label="Interactive luminous gradient ribbons" hint={hint}
-      studioHref="/assets/gallery/gradient-bands-studio/" repo="joelhoke/aurora-bands" />
+      studioHref={canUndo || !drawing || play.playbackChanged
+        ? () => withStudioState(studio, { ...renderedSettings, presetIndex, playing: play.running, ...play.getFrame() })
+        : studio} repo="joelhoke/aurora-bands" />
   </PlaygroundShell>
 }

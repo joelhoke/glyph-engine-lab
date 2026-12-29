@@ -8,8 +8,9 @@ export function createPreview(host) {
   let viewer
   let project
   let previous
+  let moved = false
   try {
-    viewer = new Viewer(host, asset, () => {}, () => {})
+    viewer = new Viewer(host, asset, () => { moved = true }, () => {})
   } catch (error) {
     asset.dispose()
     throw error
@@ -23,6 +24,7 @@ export function createPreview(host) {
   applyTheme()
   appearance.addEventListener('change', applyTheme)
   return {
+    camera() { return moved ? viewer.cameraState() : undefined },
     update(settings) {
       if (settings.family !== previous?.family || settings.count !== previous?.count || settings.routeLength !== previous?.routeLength) {
         project = { ...starter(settings.family), count: settings.count }
@@ -30,7 +32,10 @@ export function createPreview(host) {
         asset.update(project)
         viewer.update()
       }
-      if (settings.view !== previous?.view) viewer.view(settings.view, project)
+      if (settings.view !== previous?.view) {
+        viewer.view(settings.view, project)
+        moved = false
+      }
       previous = settings
     },
     dispose() {

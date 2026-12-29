@@ -1,0 +1,27 @@
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -22,2 +22,9 @@
+
++import { readGallery } from "../studioHandoff";
++const gallery = readGallery(({ settings, playing, time }) => {
++  const valid = readSettings(settings);
++  return valid && typeof playing === "boolean" && Number.isFinite(time)
++    ? { settings: valid, playing, time } : null;
++});
++
+ function Slider({label,value,onChange,min=0,max=1,step=.01,display}:{label:string;value:number;onChange:(n:number)=>void;min?:number;max?:number;step?:number;display?:string}){return <label className="slider-field"><span><span>{label}</span><output>{display??`${Math.round(value*100)}%`}</output></span><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={e=>onChange(+e.target.value)} style={{"--fill":`${(value-min)/(max-min)*100}%`} as React.CSSProperties}/></label>}
+@@ -25,5 +32,5 @@
+ export default function Playground(){
+- const [s,setS]=useState<Settings>(initial),[playing,setPlaying]=useState(true),[active,setActive]=useState("Chromatic"),[saved,setSaved]=useState<Preset[]>([]),[panel,setPanel]=useState(true),[expanded,setExpanded]=useState(false),[shapeLock,setShapeLock]=useState(false),[colorLock,setColorLock]=useState(false),[toast,setToast]=useState(""),[saveOpen,setSaveOpen]=useState(false),[presetName,setPresetName]=useState(""),[error,setError]=useState(""),[ready,setReady]=useState(false),[grid,setGrid]=useState(false);
++ const [s,setS]=useState<Settings>(gallery?.settings ?? initial),[playing,setPlaying]=useState(gallery?.playing ?? true),[active,setActive]=useState(gallery ? "Custom" : "Chromatic"),[saved,setSaved]=useState<Preset[]>([]),[panel,setPanel]=useState(true),[expanded,setExpanded]=useState(false),[shapeLock,setShapeLock]=useState(false),[colorLock,setColorLock]=useState(false),[toast,setToast]=useState(""),[saveOpen,setSaveOpen]=useState(false),[presetName,setPresetName]=useState(""),[error,setError]=useState(""),[ready,setReady]=useState(false),[grid,setGrid]=useState(false);
+  const stageRef=useRef<HTMLDivElement>(null),expandButtonRef=useRef<HTMLButtonElement>(null),exitButtonRef=useRef<HTMLButtonElement>(null);
+- const canvasRef=useRef<HTMLCanvasElement>(null),settings=useRef(s),playingRef=useRef(playing),exportRef=useRef<(()=>void)|null>(null),timeRef=useRef(0),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
++ const canvasRef=useRef<HTMLCanvasElement>(null),settings=useRef(s),playingRef=useRef(playing),exportRef=useRef<(()=>void)|null>(null),timeRef=useRef(gallery?.time ?? 0),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  settings.current=s;playingRef.current=playing;
+@@ -33,4 +40,4 @@
+  function randomize(){setS(old=>({...old,shape:shapeLock?old.shape:Math.floor(Math.random()*6),font:shapeLock?old.font:Math.floor(Math.random()*typefaces.length),palette:colorLock?old.palette:[...presets[Math.floor(Math.random()*presets.length)].settings.palette],distortion:Math.random()*.7,noise:Math.random()*.7,mode:Math.floor(Math.random()*4),seed:Math.random()*100,scale:1+Math.random()*3}));setActive("Custom")}
+- useEffect(()=>{try{const local=JSON.parse(localStorage.getItem("neon-presets")||"[]");if(Array.isArray(local))setSaved(local.filter(p=>p&&typeof p.name==="string"&&readSettings(p.settings)).slice(0,12).map(p=>({...p,settings:readSettings(p.settings)!})));const last=readSettings(JSON.parse(localStorage.getItem("neon-session")||"null"));if(last){setS(last);setActive("Custom")}}catch{}if(matchMedia("(prefers-reduced-motion: reduce)").matches)setPlaying(false);setReady(true);return()=>{if(toastTimer.current)clearTimeout(toastTimer.current)}},[]);
+- useEffect(()=>{if(ready)try{localStorage.setItem("neon-session",JSON.stringify(s))}catch{}},[s,ready]);
++ useEffect(()=>{try{const local=JSON.parse(localStorage.getItem("neon-presets")||"[]");if(Array.isArray(local))setSaved(local.filter(p=>p&&typeof p.name==="string"&&readSettings(p.settings)).slice(0,12).map(p=>({...p,settings:readSettings(p.settings)!})));const last=!gallery && readSettings(JSON.parse(localStorage.getItem("neon-session")||"null"));if(last){setS(last);setActive("Custom")}}catch{}if(!gallery && matchMedia("(prefers-reduced-motion: reduce)").matches)setPlaying(false);setReady(true);return()=>{if(toastTimer.current)clearTimeout(toastTimer.current)}},[]);
++ useEffect(()=>{if(ready && s !== gallery?.settings)try{localStorage.setItem("neon-session",JSON.stringify(s))}catch{}},[s,ready]);
+  function enterArtworkView(){setExpanded(true)}

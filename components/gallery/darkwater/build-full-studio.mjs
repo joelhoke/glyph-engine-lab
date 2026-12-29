@@ -1,4 +1,5 @@
 // node components/gallery/darkwater/build-full-studio.mjs <DarkWater checkout> <esbuild deps>
+import { stageHandoff } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm, writeFile, readFile, cp, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -17,6 +18,11 @@ try {
   const archive = execFileSync('git', ['archive', revision, '--', 'src', 'LICENSE', 'THIRD_PARTY_NOTICES.md'], { cwd: source })
   execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
   execFileSync('git', ['apply', '--no-index', join(root, 'components/gallery/darkwater/full-studio.patch')], { cwd: stage })
+  // The gallery's renderer and shader add theme-aware backgrounds to this revision.
+  for (const file of ['renderer.js', 'shaders.js']) {
+    await cp(new URL('./engine/studio/' + file, import.meta.url), join(stage, 'src/studio', file))
+  }
+  await stageHandoff(stage, 'darkwater')
   await brandStagedSource('darkwater', stage)
   await build({ entryPoints: [join(stage, 'src/studio/main.js')], outdir: join(stage, 'dist'), entryNames: 'studio', chunkNames: 'chunks/[name]-[hash]',
     nodePaths: [join(root, 'node_modules')], bundle: true, minify: true, splitting: true, format: 'esm', target: 'es2022', legalComments: 'eof' })

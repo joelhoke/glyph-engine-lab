@@ -25,7 +25,8 @@ try {
   await writeFile(src('main.tsx'), `import { galleryStudy } from './gallery.mjs'
 const gallery = galleryStudy()
 ` + main.replace('\ninitial()\n', '\n;(gallery ? Promise.resolve(createRecord(gallery.study)) : initial())\n')
-    .replace('!matchMedia(', '!gallery?.paused && !matchMedia('))
+    .replace('!matchMedia(', 'gallery ? !gallery.paused : !matchMedia(')
+    .replace('[guide, setGuide] = useState(false)', '[guide, setGuide] = useState(gallery?.guide ?? false)'))
   const css = await readFile(src('style.css'), 'utf8')
   await writeFile(src('style.css'), css + `
 .brand { display: inline-flex; align-items: center; text-decoration: none; }

@@ -34,6 +34,7 @@ export function createNeon(canvas: HTMLCanvasElement, initial: NeonSettings): Pl
   let settings = initial, time = 0, textKey = '', dirty = true
   const rgb = (hex: string) => [1,3,5].map(i => parseInt(hex.slice(i, i+2),16)/255)
   return {
+    getFrame: () => ({ time }),
     update(value) { settings = value; dirty = true },
     render(delta, running) {
       const rect = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.7)

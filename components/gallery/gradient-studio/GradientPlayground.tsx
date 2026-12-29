@@ -10,6 +10,7 @@ import {
   UndoButton,
 } from "../playground/Controls";
 import { Preview } from "../playground/Preview";
+import { withStudioState } from "../playground/studioHandoff";
 import { usePlayground, type EngineFactory } from "../playground/usePlayground";
 import { useUndoHistory } from "../playground/useUndoHistory";
 import { useLightTheme } from "../playground/useLightTheme";
@@ -52,7 +53,7 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
     [inspected, setInspected] = useState(false),
     [object, setObject] = useState<ObjectShape>("sphere"),
     [cameraRevision, setCameraRevision] = useState(0),
-    [href, setHref] = useState<string | undefined>(),
+    [handoff, setHandoff] = useState<{ document: GradientDocument; href: string }>(),
     [message, setMessage] = useState("");
   const light = useLightTheme(),
     history = useUndoHistory();
@@ -82,17 +83,17 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
     [history.record],
   );
   const play = usePlayground(rendered, create);
+  const href = handoff?.document === rendered.document ? handoff.href : undefined;
   inspect.current = value => { setHit(value); setInspected(true); play.pause(); };
   useEffect(() => { setHit(null); setInspected(false); }, [doc, mode, object, tool]);
   useEffect(() => {
     let canceled = false;
-    setHref(undefined);
     const timer = setTimeout(() => {
       runtime()
         .then((r) => r.createHandoff(rendered.document))
         .then((id) => {
           if (!canceled) {
-            setHref(`/assets/gallery/gradient-studio/?handoff=${id}`);
+            setHandoff({ document: rendered.document, href: `/assets/gallery/gradient-studio/?handoff=${id}` });
             setMessage("");
           }
         })
@@ -244,7 +245,7 @@ function GradientWorkspace({ onReset }: { onReset(): void }) {
         error={play.error}
         label="Interactive gradient"
         hint={mode === "2d" ? tool === 'inspect' ? "Click a color to inspect. Use arrow keys and Enter to sample by keyboard." : "Drag to stir. Your gesture repeats with the gradient." : "Drag to orbit. Click to inspect. Scroll or pinch to zoom."}
-        studioHref={href}
+        studioHref={href && (() => withStudioState(href, { mode, object, tool, playing: play.running, ...play.getFrame() }))}
         studioPending={!href && !message}
       />
     </PlaygroundShell>

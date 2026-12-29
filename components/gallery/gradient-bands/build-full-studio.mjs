@@ -2,6 +2,7 @@
 // Source: https://github.com/joelhoke/aurora-bands at d82d105c92c33ffafb293cdd2261b7927002cf9d.
 // npm install --prefix <deps> esbuild@0.28.0 react@19.2.6 react-dom@19.2.6 scheduler@0.27.0 lucide-react@1.31.0 @fontsource-variable/dm-sans@5.3.0 @fontsource-variable/manrope@5.3.0
 // node components/gallery/gradient-bands/build-full-studio.mjs <source-checkout> <deps>
+import { handoffSource } from '../../../scripts/studio-handoff.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -31,7 +32,7 @@ const result = await build({
     name: 'portfolio-home',
     setup(builder) {
       builder.onLoad({ filter: /\/app\/page\.tsx$/ }, async ({ path }) => {
-        const original = await readFile(path, 'utf8')
+        const original = await handoffSource('gradient-bands', 'app/page.tsx', path)
         const contents = original.replace('href="/" aria-label="Aurora home"', 'href="/gallery/gradient-bands" aria-label="Back to Gradient Bands"')
         if (contents === original) throw new Error('Check the Aurora home link against the new source.')
         return { contents: brandSource('gradient-bands', contents), loader: 'tsx', resolveDir: join(source, 'app') }

@@ -33,6 +33,19 @@ The simplified playgrounds use `FullStudioLink` beneath the canvas, through
 the project page or gallery dialog. The studio builds live under
 `public/assets/gallery/<slug>-studio/` and load when the visitor follows the link.
 
+The gallery dialog, homepage dialog, and project page use the same playground.
+When a visitor edits a preview, pass the current artwork and controls to the
+studio. Use `withStudioState` for URL fragments and a `studioHref` callback
+when a camera, timeline, or physics simulation can change between renders.
+Gradient Studio and Neon Sign keep large artwork in their existing IndexedDB
+handoffs and use the fragment for controls.
+
+Each editor validates the incoming state before using it. Single-project
+editors with a local draft keep that draft until the visitor edits the imported
+project. The build helpers apply the editor-specific `handoff.patch` files
+to temporary copies via `scripts/studio-handoff.mjs`. Rebuild the corresponding
+public editors after changing a patch or the shared reader.
+
 For projects with a verified public repository, pass `repo="owner/name"` to
 `Preview` or use `StudioLinks` in a custom footer. This adds **Go to Github Repo**
 next to **Open full studio**. Check the public project independently of its
@@ -55,7 +68,7 @@ now. Run `node scripts/verify-studio-links.mjs` against the local Pages preview.
 
 Optix shares its WebGL renderer and pointer controls with the studio. The
 playground opens on Flight in Halation or Lagoon. The studio reads the
-subject, palette, grain, loop and ripple settings from the URL fragment and
+subject, palette, grain, loop, ripple, guide and playback settings from the URL fragment and
 starts a new editable project. Its own player handles animation while
 `usePlayground` manages visibility and reduced motion. In a modal, the player
 uses the drawing buffer's aspect ratio to fit the subject and render the grain
@@ -89,7 +102,8 @@ Blox shares the browser modules and editable First Light project in
 a separate build. The light starter is the original project. The dark starter
 uses black paper and deep teal for the original pink washes. The pink blocks
 and the palette stay intact. The full studio reconstructs the painting from
-the starter and only the visitor's edits in the URL fragment. Modals fit the
+the starter and the visitor's edits in the URL fragment. It also restores
+the active tool, paint color and brush settings. Modals fit the
 original 23 × 23 grid to the shorter edge, extending the paper and washes
 with extra paintable cells. Only painting in the extension enlarges the
 editable grid sent to the studio.
@@ -128,16 +142,18 @@ palette settings, regeneration, and the pinned Neon Trip/DarkWater build helpers
 - Loonz's starting composition: `loonz/engine/scene.ts`, `defaultScene()`.
   Drift defaults to 0.55 on a 0–1 scale. The 12-balloon cap comes from the original
   physics budget (`engine/types.ts`) and is also enforced by the UI. The full
-  studio opens with seven balloons and shares its foil colors with the gallery
+  studio starts with seven balloons unless the visitor brings in a customized
+  scene or has a saved draft. It shares its foil colors with the gallery
   through `loonz/engine/colors.ts`. Run `loonz/build-full-studio.mjs` with the
   source checkout and build dependencies to apply `loonz/full-studio.patch` and
   regenerate the public editor. Each studio rebuild script lists its inputs.
 - DarkWater defaults: `darkwater/DarkWaterPlayground.tsx`. Wave strength 0.65
   controls displacement; speed 0.7 scales simulation time. The adapter uses
   caustic quality 256 and CSS-pixel resolution to bound GPU cost in the gallery.
-- Band presets: `gradient-bands/bands.ts`. Width is in the original 1200×800
-  scene coordinates. The gallery limits compositions to 12 bands (a chosen UI
-  budget, not an engine limit); adjust both the renderer guard and user hint.
+- Band presets live in `gradient-bands/bands.ts`. Width uses the original 1200×800
+  scene coordinates. The gallery limits compositions to 12 bands. Adjust both
+  the renderer guard and user hint if this changes. Draw mode carries the
+  brush for the next stroke independently of the selected ribbon.
 - Particle Flow starts on Vortex with Attract. Both pointer tools use strength
   6.4 out of 8 and radius 3.2 out of 4. **Follow formation** moves the mesh
   with the particles. **Stir + ripple** enables both stirring and the ripple
@@ -159,6 +175,10 @@ Keep geometry and physics changes in their engines rather than the shared UI.
 ## Verification and preview
 
 Run `npm run build`, then `wrangler pages dev out --port 8788`.
+Run `node scripts/verify-studio-handoffs.mjs` to edit every gallery dialog in
+Chrome, open the studio in a new tab, and check the editor controls or exported
+project. For a single project, pass the preview origin and slug, for example
+`node scripts/verify-studio-handoffs.mjs http://127.0.0.1:8788 loonz`.
 Run `node scripts/verify-gallery-playgrounds.cjs` for desktop interactions,
 drawing, palette edits, reset, mobile overflow, and reduced-motion checks.
 The script uses installed Chrome (`CHROME_PATH` can override its executable)

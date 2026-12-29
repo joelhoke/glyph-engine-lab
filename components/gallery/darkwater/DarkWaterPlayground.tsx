@@ -4,12 +4,14 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import PlaygroundShell from '../playground/PlaygroundShell'
 import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import { Preview } from '../playground/Preview'
+import { withStudioState } from '../playground/studioHandoff'
 import { useLightTheme } from '../playground/useLightTheme'
 import { usePlayground, type EngineFactory } from '../playground/usePlayground'
 import { useUndoHistory } from '../playground/useUndoHistory'
 import type { ShapeKind, ShapeList, WaterEngine, WaterSettings } from './renderer'
 import styles from '../playground/playground.module.css'
 
+const studio = '/assets/gallery/darkwater-studio/'
 const defaults: Omit<WaterSettings, 'lightTheme'> = {
   colors: ['#32cfff', '#ff9e37'], waves: .65, speed: .7, intensity: 1,
   exposure: 1.05, bloom: .16, radius: .45, view: 'surface', tool: 'drop', shape: 'sphere',
@@ -66,6 +68,13 @@ export default function DarkWaterPlayground() {
     play.reset()
   }
   const canEdit = play.ready && !play.error
+  function studioHref() {
+    const frame = engine.current?.snapshot()
+    const customized = canUndo || play.playbackChanged || frame?.orbited ||
+      settings.tool !== defaults.tool || settings.shape !== defaults.shape || shapes.selected !== shapes.items.at(-1)?.id
+    if (!customized) return studio
+    return withStudioState(studio, { settings: scene, playing: play.running, frame })
+  }
   const hint = settings.tool === 'ripple' && !play.running ? 'Choose Play animation to stir the water.' : hints[settings.tool]
 
   return <PlaygroundShell title="DarkWater" description="Drop shapes into the water, stir the surface, and color the light that catches their edges." onMenuOpenChange={play.setMenuOpen} controls={<>
@@ -109,5 +118,5 @@ export default function DarkWaterPlayground() {
       <ActionButton icon="remove" disabled={!shapes.items.length} onClick={() => engine.current?.clearShapes()}>Clear shapes</ActionButton>
     </fieldset></details>
   </>}><Preview {...play} viewport={play.ref} label="Floating shapes, water, and colored light" hint={hint}
-    studioHref="/assets/gallery/darkwater-studio/" /></PlaygroundShell>
+    studioHref={canEdit ? studioHref : studio} /></PlaygroundShell>
 }

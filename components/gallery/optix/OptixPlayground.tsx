@@ -36,7 +36,7 @@ export default function OptixPlayground() {
   useEffect(() => { toggle.current = play.toggle }, [play.toggle])
   const disabled = !play.ready || !!play.error
   const params = new URLSearchParams({
-    gallery: JSON.stringify({ ...study, palette: settings.palette }), paused: play.running ? '0' : '1',
+    gallery: JSON.stringify({ ...study, palette: settings.palette }), paused: play.running ? '0' : '1', guide: reveal ? '1' : '0',
   })
 
   function change<K extends keyof Study>(key: K, value: Study[K]) {

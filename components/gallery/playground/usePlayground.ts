@@ -7,6 +7,7 @@ import { useSectionVisibility } from '../../home/useSectionVisibility'
 export interface PlaygroundEngine<S> {
   update(settings: S): void
   render(delta: number, running: boolean): void
+  getFrame?(): { time: number; camera?: number[] }
   dispose(): void
 }
 // Some studio players already own a frame loop and redraw on update.
@@ -72,7 +73,8 @@ export function usePlayground<S>(settings: S, create: EngineFactory<S>) {
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [loaded, active, running, error])
-  return { canvas, ref, ready: !!loaded, error, reduced, running, setMenuOpen,
+  return { canvas, ref, ready: !!loaded, error, reduced, running, playbackChanged: intent !== 'auto', setMenuOpen,
+    getFrame: () => engine.current?.getFrame?.() ?? { time: 0 },
     pause: () => setIntent('pause'),
     toggle: () => setIntent(running ? 'pause' : 'play'),
     reset: () => { setIntent('auto'); setRevision(value => value + 1) },

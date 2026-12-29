@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PlaygroundShell from '../playground/PlaygroundShell';
 import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, StudioLinks, UndoButton } from '../playground/Controls';
 import { PlaygroundIcon, type PlaygroundIconName } from '../playground/PlaygroundIcon';
+import { withStudioState } from '../playground/studioHandoff';
 import { usePlayground, type EngineFactory } from '../playground/usePlayground';
 import { useUndoHistory } from '../playground/useUndoHistory';
 import { useLightTheme } from '../playground/useLightTheme';
@@ -63,11 +64,12 @@ export default function NeonPlayground() {
   const preparedDocument = useRef<NeonDocument | null>(null);
   const gesture = useRef<NeonDocument | null>(null);
   const background = customBackground ?? (light ? '#6b626b' : '#19151f');
+  const artwork = useMemo(() => ({ ...doc, scene: { ...doc.scene, background } }), [doc, background]);
   const rendered = useMemo<RenderSettings>(() => ({
-    document: { ...doc, scene: { ...doc.scene, background } },
+    document: artwork,
     tool: 'orbit', selected: selected.at(-1) ?? '', color, diameter, selectObjects: tool === 'select' || tool === 'nodes',
     powered, ignitionRevision, animateIgnition,
-  }), [doc, background, color, diameter, selected, tool, powered, ignitionRevision, animateIgnition]);
+  }), [artwork, color, diameter, selected, tool, powered, ignitionRevision, animateIgnition]);
   const change = useCallback((next: NeonDocument) => {
     const normalized = runtimeRef.current?.normalizeDocument(next) ?? next;
     docRef.current = normalized;
@@ -115,7 +117,8 @@ export default function NeonPlayground() {
     return () => { canceled = true; clearTimeout(timer); };
   }, [rendered.document]);
   const chosen = doc.nodes.filter(n => selected.includes(n.id));
-  const readyStudioHref = preparedDocument.current === rendered.document ? studioHref : '';
+  const readyStudioHref = studioHref && preparedDocument.current === rendered.document
+    ? withStudioState(studioHref, { selected, tool, view, color, diameter, powered, playing: play.running }) : '';
   const active = chosen.at(-1);
   const editableText = active?.kind === 'text' ? active : doc.nodes.find(n => n.kind === 'text');
   const stylingSelection = tool === 'select' || tool === 'nodes';

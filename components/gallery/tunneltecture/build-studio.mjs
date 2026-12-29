@@ -1,4 +1,5 @@
 // Run with the original Tunneltecture checkout (npm ci) as the first argument.
+import { stageHandoff } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -18,6 +19,7 @@ try {
   execFileSync('git', ['archive', '--output', archive, revision], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
   await symlink(join(source, 'node_modules'), join(stage, 'node_modules'), 'dir')
+  await stageHandoff(stage, 'tunneltecture')
   await brandStagedSource('tunneltecture', stage)
   await cp(join(here, 'studio.css'), join(stage, 'src/portfolio.css'))
   await cp(join(here, 'preview.mjs'), join(stage, 'preview.mjs'))

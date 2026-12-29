@@ -580,9 +580,10 @@ async function main() {
     await fs.mkdir(qaDirectory, { recursive: true })
     for (const [slug, title] of projects) {
       console.log(`Checking ${title}`)
-      await page.goto(`${base}/gallery/${slug}`); await ready(page); await pause(page)
+      await page.goto(`${base}/gallery/${slug}`); await ready(page)
       const studioLink = page.getByRole('link', exact('Open full studio'))
       assert.equal(await studioLink.getAttribute('href'), `/assets/gallery/${slug}-studio/`)
+      await pause(page)
       assert(await studioLink.locator('svg[aria-hidden="true"]').isVisible(), 'Studio link pairs an icon with its label')
       assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), title)
       const firstColor = page.locator('input[type=color]').first()

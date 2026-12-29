@@ -1,4 +1,5 @@
 // node components/gallery/neon/build-full-studio.mjs <neon-shape-studio checkout> <isolated deps>
+import { stageHandoff } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, realpath, rm, symlink, writeFile, cp, readFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -19,6 +20,7 @@ const stage = await realpath(await mkdtemp(join(tmpdir(), 'jh-neon-trip-brand-')
 try {
   const archive = execFileSync('git', ['archive', revision, '--', 'app/page.tsx', 'app/globals.css', 'app/shader.ts', 'app/text-mask.ts'], { cwd: source })
   execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
+  await stageHandoff(stage, 'neon')
   await brandStagedSource('neon-trip', stage)
   await symlink(dependencies, join(stage, 'node_modules'), 'dir')
   await writeFile(join(stage, 'tsconfig.json'), JSON.stringify({ compilerOptions: { jsx: 'react-jsx', module: 'esnext', target: 'es2022', moduleResolution: 'bundler' } }))

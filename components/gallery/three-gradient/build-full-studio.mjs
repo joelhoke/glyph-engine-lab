@@ -1,5 +1,6 @@
 // From a clean checkout of Joel's original Three.Gradient at the revision below:
 // run npm ci there, then node build-full-studio.mjs <checkout> [output-directory].
+import { handoffSource } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFile, copyFile, mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -28,8 +29,8 @@ await build({
   plugins: [{
     name: 'portfolio-decoder-paths',
     enforce: 'pre',
-    transform(code, id) {
-      if (id === join(source, 'src/App.tsx')) return brandSource('three-gradient', code)
+    async transform(code, id) {
+      if (id === join(source, 'src/App.tsx')) return brandSource('three-gradient', await handoffSource('three-gradient', 'src/App.tsx', id))
       if (id !== join(source, 'src/assets.ts')) return
       const paths = code.match(/'\/decoders\//g)
       if (paths?.length !== 3) throw Error('Check the upstream decoder paths before packaging.')

@@ -59,14 +59,23 @@ export function ActionButton({ icon, children, className, ...props }: ButtonHTML
   </button>
 }
 
-export function FullStudioLink({ href }: { href?: string }) {
+// Moving scenes need the renderer's current pose at activation, even when
+// React hasn't re-rendered since the last control change.
+export type StudioHref = string | (() => string)
+
+export function FullStudioLink({ href }: { href?: StudioHref }) {
   if (!href) return <span className={styles.studioLink} aria-disabled="true" aria-busy="true"
     title="Preparing full studio"><PopOutIcon />Open full studio</span>
-  return <a className={styles.studioLink} href={href} target="_blank" rel="noopener noreferrer"
+  const refresh = typeof href === 'function' ? (link: HTMLAnchorElement | null) => {
+    if (link) link.href = href()
+  } : undefined
+  const capture = refresh && ((event: React.MouseEvent<HTMLAnchorElement>) => refresh(event.currentTarget))
+  return <a className={styles.studioLink} href={typeof href === 'string' ? href : undefined} ref={refresh}
+    onClick={capture} onAuxClick={capture} onContextMenu={capture} target="_blank" rel="noopener noreferrer"
     title="Open full studio in a new tab"><PopOutIcon />Open full studio</a>
 }
 
-export function StudioLinks({ href, repo }: { href?: string; repo?: string }) {
+export function StudioLinks({ href, repo }: { href?: StudioHref; repo?: string }) {
   const studio = <FullStudioLink href={href} />
   if (!repo) return studio
   return <div className={styles.studioLinks}>

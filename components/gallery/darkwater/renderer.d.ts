@@ -16,6 +16,13 @@ export type WaterSettings = {
 }
 export type ShapeList = { items: { id: number; kind: ShapeKind }[]; selected: number | null }
 export interface WaterEngine extends PlaygroundEngine<WaterSettings> {
+  snapshot(): {
+    orbited: boolean; eye: number[]; target: number[]; time: number; selected: number | null
+    bodies: Array<{
+      id: number; kind: ShapeKind; size: number; entered: boolean
+      position: number[]; rotation: number[]; velocity: number[]; angularVelocity: number[]
+    }>
+  }
   cancelPending(): void
   addShape(): void
   selectShape(id: number): void

@@ -12,11 +12,14 @@ import { GRADIENT_PLAYGROUND as defaults, GRADIENT_TYPES } from '../../../conten
 import { advanceFlowerProgress, flowerPositionLabel, playgroundFlowerProgress, scrollFlowerProgress, type AnimationMode } from './motion'
 import { ActionButton, FullStudioLink, PaletteControl, PlaybackControls, RangeControl, SelectControl } from '../playground/Controls'
 import { useGalleryEmbed } from '../useGalleryEmbed'
+import { withStudioState } from '../playground/studioHandoff'
 import styles from '../playground/playground.module.css'
+
+const studio = '/assets/gallery/three-gradient-studio/'
 
 export default function GradientPlayground() {
   const embedded = useGalleryEmbed()
-  const [gradient, setGradient] = useState<FlowerGradientSettings>(() => ({ ...defaults.gradient, palette: [...defaults.gradient.palette] }))
+  const [gradient, setGradient] = useState<FlowerGradientSettings>(defaults.gradient)
   const [mode, setMode] = useState<AnimationMode>('time')
   const [seconds, setSeconds] = useState<number>(defaults.travelSeconds)
   const [intent, setIntent] = useState<'auto' | 'play' | 'pause'>('auto')
@@ -35,6 +38,7 @@ export default function GradientPlayground() {
   const direction = useRef<1 | -1>(1)
   const time = useRef(0)
   const running = intent === 'play' || (intent === 'auto' && !reduced)
+  const customized = gradient !== defaults.gradient || intent !== 'auto' || mode !== 'time' || seconds !== defaults.travelSeconds
 
   // Preference changes pause even a previously opted-in animation.
   useEffect(() => { if (reduced) setIntent(value => value === 'play' ? 'pause' : value) }, [reduced])
@@ -115,7 +119,7 @@ export default function GradientPlayground() {
     setMode('time')
     setIntent('auto')
     setSeconds(defaults.travelSeconds)
-    setGradient({ ...defaults.gradient, palette: [...defaults.gradient.palette] })
+    setGradient(defaults.gradient)
   }
   const update = <K extends keyof FlowerGradientSettings>(key: K, value: FlowerGradientSettings[K]) => setGradient(current => ({ ...current, [key]: value }))
 
@@ -182,7 +186,10 @@ export default function GradientPlayground() {
                   aria-describedby="gradient-animation-help" onChange={event => seek(Number(event.target.value))} />
                 <div className={styles.stops} aria-hidden="true">{defaults.flowerLabels.map(label => <span key={label}>{label}</span>)}</div>
               </div>
-              <FullStudioLink href="/assets/gallery/three-gradient-studio/" />
+              <FullStudioLink href={customized ? () => withStudioState(studio, {
+                gradient, mode, seconds, playing: running, progress: position.current, direction: direction.current,
+                hold: defaults.segmentHold, elapsed: time.current,
+              }) : studio} />
             </div>
             {failed && <p className={styles.status} role="status">The 3D preview couldn’t start in this browser. <ActionButton icon="reset" onClick={() => setFailed(false)}>Try again</ActionButton></p>}
             {!ready && !failed && <p className={styles.status} role="status">Preparing your flower…</p>}

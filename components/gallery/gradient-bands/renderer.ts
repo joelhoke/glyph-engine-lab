@@ -116,6 +116,7 @@ export function createBands(canvas: HTMLCanvasElement, initial: BandSettings, on
   canvas.addEventListener('lostpointercapture', end)
 
   return {
+    getFrame: () => ({ time }),
     update(value) {
       settings = value
       dirty = true

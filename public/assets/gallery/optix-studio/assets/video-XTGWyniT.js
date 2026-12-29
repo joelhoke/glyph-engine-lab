@@ -1,4 +1,4 @@
-import{F as Or,G as Ir,R as Wr,B as zr}from"./gallery-DDJMVXNK.js";/*!
+import{F as Or,G as Ir,R as Wr,B as zr}from"./gallery-RUMzFuNm.js";/*!
  * Copyright (c) 2026-present, Vanilagy and contributors
  *
  * This Source Code Form is subject to the terms of the Mozilla Public

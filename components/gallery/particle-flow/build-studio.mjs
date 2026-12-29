@@ -1,5 +1,6 @@
 // In a checkout of https://github.com/joelhoke/particle-flow at the pinned revision, run npm ci.
 // From the portfolio, run: node components/gallery/particle-flow/build-studio.mjs <checkout> [output-directory]
+import { stageHandoff } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -22,6 +23,7 @@ try {
   execFileSync('git', ['archive', '--output', archive, revision], { cwd: source })
   execFileSync('tar', ['-xf', archive, '-C', stage])
   execFileSync('git', ['apply', join(here, 'engine/host-canvas.patch')], { cwd: stage })
+  await stageHandoff(stage, 'particle-flow')
   await brandStagedSource('particle-flow', stage)
   await symlink(join(source, 'node_modules'), join(stage, 'node_modules'), 'dir')
   const fromSource = createRequire(join(source, 'package.json'))

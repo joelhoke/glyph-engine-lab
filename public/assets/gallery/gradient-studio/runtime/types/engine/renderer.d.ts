@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { type SampleHit, type SampleOptions } from "../core/color";
 import { type GradientDocument } from "../core/model";
 import { type PointerSample } from "../core/motion";
@@ -34,6 +35,8 @@ export declare function createRenderer(canvas: HTMLCanvasElement, initial: Gradi
     setImportedObject(model: ImportedObject | null, nextMapping?: ModelMapping): void;
     setView(next: ObjectView): void;
     setLighting(lit: boolean): void;
+    getCamera: () => THREE.Vector3Tuple;
+    setCamera(eye: number[]): void;
     resetCamera(): void;
     setHighlight(bounds: SampleHit["bounds"], mark?: SampleHit["mark"]): void;
     readonly lost: boolean;

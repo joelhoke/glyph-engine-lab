@@ -5,16 +5,18 @@ import { useSectionVisibility } from '../../home/useSectionVisibility'
 import { ActionButton, FullStudioLink, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import PlaygroundShell from '../playground/PlaygroundShell'
 import { useUndoHistory } from '../playground/useUndoHistory'
+import { withStudioState } from '../playground/studioHandoff'
 import styles from '../playground/playground.module.css'
 import { PROJECT_PREVIEWS } from '../../../content/projectPreviews'
 import PanelSpacing from './PanelSpacing'
 import { previewUrl } from './preview-url'
 
 const media = PROJECT_PREVIEWS['/gallery/tunneltecture']
+const studio = '/assets/gallery/tunneltecture-studio/index.html'
 const families = ['Architectural', 'Organic', 'Geometric'] as const
 const views = ['Orbit', 'Entrance'] as const
 type Settings = { family: typeof families[number]; count: number; routeLength: number; view: typeof views[number] }
-type Preview = { update(settings: Settings): void; dispose(): void }
+type Preview = { update(settings: Settings): void; camera(): object | undefined; dispose(): void }
 const initial: Settings = { family: 'Architectural', count: 24, routeLength: 13.8, view: 'Orbit' }
 
 export default function TunnelPlayground() {
@@ -66,6 +68,11 @@ export default function TunnelPlayground() {
     setRevision(n => n + 1)
   }
 
+  function studioHref() {
+    const camera = preview.current?.camera()
+    return camera || history.canUndo ? withStudioState(studio, { ...settings, camera }) : studio
+  }
+
   return <PlaygroundShell title="Tunneltecture" eyebrow="Procedural architecture"
     description="Shape a passage from individually cut limestone panels. Change the cutout, panel count, and spacing, then look through the entrance."
     onMenuOpenChange={setMenuOpen} controls={<>
@@ -95,7 +102,7 @@ export default function TunnelPlayground() {
     </div>
     <div className={styles.previewFooter}>
       <p className={styles.hint}>Drag to orbit. Scroll or pinch to zoom.</p>
-      <FullStudioLink href="/assets/gallery/tunneltecture-studio/index.html" />
+      <FullStudioLink href={studioHref} />
     </div>
     {state === 'unavailable' && <p className={styles.status} role="status">The 3D preview needs WebGL. Reset to try again.</p>}
   </PlaygroundShell>

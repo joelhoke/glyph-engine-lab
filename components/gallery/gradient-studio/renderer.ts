@@ -161,6 +161,7 @@ export async function createGalleryEngine(
       if (changedView) renderer.setView(s.view);
       if (changedView || changedAspect) resize();
     },
+    getFrame: () => ({ time, camera: renderer.getCamera() }),
     render(delta: number, running: boolean) {
       if (!running) held = false;
       if (running && !held) time += delta;

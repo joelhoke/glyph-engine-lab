@@ -26,7 +26,7 @@ export class StudioRenderer {
     this.pickTarget = new THREE.WebGLRenderTarget(3, 1, { type: THREE.FloatType, depthBuffer: false });
     this.surfaceTarget=new THREE.WebGLRenderTarget(512,512,{type:THREE.HalfFloatType,depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
     this.uniforms = {
-      uBackdrop: uniform(new THREE.Color()),
+      uBackdrop: uniform(new THREE.Color(0x000000)),
       uDisp: uniform(null), uSlope: uniform(null), uDetail: uniform(null),
       uSwellDisp: uniform(null), uSwellSlope: uniform(null),
       uSurface: uniform(this.surfaceTarget.texture),

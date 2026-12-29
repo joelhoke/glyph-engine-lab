@@ -1,6 +1,7 @@
 // Build the portfolio's full studio from the owner's pinned loonz-air-studio Sites checkout.
 // npm install --prefix <isolated-deps> vite@8.0.13 @tailwindcss/postcss@4.2.1 tailwindcss@4.2.1 react@19.2.6 react-dom@19.2.6 scheduler@0.27.0 lucide-react@1.31.0 poly2tri@1.5.0 three@0.183.2
 // node components/gallery/loonz/build-full-studio.mjs <source-checkout> <isolated-deps>
+import { stageHandoff } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -26,6 +27,7 @@ try {
   const archive = execFileSync('git', ['-C', source, 'archive', revision, '--', 'app/globals.css', 'app/page.tsx', 'components/loonz', 'lib/loonz', 'public/favicon.svg'])
   execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
   execFileSync('git', ['apply', '--no-index', patch], { cwd: stage })
+  await stageHandoff(stage, 'loonz')
   await brandStagedSource('loonz', stage)
   await symlink(dependencies, join(stage, 'node_modules'), 'dir')
   await writeFile(join(stage, 'tsconfig.json'), JSON.stringify({ compilerOptions: { jsx: 'react-jsx', module: 'esnext', target: 'es2022', moduleResolution: 'bundler' } }))

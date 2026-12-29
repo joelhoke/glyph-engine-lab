@@ -1,0 +1,67 @@
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -59,6 +59,22 @@
+ import { Viewer, download, exportGLB, type View } from "./viewer";
+ import { useAppearance, type Appearance } from "./appearance";
++import { readGallery } from "../studioHandoff";
++const gallery = readGallery(({family, count, routeLength, view, camera}) => {
++  if (!["Architectural", "Organic", "Geometric"].includes(family) ||
++      !Number.isInteger(count) || count < 1 || count > 128 ||
++      !Number.isFinite(routeLength) || routeLength < .01 || routeLength > 127000 ||
++      !["Orbit", "Entrance"].includes(view)) return null;
++  const project = { ...starter(family), count };
++  project.route = scaleRoute(project, routeLength);
++  if (camera) {
++    const valid = (v: number[]) => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= 1e6);
++    if (!valid(camera.eye) || !valid(camera.target)) return null;
++    project.camera = {eye: camera.eye, target: camera.target};
++  }
++  return { project, view };
++});
+ const storage = "tunneltecture.project.v1";
+ function initial() {
++  if (gallery) return gallery.project;
+   try {
+     const s = localStorage.getItem(storage);
+@@ -111,5 +127,5 @@
+     [tab, setTab] = useState<"Scene" | "Layer" | "Route">("Scene"),
+     [idx, setIdx] = useState(0),
+-    [view, setView] = useState<View>("Orbit"),
++    [view, setView] = useState<View>(gallery?.view ?? "Orbit"),
+     [menu, setMenu] = useState(false),
+     [help, setHelp] = useState(false),
+@@ -118,5 +134,5 @@
+     [unavailable, setUnavailable] = useState(false),
+     [busy, setBusy] = useState(false),
+-    [saved, setSaved] = useState(true),
++    [saved, setSaved] = useState<boolean | null>(gallery ? null : true),
+     [fullscreen, setFullscreen] = useState(false),
+     [editorFirst, setEditorFirst] = useState(false),
+@@ -146,5 +162,7 @@
+     },
+     sync = () => refresh((v) => v + 1);
++  const edited = useRef(false);
+   function save() {
++    edited.current = true;
+     clearTimeout(timer.current);
+     setSaved(false);
+@@ -261,5 +279,5 @@
+       v.update();
+       if (camera.current) v.restore(camera.current);
+-      else v.view("Orbit", ref.current);
++      else v.view(gallery?.view ?? "Orbit", ref.current);
+       camera.current = v.cameraState();
+     } catch {
+@@ -267,4 +285,5 @@
+     }
+     const flush = () => {
++      if (gallery && !edited.current) return;
+       try {
+         localStorage.setItem(storage, JSON.stringify(current()));
+@@ -458,5 +477,5 @@
+           <span className="autosave">
+             <i />
+-            {saved ? "Saved locally" : "Saving…"}
++            {saved === null ? "From gallery" : saved ? "Saved locally" : "Saving…"}
+           </span>
+           <div className="undo-buttons">

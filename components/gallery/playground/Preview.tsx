@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode, RefObject } from 'react'
-import { StudioLinks } from './Controls'
+import { StudioLinks, type StudioHref } from './Controls'
 import styles from './playground.module.css'
 
 type PreviewProps = {
@@ -10,7 +10,7 @@ type PreviewProps = {
   error: string
   label: string
   hint: string
-  studioHref?: string
+  studioHref?: StudioHref
   studioPending?: boolean
   repo?: string
   children?: ReactNode

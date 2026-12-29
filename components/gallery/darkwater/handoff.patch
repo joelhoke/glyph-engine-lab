@@ -1,0 +1,72 @@
+--- a/src/studio/main.js
++++ b/src/studio/main.js
+@@ -8,4 +8,22 @@
+ import { loadModel } from './model-upload.js';
+ import { StudioUI } from './ui.js';
++import { MAX_SHAPES, SHAPE_TYPES, MIN_SIZE, MAX_SIZE } from './shapes.js';
++import { readGallery } from '../../studioHandoff';
++
++function galleryScene({ settings: s, playing, frame }) {
++  const within = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
++  const vector = (v, size = 3) => Array.isArray(v) && v.length === size && v.every(n => within(n, -1e5, 1e5));
++  if (typeof playing !== 'boolean' || !['surface','overhead','underwater'].includes(s.view) ||
++      !['drop','orbit','move','ripple'].includes(s.tool) || !SHAPE_TYPES.includes(s.shape) ||
++      !Array.isArray(s.colors) || s.colors.length !== 2 || !s.colors.every(c => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c)) ||
++      !within(s.waves,0,2) || !within(s.speed,0,2) || !within(s.bloom,0,.6) || !within(s.exposure,.3,2) ||
++      !within(s.radius,.15,1.2) || !within(s.intensity,.1,2)) return null;
++  if (!vector(frame.eye) || !vector(frame.target) || !Number.isFinite(frame.time) ||
++      !Array.isArray(frame.bodies) || frame.bodies.length > MAX_SHAPES ||
++      !frame.bodies.every(b => SHAPE_TYPES.includes(b.kind) && within(b.size, MIN_SIZE, MAX_SIZE) &&
++        Number.isSafeInteger(b.id) && b.id > 0 && vector(b.position) && vector(b.rotation, 4) &&
++        vector(b.velocity) && vector(b.angularVelocity))) return null;
++  return { settings: s, playing, frame };
++}
+ import './style.css';
+
+@@ -35,7 +53,31 @@
+   controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=0.5;controls.maxDistance=30;controls.maxPolarAngle=Math.PI*0.94;
+   const settings=defaultSettings(), lights=new LightCollection(), ripples=new RippleController();
+-  lights.preset('violet');
++  const gallery = readGallery(galleryScene);
++  lights.preset(gallery ? 'cross' : 'violet');
+   const shapes=new ShapeController(),drops=new DropGesture(),models=new ModelLibrary(renderer.capabilities.maxTextureSize);
+   const studio=new StudioRenderer(renderer,camera,settings,lights,ripples,shapes,models);
++  if (gallery) {
++    const {settings: s, playing, frame} = gallery;
++    Object.assign(settings, {
++      preset: 'cross', shape: s.shape, camera: s.view, mode: s.tool === 'drop' ? 'shapes' : 'interact',
++      paused: !playing, waveStrength: s.waves, speed: s.speed, exposure: s.exposure, bloom: s.bloom, brushSize: s.radius,
++    });
++    lights.lights.forEach((light, i) => {
++      light.color = s.colors[i];
++      light.intensity *= s.intensity;
++    });
++    studio.uniforms.uBackdrop.value.set(s.lightTheme ? '#c0ccd4' : '#0d1420');
++    studio.time = frame.time;
++    for (const b of frame.bodies) {
++      shapes.nextId = b.id;
++      const body = shapes.add(b.kind, {x:b.position[0], y:0, z:b.position[2]}, b.size);
++      body.position.fromArray(b.position);
++      body.rotation.fromArray(b.rotation).normalize();
++      body.velocity.fromArray(b.velocity);
++      body.angularVelocity.fromArray(b.angularVelocity);
++      body.entered = !!b.entered;
++    }
++    shapes.select(frame.selected);
++  }
+   let importing=false;
+   const overlay=new THREE.Scene();
+@@ -219,5 +261,12 @@
+     visibility(){cancelInteraction();configureControls();resize();syncHandles();},
+   };
+-  ui=new StudioUI(settings,lights,actions);setCamera('surface');resize();syncHandles(true);mode('interact');
++  ui=new StudioUI(settings,lights,actions);
++  if (gallery) {
++    camera.position.fromArray(gallery.frame.eye);
++    controls.target.fromArray(gallery.frame.target);
++    controls.update();
++    if (gallery.settings.tool === 'move') actions.selectObject(shapes.selectedId);
++  } else setCamera('surface');
++  resize();syncHandles(true);mode(settings.mode);
+   transform.addEventListener('dragging-changed',e=>{dragging=e.value;controls.enabled=!dragging;});
+   transform.addEventListener('objectChange',()=>{

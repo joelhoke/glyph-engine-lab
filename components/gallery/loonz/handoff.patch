@@ -1,0 +1,48 @@
+--- a/components/loonz/Playground.tsx
++++ b/components/loonz/Playground.tsx
+@@ -70,3 +70,14 @@
+
++import { readGallery } from "../../studioHandoff";
++
+ type Mode = "select" | "orbit" | "draw";
++const gallery = readGallery(({ scene, selected, mode, playing, drawingColor }) => {
++  if (!["select", "orbit", "draw"].includes(mode) || typeof playing !== "boolean" ||
++      typeof drawingColor !== "string" || !/^#[a-f0-9]{6}$/i.test(drawingColor)) return null;
++  const parsed = parseScene(JSON.stringify(scene));
++  return {
++    scene: parsed, mode, playing, drawingColor,
++    selected: parsed.balloons.find(b => b.id === selected)?.id ?? null,
++  };
++});
+ const ratioOf = (a: SceneDocument["aspect"]) =>
+@@ -205,5 +216,9 @@
+     theme.addEventListener("change", syncBackground);
+-    loadLocal()
++    Promise.resolve(gallery?.scene ?? loadLocal())
+       .then((local) => {
+         if (cancelled) return;
++        if (gallery) {
++          setPlaying(gallery.playing);
++          setMode(gallery.mode);
++        }
+         const s = local || defaultScene();
+@@ -211,3 +226,3 @@
+         setSelected(
+-          s.balloons.find((b) => b.name === "Love note")?.id ||
++          gallery ? gallery.selected : s.balloons.find((b) => b.name === "Love note")?.id ||
+             s.balloons[0]?.id ||
+@@ -303,2 +318,6 @@
+     if (!scene || !ready) return;
++    if (gallery?.scene === scene) {
++      setSaved("From gallery");
++      return;
++    }
+     setSaved("Saving");
+@@ -481,2 +500,3 @@
+     const b = newBalloon(shape(kind), scene.balloons.length);
++    if (gallery) b.color = gallery.drawingColor;
+     b.name = `${kind[0].toUpperCase() + kind.slice(1)} ${scene.balloons.length + 1}`;
+@@ -493,2 +513,3 @@
+       const b = newBalloon(outline, scene!.balloons.length);
++      if (gallery) b.color = gallery.drawingColor;
+       commit({ ...scene!, balloons: [...scene!.balloons, b] }, "", true);

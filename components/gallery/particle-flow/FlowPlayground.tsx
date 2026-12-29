@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionButton, PaletteControl, PlaybackControls, RangeControl, SelectControl, UndoButton } from '../playground/Controls'
 import PlaygroundShell from '../playground/PlaygroundShell'
 import { Preview } from '../playground/Preview'
+import { withStudioState } from '../playground/studioHandoff'
 import { useLightTheme } from '../playground/useLightTheme'
 import { usePlayground } from '../playground/usePlayground'
 import { useUndoHistory } from '../playground/useUndoHistory'
@@ -14,6 +15,7 @@ import styles from '../playground/playground.module.css'
 import flowStyles from './flow.module.css'
 
 const patternIcons = { Vortex: 'orbit', ScatterTrip: 'noise', Tidal: 'surface', Ladder: 'ladder', Triforce: 'triforce', TwistedRibs: 'flow' } as const
+const studio = '/assets/gallery/particle-flow-studio/'
 
 export default function FlowPlayground() {
   const [edits, setEdits] = useState(initialEdits)
@@ -116,7 +118,9 @@ export default function FlowPlayground() {
     </div>}>
     <Preview {...play} viewport={play.ref} label="Interactive particle formation"
       hint={`Move your pointer or touch the canvas to ${edits.pointer} particles. Focus the canvas and use the arrow keys to steer.`}
-      studioHref="/assets/gallery/particle-flow-studio/" repo="joelhoke/particle-flow">
+      studioHref={canUndo || play.playbackChanged
+        ? withStudioState(studio, { settings, name: edits.generated ? 'Discovery' : edits.study, playing: play.running })
+        : studio} repo="joelhoke/particle-flow">
       <span className={flowStyles.forceMarker} aria-hidden="true" hidden ref={marker} />
     </Preview>
   </PlaygroundShell>

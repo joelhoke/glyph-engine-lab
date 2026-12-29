@@ -1,0 +1,82 @@
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -169,5 +169,8 @@
+   );
+ }
++import { readGallery } from '../studioHandoff';
++
+ export default function App() {
++  const galleryPreview = useRef<{id: string; powered: boolean; playing: boolean} | null>(null);
+   const [doc, setDoc] = useState(startingDocument),
+     docRef = useRef(doc),
+@@ -489,4 +492,11 @@
+         await loadFonts();
+         const handoff = new URL(location.href).searchParams.get('handoff');
++        const controls = handoff && readGallery(({ tool, selected, color, diameter, view, powered, playing }) => {
++          const choice = toolList.find(item => item.id === tool);
++          if (!choice || !Array.isArray(selected) || !['split','design','preview'].includes(view) ||
++              typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color) || !Number.isInteger(diameter) ||
++              diameter < 2 || diameter > 20 || typeof powered !== 'boolean' || typeof playing !== 'boolean') return null;
++          return {tool: choice.id, selected, color, diameter, view, powered, playing};
++        });
+         let restored: NeonDocument | null = null;
+         let availablePresets: SavedPreset[] = [];
+@@ -512,5 +522,18 @@
+         next.nodes = next.nodes.map(regenerateText);
+         change(next);
+-        setSelected(next.nodes.filter((n) => n.kind === 'text').map((n) => n.id));
++        if (restored && controls) {
++          const { tool, selected, color, diameter, view, powered, playing } = controls;
++          setView(view);
++          setBrush({ ...tube, color, diameter });
++          setColor(color);
++          galleryPreview.current = { id: next.id, powered, playing };
++          const ids = next.nodes.filter(n => selected.includes(n.id)).map(n => n.id);
++          if (!ids.length && tool === 'select' && color === '#ff365c' && diameter === 6) {
++            const text = next.nodes.find(n => n.kind === 'text');
++            if (text) ids.push(text.id);
++          }
++          setSelected(ids);
++          chooseTool(tool);
++        } else setSelected(next.nodes.filter((n) => n.kind === 'text').map((n) => n.id));
+       } catch (e) {
+         setNotice(String(e));
+@@ -912,4 +935,5 @@
+                   ready={ready}
+                   sceneRevision={sceneRevision}
++                  initial={galleryPreview.current?.id === doc.id ? galleryPreview.current : null}
+                   onReady={(r) => {
+                     engine.current = r;
+--- a/src/components/Preview.tsx
++++ b/src/components/Preview.tsx
+@@ -9,4 +9,5 @@
+   expanded,
+   sceneRevision,
++  initial,
+   ready,
+ }: {
+@@ -16,4 +17,5 @@
+   expanded: boolean;
+   sceneRevision: number;
++  initial: { powered: boolean; playing: boolean } | null;
+   ready: boolean;
+ }) {
+@@ -23,6 +25,6 @@
+   latest.current = doc;
+   const [error, setError] = useState(''),
+-    [powered, setPowered] = useState(true),
+-    [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches),
++    [powered, setPowered] = useState(initial?.powered ?? true),
++    [playing, setPlaying] = useState(() => initial?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches),
+     running = useRef(playing);
+   running.current = playing;
+@@ -84,5 +86,8 @@
+     if (!ready) return;
+     engine.current?.setCamera(doc.camera);
+-    relight();
++    if (!sceneRevision && initial?.powered === false) {
++      engine.current?.powerOff();
++      engine.current?.render(0, false);
++    } else relight();
+   }, [ready, sceneRevision]);
+   return (

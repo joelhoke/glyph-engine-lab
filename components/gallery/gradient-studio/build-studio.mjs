@@ -1,4 +1,5 @@
 // Rebuild the original studio in a disposable checkout with the site's approved presets.
+import { stageHandoff } from '../../../scripts/studio-handoff.mjs'
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -25,6 +26,7 @@ try {
   }
   await cp(join(here, 'presets.ts'), join(stage, 'src/core/presets.ts'));
   await cp(join(here, 'presets'), join(stage, 'src/core/presets'), { recursive: true });
+  await stageHandoff(stage, 'gradient-studio');
   await brandStagedSource('gradient-studio', stage);
   execFileSync('npm', ['run', 'build:gallery'], { cwd: stage, stdio: 'inherit' });
   // Only replace generated files after both engine and editor have built.
@@ -32,6 +34,7 @@ try {
   await cp(join(stage, 'gallery-dist'), target, { recursive: true });
   await finishBranding('gradient-studio', target);
   await cp(join(stage, 'engine-dist/gradient-engine.js'), join(target, 'gradient-engine.js'));
+  await cp(join(stage, 'engine-dist/types/engine/renderer.d.ts'), join(target, 'runtime/types/engine/renderer.d.ts'));
   const hash = createHash('sha256').update(await readFile(join(target, 'gradient-engine.js'))).digest('hex').slice(0, 12);
   const runtime = join(here, 'runtime.ts');
   await writeFile(runtime, (await readFile(runtime, 'utf8')).replace(/gradient-engine\.js\?v=[a-f0-9]+/, `gradient-engine.js?v=${hash}`));

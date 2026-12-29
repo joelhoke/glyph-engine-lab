@@ -331,7 +331,8 @@ async function initialize(){
     if(existing && validate(existing))doc=existing
     else if(existing)notice('The saved project could not be loaded.')
   } catch {notice('Autosave is unavailable in this browser.')}
-  const edits=new URLSearchParams(location.hash.slice(1)).get('gallery')
+  const params=new URLSearchParams(location.hash.slice(1))
+  const edits=params.get('gallery')
   if(edits!==null) {
     try {
       const incoming=edits ? applyEdits(example,JSON.parse(edits)) : example
@@ -339,6 +340,18 @@ async function initialize(){
       // Opening the studio alone must never replace the last autosave.
       if(doc!==example)past.push(doc)
       doc=incoming
+      const next=params.get('tool')
+      if(['brush','wash','rect','frame'].includes(next)) {
+        const ink=Number(params.get('color'))
+        if(params.has('color')&&Number.isInteger(ink)&&ink>=0&&ink<PALETTES[doc.palette].ink.length)color=ink
+        for(const id of ['brush','wash','rect']) {
+          const radius=Number(params.get(id+'Radius')), opacity=Number(params.get(id+'Opacity'))
+          if(id!=='rect'&&radius>=.5&&radius<=9)brush[id].radius=radius
+          if(opacity>=1&&opacity<=100)brush[id].opacity=opacity
+        }
+        frame=next==='frame'
+        selectTool(frame?'rect':next)
+      }
     } catch {notice('Unable to open this gallery painting.')}
     window.history.replaceState(null,'',location.pathname)
   }
