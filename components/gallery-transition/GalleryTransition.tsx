@@ -224,7 +224,23 @@ export default function GalleryTransition({ children }: { children: ReactNode })
             { duration: 350, delay: Math.max(0, 160 - lead) + Math.min(60, i * 10), fill: 'both', easing: 'ease-in-out' })
           animations.push(a)
         })
-        const chrome = document.querySelectorAll(direction === 'enter' ? '.sg-dock' : '.home-gallery-heading > :not(.home-gallery-portrait), .home-project-body')
+        // The looping track has five copies of the entire catalog. Animate
+        // only the captions of the slides we actually measured on screen.
+        const chrome = [...document.querySelectorAll(direction === 'enter' ? '.sg-dock' : '.home-gallery-heading > :not(.home-gallery-portrait)')]
+        if (direction === 'leave') {
+          for (const tile of destination) {
+            const body = tile.element.parentElement?.querySelector('.home-project-body')
+            if (body) chrome.push(body)
+            // The sphere's smaller poster may be ready before the carousel's
+            // full-size version. Keep that sharp image under the incoming one.
+            const poster = source.find(t => t.id === tile.id)?.poster
+            const image = tile.element.querySelector('img')
+            if (poster && image && !image.naturalWidth) {
+              tile.element.style.setProperty('--project-preview', `url(${JSON.stringify(poster)})`)
+              image.addEventListener('load', () => tile.element.style.removeProperty('--project-preview'), { once: true })
+            }
+          }
+        }
         chrome.forEach(node => animations.push(node.animate([{ opacity: 0 }, { opacity: 1 }],
           { duration: 180, delay: 470 - lead, fill: 'both', easing: 'ease-in-out' })))
         if (direction === 'leave') {

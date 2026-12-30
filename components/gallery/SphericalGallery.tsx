@@ -5,10 +5,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useGalleryTransition } from '../gallery-transition/context'
 import { SphericalGallery } from '@joelhoke/spherical-gallery/react'
 import { createMeshBackground, PALETTES } from '@joelhoke/mesh-backgrounds'
-import type { GalleryController, GalleryItem as PackageItem, PlaceholderContext, Selection } from '@joelhoke/spherical-gallery'
+import type { CardContext, GalleryController, GalleryItem as PackageItem, PlaceholderContext, Selection } from '@joelhoke/spherical-gallery'
+import ProjectThumbnail from '../ProjectThumbnail'
 import { JH_MARK_PATHS, JH_MARK_VIEWBOX } from '../JHMarkPaths'
 import { fetchListedCreations } from '../../engine/creationClient'
-import { getProjectPreview } from '../../content/projectPreviews'
 import { APPROVED_PLAYGROUND_DEFAULTS } from '../../engine/playgroundConfig'
 import type { GalleryItem } from './galleryTypes'
 import type { GallerySelection } from './GalleryDialog'
@@ -59,49 +59,35 @@ function placeholder(context: PlaceholderContext) {
     destroy: () => mesh.destroy(),
   }
 }
-function adapt(item: GalleryItem, origin: string): PackageItem {
-  const themed = getProjectPreview(item.action.kind === 'link' ? item.action.href : undefined, item.poster)
-  const common = {
+// The package's default server grid eagerly requests the light poster for
+// every project. Share one themed <picture> between the server grid and the
+// interactive surface so the browser can select the right URL before hydration.
+const slots = {
+  card: ({ item, active }: CardContext) => <>
+    <span className="sg-media" data-project-id={item.id}>
+      <ProjectThumbnail compact src={typeof item.poster === 'string' ? item.poster : ''}
+        href={item.destination.href} preview={typeof item.preview === 'string' ? item.preview : undefined}
+        title={item.title} alt={item.alt} active={active} />
+    </span>
+    <span className="sg-caption">
+      <span>{[item.category, item.accessLabel].filter(Boolean).join(' · ')}</span>
+      <strong>{item.title}</strong>
+    </span>
+  </>,
+}
+
+function adapt(item: GalleryItem): PackageItem {
+  // GalleryDialog owns embeds and media playback. The surface needs only
+  // the native link, so learning location.origin never rebuilds all tiles.
+  return {
     id: item.id,
     title: item.title,
     category: item.category,
     accessLabel: item.requiresPassword ? 'Password required' : undefined,
     alt: item.action.kind === 'media' ? item.action.media.alt : `Preview of ${item.title}`,
-    poster: themed ? { light: themed.poster, dark: themed.darkPoster } : item.poster,
-    preview: themed ? { light: themed.video ?? item.preview ?? '', dark: themed.darkVideo } : item.preview,
-  }
-  if (item.action.kind === 'link') {
-    const href = item.action.href
-    return {
-      ...common,
-      destination: {
-        kind: 'preview',
-        href,
-        embed: origin
-          ? {
-              origin,
-              src: `${href}${href.includes('?') ? '&' : '?'}gallery-embed=1`,
-              sandbox:
-                'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-pointer-lock',
-              allow: 'fullscreen',
-            }
-          : undefined,
-      },
-    }
-  }
-  const media = item.action.media
-  return {
-    ...common,
-    destination: {
-      kind: 'preview',
-      href: media.src,
-      media: media.kind,
-      alt: media.alt,
-      poster: media.kind === 'video' ? media.poster : undefined,
-      captions: media.kind === 'video' ? media.captionsSrc : undefined,
-      caption: media.caption,
-      captionLink: media.captionAction,
-    },
+    poster: item.poster,
+    preview: item.preview,
+    destination: { kind: 'preview', href: item.action.kind === 'link' ? item.action.href : item.action.media.src },
   }
 }
 export default function PortfolioGallery({ items: initialItems }: { items: GalleryItem[] }) {
@@ -143,12 +129,12 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
     void gallery.prepareTransition()
     return () => gallery.finishTransition()
   }, [selection])
-  const [items, setItems] = useState(initialItems),
-    [origin, setOrigin] = useState('')
-  useEffect(() => setOrigin(location.origin), [])
-  useEffect(() => {
+  const [items, setItems] = useState(initialItems)
+  // The list determines tile spacing. Prioritize it over poster downloads,
+  // but only once the visitor actually enters the gallery.
+  useLayoutEffect(() => {
     let live = true
-    fetchListedCreations().then((creations) => {
+    fetchListedCreations('high').then((creations) => {
       if (!live) return
       const entries: GalleryItem[] = creations.map((c) => {
         const date = new Date(c.capturedAt * 1000).toLocaleDateString('en-US', {
@@ -186,7 +172,7 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
           },
         }
       })
-      setItems([...initialItems, ...entries])
+      setItems(entries.length ? [...initialItems, ...entries] : initialItems)
       setCatalogReady(true)
     })
     return () => {
@@ -201,7 +187,7 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
       if (item) setSelection({ item })
     }
   }, [items])
-  const catalog = useMemo(() => items.map((item) => adapt(item, origin)), [items, origin])
+  const catalog = useMemo(() => items.map(adapt), [items])
   useEffect(() => {
     if (!catalogReady) return
     // The child adapter applies catalog updates in its effect before this parent
@@ -226,6 +212,7 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
         previews={false}
         onSelect={select}
         items={catalog}
+        slots={slots}
         title="Gallery"
         sizing="viewport"
         theme="system"

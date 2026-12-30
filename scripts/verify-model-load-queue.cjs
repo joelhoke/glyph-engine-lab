@@ -28,6 +28,7 @@ assert(!starts.includes('resumed'), 'visibility can pause work before it starts'
 paused.setPriority(10); flush()
 assert.equal(starts.at(-1), 'resumed', 'visibility resumes work without a new ticket')
 assert.equal(modelLoadPriority(false, false, 'hero', 'work'), -1)
+assert.equal(modelLoadPriority(false, true, 'section', 'collaborate'), -1, 'neighboring sections wait for visibility')
 assert(modelLoadPriority(true, false, 'section', 'work') > modelLoadPriority(true, false, 'hero', 'notebook'), 'visible destination takes precedence over idle hero')
 assert(modelLoadPriority(true, true, 'hero', 'work') > modelLoadPriority(true, false, 'hero', 'notebook'), 'selected mobile object has priority')
 console.log('PASS: model queue concurrency, priority, promotion, cancellation and visibility')

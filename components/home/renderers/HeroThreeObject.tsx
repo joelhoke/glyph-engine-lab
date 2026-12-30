@@ -151,7 +151,7 @@ async function loadThree(): Promise<ThreeModules> {
   }
 }
 
-const MODELS_BASE = '/assets/home/models'
+const MODELS_BASE = '/assets/home/optimized/models'
 
 /** Shared GLTF slot pipeline: load, dispose-track, normalize (center +
  *  uniform scale), decorate, and hand back the BuiltObject contract. A
@@ -602,7 +602,7 @@ async function buildNotebookIntro(
 /** Work's secondary object; use the actual rounded screen mesh for the art. */
 async function buildWorkIphone(mods: ThreeModules): Promise<BuiltObject> {
   const { THREE } = mods
-  const model = await loadGltfModel(mods, `${MODELS_BASE}/iphone/scene.gltf`)
+  const model = await loadGltfModel(mods, '/assets/home/models/iphone/scene.gltf')
   let texture: import('three').Texture
   try {
     texture = await new THREE.TextureLoader().loadAsync('/assets/work/employee-experience-dashboard.webp')
@@ -653,7 +653,7 @@ async function buildWorkIphone(mods: ThreeModules): Promise<BuiltObject> {
 async function buildBrushVibe(mods: ThreeModules): Promise<BuiltObject> {
   const { THREE } = mods
   const { toCreasedNormals } = await import('three/examples/jsm/utils/BufferGeometryUtils.js')
-  const model = await loadGltfModel(mods, `${MODELS_BASE}/brush/scene.gltf`)
+  const model = await loadGltfModel(mods, '/assets/home/models/brush/scene.gltf')
   model.object.traverse(node => {
     if (!(node instanceof THREE.Mesh)) return
     const original = node.geometry

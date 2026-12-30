@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import GalleryHeader from '../../components/gallery/GalleryHeader'
 import SphericalGallery from '../../components/gallery/SphericalGallery'
 import { buildGalleryCatalog } from '../../components/gallery/galleryCatalog'
+import GalleryPosterStyles from '../../components/gallery/GalleryPosterStyles'
 
 export const metadata: Metadata = {
   title: 'Gallery',
@@ -11,5 +12,10 @@ export const metadata: Metadata = {
 }
 
 export default function GalleryPage() {
-  return <><GalleryHeader /><SphericalGallery items={buildGalleryCatalog()} /></>
+  const projects = buildGalleryCatalog()
+  return <>
+    <GalleryPosterStyles projects={projects} />
+    <GalleryHeader />
+    <SphericalGallery items={projects} />
+  </>
 }

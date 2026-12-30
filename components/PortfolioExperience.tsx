@@ -1576,7 +1576,9 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // Hero visibility drives canvas suspension on Home (phase 3): while the
   // hero is scrolled off screen the frame loop parks entirely. Phase 5 adds
   // menu-covered suspension as another OR condition on the same prop.
-  const [heroVisible, setHeroVisible] = useState(true)
+  // A fragment or restored history entry can land several screens below the
+  // hero. Don't start its WebGL jobs before the first visibility measurement.
+  const [heroVisible, setHeroVisible] = useState(false)
   const isHome = displayed === 'intro'
   // Full-screen menu (phase 5): reported up from SiteHeader so the shell can
   // suspend the canvas and the hero parallax while the menu covers them
@@ -1987,19 +1989,22 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
       viewport.style.height = `${Math.round(heroNode.getBoundingClientRect().height)}px`
     }
     measure()
-    let observer: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(measure)
-      observer.observe(heroNode)
-    }
-    return () => observer?.disconnect()
+    if (typeof ResizeObserver === 'undefined') return
+    // The canvas observes its own bounds. Writing its height during the
+    // hero's resize notification can invalidate that same pass in WebKit.
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    })
+    observer.observe(heroNode)
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [displayed, heroNode])
 
-  // Hero visibility, plumbed for a later phase (canvas suspension while the
-  // hero is off screen) — surfaced as a data attribute for now.
+  // Share the same visibility gate for the glyph field and the model queue.
   useEffect(() => {
     if (displayed !== 'intro' || !heroNode) return
-    if (typeof IntersectionObserver === 'undefined') return
+    if (typeof IntersectionObserver === 'undefined') { setHeroVisible(true); return }
     const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting))
     observer.observe(heroNode)
     return () => observer.disconnect()

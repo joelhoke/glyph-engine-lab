@@ -48,8 +48,8 @@ export function createModelLoadQueue(limit = 2, defer: (run: () => void) => void
 export const homeModelLoads = createModelLoadQueue()
 
 export function modelLoadPriority(active: boolean, highlighted: boolean, presentation: 'hero' | 'section', variant: string) {
-  if (presentation === 'section') return active ? 30 : 5
   if (!active) return -1
+  if (presentation === 'section') return 30
   if (highlighted) return 40
   return variant === 'notebook' ? 15 : variant === 'work' ? 14 : 10
 }

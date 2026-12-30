@@ -370,12 +370,12 @@ try {
       const name = colorScheme === 'light' ? 'kaleidoscope' : 'kaleidoscope-dark'
       if (colorScheme === 'light') await card.hover()
       else await card.focus()
-      await page.waitForFunction(({ el, name }) => {
+      await page.waitForFunction(({ el, name, route }) => {
         const image = el.querySelector('img'), video = el.querySelector('video')
-        return image?.naturalWidth && new URL(image.currentSrc).pathname === '/assets/gallery/' + name + '.webp' &&
+        return image?.naturalWidth && new URL(image.currentSrc).pathname === `/assets/gallery/${route === '/' ? '' : 'tiles/'}${name}.webp` &&
           video && !video.paused && video.currentTime > .15 && Number(getComputedStyle(video).opacity) > .9 &&
           new URL(video.currentSrc).pathname === '/assets/gallery/previews/' + name + '.mp4' && video.duration === 8
-      }, { el: await card.elementHandle(), name })
+      }, { el: await card.elementHandle(), name, route })
       await page.mouse.move(0, 0)
     }
     await page.emulateMedia({ reducedMotion: 'reduce' })

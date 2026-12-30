@@ -47,14 +47,7 @@ async function main() {
     try {
       const page = await browser.newPage({ viewport: { width: 1470, height: 1000 } })
       const errors = []
-      page.on('pageerror', error => {
-        // The full homepage also emits this browser notification on main
-        // during desktop/mobile resizing. Keep it visible without failing
-        // the carousel regression; all other page errors remain failures.
-        if (error.message === 'ResizeObserver loop completed with undelivered notifications.') {
-          console.warn(`${name}: existing homepage resize notification: ${error.message}`)
-        } else errors.push(error.message)
-      })
+      page.on('pageerror', error => errors.push(error.message))
       await page.goto(base)
       await page.evaluate(() => document.fonts.ready)
       const center = async () => {

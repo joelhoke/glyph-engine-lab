@@ -129,16 +129,16 @@ const workFeatures: HomeFeature[] = WORK_STORIES.filter(
 export const HOME_CONTENT: HomeContent = {
   // Pencil-sketch SpriteSamples head and hands, tinted site blue at rest.
   portrait: {
-    src: '/assets/home/sprites/pencil/head-center.png',
+    src: '/assets/home/optimized/sprites/pencil/head-center.webp',
     alt: 'A portrait of Joel Hoke, in blue pencil sketch at rest and watercolor during interaction',
     width: 640,
     height: 800,
-    spritePath: '/assets/home/sprites/pencil',
-    watercolorPath: '/assets/home/sprites/watercolor',
+    spritePath: '/assets/home/optimized/sprites/pencil',
+    watercolorPath: '/assets/home/optimized/sprites/watercolor',
     tone: { mode: 'monotone', color: '#3B9EC8' },
     hands: {
-      left: { src: '/assets/home/sprites/pencil/hand-left.png', flexSrc: '/assets/home/sprites/pencil/hand-left-flex.png', watercolorSrc: '/assets/home/sprites/watercolor/hand-left.png', watercolorFlexSrc: '/assets/home/sprites/watercolor/hand-left-flex.png', alt: '', width: 560, height: 545 },
-      right: { src: '/assets/home/sprites/pencil/hand-right.png', flexSrc: '/assets/home/sprites/pencil/hand-right-flex.png', watercolorSrc: '/assets/home/sprites/watercolor/hand-right.png', watercolorFlexSrc: '/assets/home/sprites/watercolor/hand-right-flex.png', alt: '', width: 560, height: 492 },
+      left: { src: '/assets/home/optimized/sprites/pencil/hand-left.webp', flexSrc: '/assets/home/optimized/sprites/pencil/hand-left-flex.webp', watercolorSrc: '/assets/home/optimized/sprites/watercolor/hand-left.webp', watercolorFlexSrc: '/assets/home/optimized/sprites/watercolor/hand-left-flex.webp', alt: '', width: 560, height: 545 },
+      right: { src: '/assets/home/optimized/sprites/pencil/hand-right.webp', flexSrc: '/assets/home/optimized/sprites/pencil/hand-right-flex.webp', watercolorSrc: '/assets/home/optimized/sprites/watercolor/hand-right.webp', watercolorFlexSrc: '/assets/home/optimized/sprites/watercolor/hand-right-flex.webp', alt: '', width: 560, height: 492 },
     },
   },
   introduction: SITE_IDENTITY.positioning,

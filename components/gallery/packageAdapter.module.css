@@ -11,6 +11,16 @@
 .root :global(.sg-tile) {
   border-color: var(--color-border-subtle);
 }
+/* Leave the gallery's native link as the hit target. A click inside the
+   React portal otherwise bubbles to the page before the gallery sees it. */
+.root :global(.sg-media) {
+  pointer-events: none;
+}
+.root :global(.sg-tile:has(> span:empty)) {
+  background-image: var(--project-preview, none);
+  background-position: center;
+  background-size: cover;
+}
 /* Use the extra paper below the monograms for the overlaid caption. */
 .root :global(.sg-tile[href="/gallery/jh-through-the-decades"] .sg-media) :is(img, video) {
   object-position: center bottom;

@@ -15,7 +15,7 @@ execFileSync(path.join(root, 'node_modules/.bin/tsc'), [
   'components/home/renderers/phoneModelKeys.ts',
   'components/home/renderers/phoneKeyFeedback.ts',
   'components/home/renderers/screenProjection.ts',
-  '--outDir', out, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck',
+  '--outDir', out, '--module', 'commonjs', '--target', 'es2020', '--esModuleInterop', '--resolveJsonModule', '--skipLibCheck',
 ], { cwd: root, stdio: 'inherit' })
 const { dockWeights, dockPosition } = require(path.join(out, 'components/home/heroDock.js'))
 const { createPhoneHinge } = require(path.join(out, 'components/home/renderers/phoneHinge.js'))

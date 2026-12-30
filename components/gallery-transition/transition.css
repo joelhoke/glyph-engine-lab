@@ -8,10 +8,11 @@
 html[data-gallery-morph=enter][data-gallery-morph-phase=animate] .gallery-morph-tile[data-project="jh-through-the-decades"] img,
 html[data-gallery-morph=leave]:not([data-gallery-morph-phase]) .gallery-morph-tile[data-project="jh-through-the-decades"] img { object-position: center bottom; }
 .gallery-morph-placeholder { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; color: var(--color-text); }
+.gallery-morph-placeholder::after { content: ''; position: absolute; inset: 0; background: var(--project-preview, none) center / cover; }
 [data-morph-hidden] { opacity: 0 !important; }
 html[data-gallery-morph] .home-project-image * { animation-play-state: paused !important; }
 html[data-gallery-morph] .home-project-image video { visibility: hidden; }
-html[data-gallery-morph=enter] :is(.home-gallery-heading, .home-project-body) { animation: gallery-morph-exit 120ms ease both; }
+html[data-gallery-morph=enter] :is(.home-gallery-heading, [data-morph-hidden] + .home-project-body) { animation: gallery-morph-exit 120ms ease both; }
 @keyframes gallery-morph-exit { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .gallery-morph-layer { display: none; }

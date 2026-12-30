@@ -192,10 +192,10 @@ async function checkCard(page, home, shot) {
   for (const theme of ['light', 'dark']) {
     const slug = theme === 'light' ? 'inkblot' : 'inkblot-dark'
     await page.emulateMedia({ colorScheme: theme })
-    await page.waitForFunction(({ el, slug }) => {
+    await page.waitForFunction(({ el, slug, home }) => {
       const img = el.querySelector('img')
-      return img.naturalWidth && new URL(img.currentSrc).pathname === '/assets/gallery/' + slug + '.webp'
-    }, { el: await card.elementHandle(), slug })
+      return img.naturalWidth && new URL(img.currentSrc).pathname === `/assets/gallery/${home ? '' : 'tiles/'}${slug}.webp`
+    }, { el: await card.elementHandle(), slug, home })
     await card.hover()
     assert(await card.locator('video').evaluateAll(list => list.every(v => v.paused)))
     await shot(name + '-' + theme)

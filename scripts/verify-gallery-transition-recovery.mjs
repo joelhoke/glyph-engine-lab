@@ -9,7 +9,7 @@ try {
     const page = await context.newPage(), errors = []
     page.on('pageerror', e => errors.push(e.message))
     if (scenario === 'slow') await page.route(/\/gallery\.txt/, async route => { await new Promise(r => setTimeout(r, 900)); await route.continue() })
-    if (scenario === 'failed-images') await page.route(/\/assets\/gallery\/previews\/.*\.webp/, route => route.abort())
+    if (scenario === 'failed-images') await page.route(/\/assets\/gallery\/(?:tiles\/)?previews\/.*\.webp/, route => route.abort())
     await page.goto(`${base}/${scenario === 'direct' ? 'gallery' : '#home/gallery'}`)
     if (scenario === 'direct') {
       await page.locator('.sg-surface').waitFor()

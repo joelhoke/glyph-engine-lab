@@ -9,7 +9,7 @@ try {
   execFileSync(path.join(root, 'node_modules/.bin/tsc'), [
     'components/home/mobileHero.ts', 'components/home/HomeHero.tsx', 'engine/homeNavigation.ts',
     '--outDir', out, '--module', 'commonjs', '--target', 'es2020', '--jsx', 'react-jsx',
-    '--esModuleInterop', '--skipLibCheck',
+    '--esModuleInterop', '--resolveJsonModule', '--skipLibCheck',
   ], { cwd: root, stdio: 'inherit' })
   const { bindMobileHeroTouch, mobileSwipeStep, nextMobileSlot, mobileDockWeights, mobileDockScale, mobileDockSpacing, mobileCompositionScale, mobileSlotAction, createMobileCarouselClock, MOBILE_INITIAL_SLOT } = require(path.join(out, 'components/home/mobileHero.js'))
   const { HOME_CONTENT, HOME_SECTIONS } = require(path.join(out, 'content/home.js'))

@@ -37,6 +37,27 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
   const [reduced, setReduced] = useState(true)
   const [visible, setVisible] = useState(true)
   useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    // Native lazy loading can wait until a slide crosses the overflow clip
+    // in WebKit. Warm one screen on either side, only near this section.
+    const slides = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const image = entry.target.querySelector('img')
+        if (image) image.loading = 'eager'
+        slides.unobserve(entry.target)
+      }
+    }, { root: track, rootMargin: '0px 100%' })
+    const section = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      section.disconnect()
+      for (const slide of track.children) slides.observe(slide)
+    }, { rootMargin: '500px 0px' })
+    section.observe(track)
+    return () => { section.disconnect(); slides.disconnect() }
+  }, [copiesBefore, projects])
+  useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     const updateMotion = () => setReduced(motion.matches)
     const updateVisibility = () => setVisible(!document.hidden)

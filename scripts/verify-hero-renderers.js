@@ -22,7 +22,7 @@ try {
   fs.rmSync(tmpDir, { recursive: true, force: true })
   fs.mkdirSync(tmpDir, { recursive: true })
   execSync(
-    `npx tsc components/home/HeroObject.tsx --outDir "${tmpDir}" --module commonjs --target es2020 --jsx react-jsx --strict false --esModuleInterop true --moduleResolution node --skipLibCheck`,
+    `npx tsc components/home/HeroObject.tsx --outDir "${tmpDir}" --module commonjs --target es2020 --jsx react-jsx --strict false --esModuleInterop true --moduleResolution node --resolveJsonModule --skipLibCheck`,
     { stdio: 'inherit', cwd: projectRoot },
   )
 } catch (error) {

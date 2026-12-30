@@ -95,9 +95,9 @@ function toListedCreation(value: unknown): ListedCreation | null {
 }
 
 /** GET the visitor's saved creations. Returns [] on any error. */
-export async function fetchListedCreations(): Promise<ListedCreation[]> {
+export async function fetchListedCreations(priority: RequestPriority = 'auto'): Promise<ListedCreation[]> {
   try {
-    const res = await fetch('/api/creations')
+    const res = await fetch('/api/creations', { priority })
     if (!res.ok) return []
     const data: unknown = await res.json()
     // Accept either a bare array or a { creations: [...] } envelope.

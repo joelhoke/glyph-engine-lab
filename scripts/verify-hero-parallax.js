@@ -18,7 +18,7 @@ try {
   fs.rmSync(tmpDir, { recursive: true, force: true })
   fs.mkdirSync(tmpDir, { recursive: true })
   execSync(
-    `npx tsc components/home/useHeroParallax.ts components/home/handMotion.ts --outDir "${tmpDir}" --module commonjs --target es2020 --jsx react-jsx --strict false --esModuleInterop true --moduleResolution node`,
+    `npx tsc components/home/useHeroParallax.ts components/home/handMotion.ts --outDir "${tmpDir}" --module commonjs --target es2020 --jsx react-jsx --strict false --esModuleInterop true --moduleResolution node --resolveJsonModule`,
     { stdio: 'inherit', cwd: projectRoot },
   )
 } catch (error) {
