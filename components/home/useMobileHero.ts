@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent, MouseEvent, KeyboardEvent } from 'react'
 import type { HeroSlotId } from '../../content/home'
+import { DOCK_SLOTS } from './heroDock'
 import { bindMobileHeroTouch, createMobileCarouselClock, MOBILE_INITIAL_SLOT, mobileCompositionScale, mobileSlotAction, mobileSwipeStep, nextMobileSlot } from './mobileHero'
 
 export function useMobileHero(hero: HTMLElement | null, active: boolean) {
@@ -91,7 +92,7 @@ export function useMobileHero(hero: HTMLElement | null, active: boolean) {
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       if (!mobile || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
       event.preventDefault()
-      const next = event.key === 'Home' ? 'work' : event.key === 'End' ? 'gallery'
+      const next = event.key === 'Home' ? DOCK_SLOTS[0] : event.key === 'End' ? DOCK_SLOTS[DOCK_SLOTS.length - 1]
         : nextMobileSlot(selected, event.key === 'ArrowRight' ? 1 : -1)
       select(next)
       const target = event.currentTarget.querySelector<HTMLElement>(

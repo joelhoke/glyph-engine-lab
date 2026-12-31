@@ -1,21 +1,14 @@
 'use client'
 
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { prepareWithSegments, layoutNextLine } from '@chenglou/pretext'
 import { createPointerListeners } from '../engine/Pointer'
 import { createFrameLoop, FrameLoop } from '../engine/frameLoop'
-import {
-  MeshBgs,
-  ParagraphTarget,
-  Particle,
-  UnassignedGlyphBehavior,
-} from '../engine/types'
+import { MeshBgs, Particle } from '../engine/types'
 import {
   DAMP,
   LOGO_PATHS,
   LOGO_TARGET_STEP,
   SPRING,
-  TYPEWRITER_CPS,
   defaultSceneState,
 } from '../engine/constants'
 import { loadSvgTargets, SourceLayoutConfig } from '../engine/svgTargetSource'
@@ -216,8 +209,6 @@ type SequenceDiagnostics = {
 
 type SceneDiagnostics = SceneDiagnosticsSnapshot
 
-type SceneMode = 'svg' | 'paragraph'
-
 /** Viewport-relative rect (CSS px) that bounds the source target field — the
  *  mobile Work glyph stage. Null = the field fits the full viewport. */
 export type SceneTargetRegion = {
@@ -226,9 +217,6 @@ export type SceneTargetRegion = {
   width: number
   height: number
 }
-
-const QUOTE = "Voilà! In view, a humble vaudevillian veteran cast vicariously as both victim and villain by the vicissitudes of Fate... you may call me 'V'."
-const FULL_TEXT = Array(25).fill(QUOTE).join(' ')
 
 const RESIZE_DEBOUNCE_MS = 150
 
@@ -510,12 +498,8 @@ function SceneCanvasInternal(
     gradient: CanvasGradient
   } | null>(null)
   const particlesRef = useRef<Particle[]>([])
-  const paragraphTargetsRef = useRef<ParagraphTarget[]>([])
+  const spawnPointRef = useRef<{ x: number; y: number } | null>(null)
   const sourceCharsRef = useRef<string[]>([])
-  const logoTargetsRef = useRef<{ tx: number; ty: number }[]>([])
-  const preparedTextRef = useRef<any>(null)
-  const totalCharsRef = useRef(0)
-  const typewriterStartRef = useRef<number>(0)
   // The frame loop's scheduler (engine/frameLoop.ts) — owns the pending rAF
   // handle and the parked invariants; installed by the loop effect below.
   const frameLoopRef = useRef<FrameLoop | null>(null)
@@ -528,7 +512,6 @@ function SceneCanvasInternal(
   const suspendedRef = useRef(suspended)
   const interactionModeRef = useRef(interactionMode)
   const mouseRRef = useRef(defaultSceneState.mouseR)
-  const sceneModeRef = useRef<SceneMode>('svg')
   // Immutable base target field (typed arrays from the one-time rasterization)
   // plus the effective field the draw loop reads. Motion Off points the active
   // arrays straight at the base; organic/creature modes point them at the
@@ -558,7 +541,6 @@ function SceneCanvasInternal(
   const motionBuffersYRef = useRef<Float32Array>(new Float32Array(0))
   const creatureTopologyRef = useRef<CreatureTopology | null>(null)
   const svgTargetMapRef = useRef<Int32Array>(new Int32Array(0))
-  const sceneStartRef = useRef<number>(0)
   const reducedMotionRef = useRef(false)
   // Theme (feature/light-dark): the active theme mirror read by the target
   // builders, plus the cross-fade state — a single reusable snapshot canvas
@@ -574,7 +556,6 @@ function SceneCanvasInternal(
   const ambientWipeStartRef = useRef(0)
   const ambientWipeDirectionRef = useRef<'next' | 'prev'>('next')
   const onAmbientWipeEndRef = useRef(onAmbientWipeEnd)
-  const unassignedBehaviorRef = useRef<UnassignedGlyphBehavior>('hidden')
   const tuningModeRef = useRef<boolean>(false)
   // Stable prop mirrors: every source rebuild reads the latest selection and
   // layout from these refs, so the mount-time ResizeObserver (and any
@@ -837,8 +818,7 @@ function SceneCanvasInternal(
   // (byte-identical hover), grown by the drag ease while pressed.
   const effectiveMouseRRef = useRef(mouseR)
 
-  const [fontSize, setFontSize] = useState(defaultSceneState.fontSize)
-  const [textAmount, setTextAmount] = useState(defaultSceneState.textAmount)
+  const fontSize = defaultSceneState.fontSize
 
   const glyphSizePt = clampGlyphPointSize(
     playgroundConfig?.glyphSizePt ?? APPROVED_PLAYGROUND_DEFAULTS.glyphSizePt,
@@ -848,10 +828,8 @@ function SceneCanvasInternal(
   // The effective size honors the mobile 8pt cap for non-Vibe scenes; it is
   // resolved from the live viewport at read time (applyEffectiveGlyphSize,
   // called by resizeScene and the config effect), so breakpoint crossings
-  // stay correct. fontSize above remains the fixed 12pt base for ambient
-  // typography and the paragraph fallback.
+  // stay correct. Ambient typography keeps its fixed 12pt base.
   const fontRef = useRef(`400 ${glyphSizePt}px ${glyphFont}`)
-  const lineHeightRef = useRef(resolveGlyphLineHeight(glyphSizePt))
   const glyphSizeRef = useRef(glyphSizePt)
   const effectiveGlyphSizeRef = useRef(glyphSizePt)
 
@@ -953,8 +931,8 @@ function SceneCanvasInternal(
 
   // Point size is structural: when the effective size changes, the source
   // field re-samples through the standard rebuild path (targets rebuilt,
-  // normalized paint replayed inside applyMotionField). The font/line-height
-  // refs update immediately, so the frame loop's ctx.font follows next frame.
+  // normalized paint replayed inside applyMotionField). The font ref updates
+  // immediately, so the frame loop's ctx.font follows next frame.
   useEffect(() => {
     glyphSizeRef.current = glyphSizePt
     const prevSize = effectiveGlyphSizeRef.current
@@ -1204,14 +1182,8 @@ function SceneCanvasInternal(
     }
     rebuildSvgTimeoutRef.current = window.setTimeout(() => {
       rebuildSvgTimeoutRef.current = null
-      if (sceneModeRef.current === 'svg') {
-        buildSvgTargets()
-      } else {
-        buildSvgTargets().then(() => {
-          // Keep targets warm for the next time the mode switches back.
-        })
-      }
-    }, 150)
+      buildSvgTargets()
+    }, RESIZE_DEBOUNCE_MS)
   }
 
   useEffect(() => {
@@ -1220,11 +1192,6 @@ function SceneCanvasInternal(
     weatherRepelRef.current = weatherRepelMult
     sourceLayoutRef.current = sourceLayout
   }, [])
-
-  const getActiveText = () => {
-    const len = Math.max(1, Math.round(FULL_TEXT.length * textAmount))
-    return FULL_TEXT.substring(0, len)
-  }
 
   // The observed canvas-container size is the source of truth; the window
   // dimensions are only a fallback until the ResizeObserver has reported.
@@ -1244,7 +1211,6 @@ function SceneCanvasInternal(
       getViewportSize().width,
     )
     effectiveGlyphSizeRef.current = size
-    lineHeightRef.current = resolveGlyphLineHeight(size)
     fontRef.current = `400 ${size}px ${playgroundConfigRef.current.glyphFont}`
   }
 
@@ -1258,11 +1224,14 @@ function SceneCanvasInternal(
         resolveGlyphSamplingScale(effectiveGlyphSizeRef.current),
     )
 
-  const ensureParticleCount = (count: number) => {
+  const ensureParticleCount = () => {
     const particles = particlesRef.current
-    const fallback = paragraphTargetsRef.current[0]
+    const spawn = spawnPointRef.current
     const random = glyphRandomRef.current
     const viewport = getViewportSize()
+    // Size the pool to the active field, retaining the minimum for sparse
+    // sources. Every extra particle would also enter the collision grid.
+    const count = Math.max(activeCountRef.current, 120)
     // Mobile budget: cap the live population on small viewports (unassigned
     // targets simply stay dark, per the existing assignment behavior). The
     // adaptive quality tier composes its own glyph cap through min().
@@ -1273,8 +1242,8 @@ function SceneCanvasInternal(
     )
     while (particles.length < budgeted) {
       const i = particles.length
-      const tx = fallback ? fallback.tx : viewport.width * 0.5
-      const ty = fallback ? fallback.ty : viewport.height * 0.5
+      const tx = spawn?.x ?? viewport.width * 0.5
+      const ty = spawn?.y ?? viewport.height * 0.5
       particles.push({
         char: sourceCharsRef.current[i % Math.max(1, sourceCharsRef.current.length)] || ' ',
         tx,
@@ -1289,49 +1258,6 @@ function SceneCanvasInternal(
       })
     }
     if (particles.length > budgeted) particles.length = budgeted
-  }
-
-  const buildParagraphTargets = () => {
-    const ctx = ctxRef.current
-    if (!ctx) return
-    const text = getActiveText()
-    // Never touch sourceCharsRef here: it is owned by the playground-config
-    // effect (the scene's glyph text). This builder runs inside resizeScene,
-    // and clobbering the chars with the paragraph default made source scenes
-    // render the fallback quote after any region/resize rebuild. Paragraph
-    // mode draws its own per-target chars, so it does not need the write.
-    preparedTextRef.current = prepareWithSegments(text, fontRef.current)
-    paragraphTargetsRef.current = []
-    ctx.font = fontRef.current
-    const W = getViewportSize().width
-    const baseWidth = W * 0.78
-    const marginLeft = W * 0.11
-    const startY = 40
-    let cursor = { segmentIndex: 0, graphemeIndex: 0 }
-    let lineIndex = 0
-    while (true) {
-      const line = layoutNextLine(preparedTextRef.current, cursor, baseWidth)
-      if (!line) break
-      const y = startY + lineIndex * lineHeightRef.current
-      let xOffset = 0
-      for (let ci = 0; ci < line.text.length; ci += 1) {
-        const ch = line.text[ci]
-        const charW = ctx.measureText(ch).width
-        const tx = marginLeft + xOffset + charW * 0.5
-        const ty = y + lineHeightRef.current * 0.5
-        paragraphTargetsRef.current.push({
-          char: ch,
-          tx,
-          ty,
-          row: lineIndex,
-          hue: (lineIndex * 18 + ci * 0.75) % 360,
-        })
-        xOffset += charW
-      }
-      cursor = line.end
-      lineIndex += 1
-      if (lineIndex > 600) break
-    }
   }
 
   // --- Ambient layer (weather/matrix overlay) --------------------------------
@@ -1448,12 +1374,6 @@ function SceneCanvasInternal(
         normY: new Float32Array([0.5]),
       }
     }
-    // Keep the legacy object-array ref warm for matrix/weather sizing.
-    const targets: { tx: number; ty: number }[] = new Array(field.x.length)
-    for (let i = 0; i < field.x.length; i += 1) {
-      targets[i] = { tx: field.x[i], ty: field.y[i] }
-    }
-    logoTargetsRef.current = targets
     return field
   }
 
@@ -1672,9 +1592,8 @@ function SceneCanvasInternal(
   // into place (replacing the old snap-to-centroid spring-out). Called at
   // progress 0 — where every glyph's staggered fade is 0 — so the outgoing
   // scene disappears cleanly and the new one renders in place instead of
-  // spring-morphing from the previous scene's positions. Unassigned glyphs
-  // (ambient wanderers with no target) are left alone — snapping them to the
-  // centroid would read as a miniature centroid spring-out on every reveal.
+  // spring-morphing from the previous scene's positions. Hidden, unassigned
+  // glyphs are left alone.
   // Allocation-free; positions and velocities only.
   const resetParticlesToRevealPose = () => {
     // The pose tracks the CURRENT reveal progress: full rise at progress 0,
@@ -1789,13 +1708,7 @@ function SceneCanvasInternal(
       activeSourceColorsRef.current = baseColorsRef.current
       activeCountRef.current = baseCountRef.current
     }
-    ensureParticleCount(
-      Math.max(
-        paragraphTargetsRef.current.length,
-        activeCountRef.current,
-        120,
-      ),
-    )
+    ensureParticleCount()
     buildSvgTargetAssignment()
     // A fresh field landing mid-reveal re-seeds the population into the
     // (progress-scaled) rise pose so the field renders in place. Progress is
@@ -1817,10 +1730,7 @@ function SceneCanvasInternal(
       glyphCount: particlesRef.current.length,
       assignedCount,
       unassignedCount: particlesRef.current.length - assignedCount,
-      hiddenCount:
-        unassignedBehaviorRef.current === 'hidden'
-          ? particlesRef.current.length - assignedCount
-          : 0,
+      hiddenCount: particlesRef.current.length - assignedCount,
     })
     // Quality may have been re-resolved against a new viewport (resize); keep
     // the reported requested/effective values in sync.
@@ -2829,47 +2739,16 @@ function SceneCanvasInternal(
     }
   }
 
-  const activateSceneMode = (mode: SceneMode) => {
-    sceneModeRef.current = mode
-    if (mode === 'svg') {
-      sceneStartRef.current = performance.now()
-    }
-    patchDiagnostics({
-      mode,
-      glyphCount: particlesRef.current.length,
-      assignedCount: countAssignedTargets(),
-    })
-    renderOnceRef.current()
-  }
-
-  const getLogoTarget = (index: number) => {
-    const targets = logoTargetsRef.current
-    if (targets.length === 0) {
-      const viewport = getViewportSize()
-      return { tx: viewport.width * 0.5, ty: viewport.height * 0.5 }
-    }
-    return targets[index % targets.length]
-  }
-
-  const getAmbientTarget = (p: Particle, index: number, now: number) => {
-    if (paragraphTargetsRef.current[index]) {
-      return {
-        tx: paragraphTargetsRef.current[index].tx,
-        ty: paragraphTargetsRef.current[index].ty,
-      }
-    }
-    const jitter = Math.sin(now * 0.001 + index) * 18
-    const drift = Math.cos(now * 0.0013 + index) * 18
-    return {
-      tx: p.x + jitter,
-      ty: p.y + drift,
-    }
-  }
-
   const resizeScene = () => {
     const canvas = canvasRef.current
     const ctx = ctxRef.current
     if (!canvas || !ctx) return
+    // This pass uses the latest source and layout refs, including on mount.
+    // A queued source refresh would rasterize the same viewport a second time.
+    if (rebuildSvgTimeoutRef.current !== null) {
+      window.clearTimeout(rebuildSvgTimeoutRef.current)
+      rebuildSvgTimeoutRef.current = null
+    }
     // Settle any in-progress paint stroke before the field is rebuilt.
     if (activeStrokeRef.current) endPaintStroke()
     // The adaptive quality controller ignores the window this resize lands in.
@@ -2886,45 +2765,44 @@ function SceneCanvasInternal(
     }
     if (pondFormationRef.current) resetPondFormationTracker(pondFormationRef.current)
     // Breakpoint crossings change the effective size (mobile cap); refresh
-    // the font/line-height/sampling refs before the field rebuilds below.
+    // the font and sampling refs before the field rebuilds below.
     applyEffectiveGlyphSize()
     const pixelRatio = Math.min(
       resolveRenderPixelRatio(window.devicePixelRatio || 1),
       qualityBudgetRef.current.renderPixelRatioCap,
     )
     pixelRatioRef.current = pixelRatio
-    let contentH = H
-    if (sceneModeRef.current === 'paragraph' && paragraphTargetsRef.current.length > 0) {
-      const lastTarget = paragraphTargetsRef.current[paragraphTargetsRef.current.length - 1]
-      contentH = Math.max(H, lastTarget.ty + lineHeightRef.current * 2)
-    }
     // Writing canvas dimensions CLEARS the bitmap, so only write on an
     // actual size change — resizeScene also fires for glyph-stage region
     // refits and observer storms where the viewport never changed, and every
     // redundant write used to blank the field for a frame (visible flash).
     const nextWidth = W * pixelRatio
-    const nextHeight = contentH * pixelRatio
+    const nextHeight = H * pixelRatio
     if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
       canvas.width = nextWidth
       canvas.height = nextHeight
       canvas.style.width = `${W}px`
-      canvas.style.height = `${contentH}px`
+      canvas.style.height = `${H}px`
       ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
     }
     // Drop the lazy weather mood backdrops: the active preset's canvas is
     // re-rasterized at the new size on its next draw (getMeshBg).
     meshBgsRef.current = null
-    buildParagraphTargets()
-    buildSvgTargets()
-    ensureParticleCount(Math.max(paragraphTargetsRef.current.length, activeCountRef.current, 120))
-    rebuildAmbientField()
-    if (sceneModeRef.current === 'svg') {
-      buildSvgTargetAssignment()
-      patchDiagnostics({
-        glyphCount: particlesRef.current.length,
-        assignedCount: countAssignedTargets(),
-      })
+    // Preserve the original spring origin (the first character of the old
+    // typewriter layout) with one measurement, independent of field size.
+    ctx.font = fontRef.current
+    spawnPointRef.current = {
+      x: W * 0.11 + ctx.measureText('V').width * 0.5,
+      y: 40 + resolveGlyphLineHeight(effectiveGlyphSizeRef.current) * 0.5,
     }
+    buildSvgTargets()
+    ensureParticleCount()
+    rebuildAmbientField()
+    buildSvgTargetAssignment()
+    patchDiagnostics({
+      glyphCount: particlesRef.current.length,
+      assignedCount: countAssignedTargets(),
+    })
     renderOnceRef.current()
   }
 
@@ -3390,9 +3268,7 @@ function SceneCanvasInternal(
       ? undefined
       : paintedColorsRef.current
 
-    const behavior = unassignedBehaviorRef.current
     const reducedMotion = reducedMotionRef.current
-    const sceneTime = reducedMotion ? sceneStartRef.current : now
     // Private Pond: hard viewport boundaries for every visible glyph. One
     // cheap gate per frame — a disabled/absent pond config skips the pass
     // entirely, leaving the scene byte-identical. The formation tracker
@@ -3412,19 +3288,12 @@ function SceneCanvasInternal(
     for (let i = 0; i < particles.length; i += 1) {
       const p = particles[i]
       const targetIndex = map[i]
-      const assigned = targetIndex >= 0 && targetIndex < targetCount
-      if (!assigned) {
-        if (behavior === 'hidden') {
-          hiddenCount += 1
-          continue
-        }
-        const ambient = getAmbientTarget(p, i, sceneTime)
-        p.tx = ambient.tx
-        p.ty = ambient.ty
-      } else {
-        p.tx = targetsX[targetIndex]
-        p.ty = targetsY[targetIndex]
+      if (targetIndex < 0 || targetIndex >= targetCount) {
+        hiddenCount += 1
+        continue
       }
+      p.tx = targetsX[targetIndex]
+      p.ty = targetsY[targetIndex]
       // Field reveal: while a reveal is running, every glyph target carries
       // the vertical rise offset — t' = t + (0, rise·(1 − ease(progress))) —
       // so the field rises into place through the springs. Only the glyph
@@ -3502,41 +3371,6 @@ function SceneCanvasInternal(
     // Per-frame counts live in refs; React sees them via the throttled push.
     visibleCountRef.current = visibleCount
     hiddenCountRef.current = hiddenCount
-  }
-
-  const drawParagraph = (now: number, revealedChars: number) => {
-    const canvas = canvasRef.current
-    if (!canvas || !ctxRef.current) return
-    const ctx = ctxRef.current
-    const cW = canvas.width / pixelRatioRef.current
-    const cH = canvas.height / pixelRatioRef.current
-    ctx.fillStyle = 'rgba(10, 10, 10, 1)'
-    ctx.fillRect(0, 0, cW, cH)
-    const visible = Math.min(revealedChars, paragraphTargetsRef.current.length, particlesRef.current.length)
-    const pointer = getPointerForFrame()
-    for (let i = 0; i < visible; i += 1) {
-      const t = paragraphTargetsRef.current[i]
-      const p = particlesRef.current[i]
-      p.char = t.char
-      p.tx = t.tx
-      p.ty = t.ty
-      p.row = t.row
-      p.hue = t.hue
-      p.head = false
-      simulateParticle(p, pointer)
-      const homeDist = Math.sqrt((p.x - p.tx) ** 2 + (p.y - p.ty) ** 2)
-      const alpha = Math.max(0.35, 1 - homeDist / 280)
-      const hue = (p.hue + now * 0.015) % 360
-      ctx.fillStyle = `hsla(${hue}, 70%, 75%, ${alpha})`
-      ctx.fillText(p.char, p.x, p.y)
-    }
-    if (Math.floor((now - typewriterStartRef.current) / 500) % 2 === 0 && revealedChars < paragraphTargetsRef.current.length) {
-      const last = paragraphTargetsRef.current[revealedChars - 1]
-      ctx.fillStyle = 'hsla(0, 0%, 85%, 0.85)'
-      ctx.fillRect(last.tx + fontSize * 0.25, last.ty - lineHeightRef.current * 0.5 + 2, 2, lineHeightRef.current - 4)
-    }
-    visibleCountRef.current = visible
-    hiddenCountRef.current = particlesRef.current.length - visible
   }
 
   // --- Ambient layer frame integration ---------------------------------------
@@ -4011,9 +3845,6 @@ function SceneCanvasInternal(
 
     resizeScene()
 
-    setFontSize(12)
-    activateSceneMode('svg')
-
     // Adaptive quality: anchor the warm-up clock and the mobile start tier to
     // the real viewport, then adopt the initial budgets.
     qualityControllerRef.current = createQualityController({
@@ -4077,7 +3908,6 @@ function SceneCanvasInternal(
       // accumulate no time delta) and ambient targets derive from the frame
       // clock, so resuming after a park never flings glyphs.
       const frameStart = performance.now()
-      const revealedChars = Math.min(totalCharsRef.current, Math.floor((now - typewriterStartRef.current) / 1000 * TYPEWRITER_CPS))
       ctx.font = fontRef.current
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
@@ -4130,9 +3960,7 @@ function SceneCanvasInternal(
       if (ripples.count > 0) {
         applyRippleForces(ripples, particlesRef.current, now, rippleConfigRef.current)
       }
-      const mode = sceneModeRef.current
-      if (mode === 'svg') drawSvgGlyphScene(now)
-      else drawParagraph(now, revealedChars)
+      drawSvgGlyphScene(now)
       // Theme cross-fade (feature/light-dark): the pre-change frame fades out
       // over the freshly drawn re-themed scene, then the snapshot is released
       // (ref nulled, canvas dropped). Skipped entirely under reduced motion —

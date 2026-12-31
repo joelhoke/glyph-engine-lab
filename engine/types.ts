@@ -22,14 +22,6 @@ type Particle = {
   streak?: number
 }
 
-type ParagraphTarget = {
-  char: string
-  tx: number
-  ty: number
-  row: number
-  hue: number
-}
-
 type SequencePhase = 'logo' | 'hold' | 'release' | 'ambient'
 
 type MeshBgs = {
@@ -41,8 +33,6 @@ type MeshBgs = {
   snow: HTMLCanvasElement
 }
 
-type UnassignedGlyphBehavior = 'hidden' | 'parked' | 'ambient' | 'dispersed'
-
 type ExperienceSceneKey = 'work' | 'vibe' | 'collaborate'
 
 type ExperienceMode = 'intro' | ExperienceSceneKey
@@ -51,8 +41,6 @@ export type {
   ExperienceMode,
   ExperienceSceneKey,
   MeshBgs,
-  ParagraphTarget,
   Particle,
   SequencePhase,
-  UnassignedGlyphBehavior,
 }

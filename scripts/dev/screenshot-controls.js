@@ -23,12 +23,8 @@ async function main() {
     } catch {}
   })
   const page = await context.newPage()
-  await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' })
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 30000 })
-  await page.click('.vibe-cta')
+  await page.goto(`${ORIGIN}/gallery/vibe`, { waitUntil: 'domcontentloaded' })
+  await page.click('.vibe-card-beam .vibe-cta', { timeout: 30000 })
   await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
   // Expand sound and pond (persistent DOM: wait for the explicit open state)
   await page.click('.vibe-sound-toggle')

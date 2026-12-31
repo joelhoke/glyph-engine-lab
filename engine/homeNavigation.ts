@@ -32,7 +32,7 @@ export function destinationHref(target: SiteDestination): string {
     case 'work':
       return target.storyId ? `/#work/${target.storyId}` : '/#work'
     case 'scene':
-      return target.key === 'collaborate' ? '/#home/collaborate' : `/#${target.key}`
+      return target.key === 'collaborate' ? '/#home/collaborate' : '/gallery/vibe'
     case 'route':
       return target.href
   }
@@ -42,7 +42,7 @@ export function destinationHref(target: SiteDestination): string {
  *  experience parser (`parseExperienceHashTarget`) can try next — 'home' is
  *  not a scene key, so the two never collide. */
 export function parseHomeSection(hash: string): HomeSectionId | null {
-  const match = /^#home\/(work|vibe|gallery|collaborate|about)$/i.exec(hash)
+  const match = /^#home\/(work|gallery|collaborate|about)$/i.exec(hash)
   return match ? (match[1].toLowerCase() as HomeSectionId) : null
 }
 

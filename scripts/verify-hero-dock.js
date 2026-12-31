@@ -27,11 +27,14 @@ const { phoneModelKeyAtUv, PHONE_MODEL_KEYS } = require(path.join(out, 'componen
 const { phoneScreenCorners } = require(path.join(out, 'components/home/renderers/phoneScreenGeometry.js'))
 const { screenProjection } = require(path.join(out, 'components/home/renderers/screenProjection.js'))
 const { PHONE_SECTION_POSES } = require(path.join(out, 'components/home/renderers/phoneSectionPose.js'))
-assert.deepEqual(dockWeights(null), [0, 0, 0, 0, 0])
-assert.equal(dockPosition(640, 640, 120), 2)
+assert.deepEqual(dockWeights(null), [0, 0, 0, 0])
+assert.equal(dockPosition(640, 640, 120), 1.5)
+for (const [index, x] of [460, 580, 700, 820].entries()) {
+  assert.equal(dockPosition(x, 640, 120), index, 'expanded hover centers line up with all four objects')
+}
 assert.equal(dockPosition(-10000, 640, 120), 0)
-assert.equal(dockPosition(10000, 640, 120), 4)
-for (let position = 0; position <= 4; position += 0.02) {
+assert.equal(dockPosition(10000, 640, 120), 3)
+for (let position = 0; position <= 3; position += 0.02) {
   const weights = dockWeights(position)
   assert(weights.every(w => w >= 0 && w <= 1))
   assert(weights[Math.round(position)] >= Math.max(...weights) - 1e-9)

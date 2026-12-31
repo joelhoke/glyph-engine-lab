@@ -1,0 +1,2001 @@
+/* --- Vibe experience (M5) --- */
+
+.vibe-experience {
+  max-width: 720px;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Invitation card (Stage 3): the closed Vibe presentation — bordered,
+   blurred, wrapped in the same colorful beam as the control dock. Mutually
+   exclusive with the open dock. */
+.vibe-card-beam {
+  width: 100%;
+  border-radius: 18px;
+}
+
+.vibe-invitation-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 1.75rem 2rem;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-accent-border);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+.vibe-cta {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid currentColor;
+  padding: 0;
+  margin: 0.25rem 0 0;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.vibe-cta:hover {
+  color: var(--color-accent-strong);
+}
+
+.vibe-cta:focus-visible {
+  color: var(--color-accent-strong);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Quiet one-line nudge inside the open dock. */
+.playground-dock-nudge {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--color-text-faint);
+  flex: 0 0 auto;
+}
+
+.vibe-heading {
+  font-size: clamp(2.4rem, 4vw, 3.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.vibe-heading:focus {
+  outline: none;
+}
+
+.vibe-heading:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.vibe-invitation {
+  font-size: 0.9rem;
+  max-width: 34rem;
+  line-height: 1.8;
+  color: var(--color-text-muted);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.vibe-status {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text-faint);
+  margin: 0;
+}
+
+.vibe-status-error {
+  color: var(--color-error);
+}
+
+/* Preset row inside the control dock. */
+.playground-presets {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.playground-presets-row {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.playground-preset-button {
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-accent-border);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.playground-preset-button:hover,
+.playground-preset-button:focus-visible {
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.playground-preset-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.playground-upload-status {
+  font-size: 0.72rem;
+  color: var(--color-text-faint);
+}
+
+/* --- Vibe toolbar (M5) --- */
+
+.vibe-toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  /* Above the other floating vibe controls (ambient carousel chevrons, pond
+     and sound controls — z-index 30 family): an open toolbar dialog must
+     cover every other floating control, never sit beneath it. Still below
+     the companion (60), lightbox (80), paint confirm (90), consent (100). */
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  pointer-events: none;
+}
+
+.vibe-toolbar > * {
+  pointer-events: auto;
+}
+
+.vibe-toolbar-panel {
+  position: relative;
+  background: var(--color-toolbar-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 18px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 18px 60px var(--color-shadow);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  margin-bottom: 0.35rem;
+  max-width: calc(100vw - 2rem);
+}
+
+/* Height cap lives on an inner scroller so the panel's ::after pointer arrow
+   (positioned outside the padding box) is never clipped. */
+.vibe-toolbar-panel-scroll {
+  max-height: min(60vh, 28rem);
+  overflow-y: auto;
+}
+
+.vibe-toolbar-panel::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: var(--vibe-panel-pointer-left, 50%);
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 10px solid var(--color-toolbar-bg);
+  pointer-events: none;
+}
+
+.vibe-toolbar-capsule-wrapper {
+  position: relative;
+  display: inline-flex;
+  border-radius: 999px;
+  z-index: 2;
+}
+
+.vibe-toolbar-capsule-beam {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.vibe-toolbar-capsule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.35rem, 1.6vw, 0.7rem);
+  padding: clamp(0.45rem, 1.4vw, 0.7rem) clamp(0.7rem, 2.4vw, 1.4rem);
+  background: var(--color-capsule-bg);
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle);
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.vibe-toolbar-category {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease,
+    color 160ms ease;
+}
+
+.vibe-toolbar-category:not(:disabled):hover {
+  background: var(--color-input-bg);
+  color: var(--color-accent);
+}
+
+.vibe-toolbar-category:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  color: var(--color-accent);
+}
+
+.vibe-toolbar-category-active {
+  color: var(--color-accent-vivid);
+  border-color: var(--color-accent-vivid);
+  box-shadow:
+    0 0 0 1px rgba(143, 227, 245, 0.25),
+    0 0 14px 2px rgba(143, 227, 245, 0.45),
+    0 0 28px 4px rgba(143, 227, 245, 0.18);
+}
+
+.vibe-toolbar-category-disabled {
+  color: rgba(160, 172, 184, 0.4);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Icons are CSS masks over currentColor (mask-image set inline per button),
+   so SVG and PNG assets share size, color, and interaction states. */
+.vibe-toolbar-icon {
+  width: clamp(26px, 5vw, 32px);
+  height: clamp(26px, 5vw, 32px);
+  display: block;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.vibe-toolbar-utility-tray {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(0.25rem, 1.2vw, 0.55rem);
+  /* Slides up beneath the beam capsule; the extra top padding keeps the
+     buttons clear of the overlap. */
+  margin-top: -0.9rem;
+  padding: calc(clamp(0.3rem, 1vw, 0.5rem) + 0.6rem) clamp(0.6rem, 2vw, 1.1rem)
+    clamp(0.3rem, 1vw, 0.5rem);
+  background: var(--color-tray-bg);
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle);
+  backdrop-filter: blur(8px);
+}
+
+.vibe-toolbar-utility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 1;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease,
+    color 160ms ease;
+}
+
+.vibe-toolbar-utility:not(:disabled):hover {
+  background: var(--color-input-bg);
+  color: var(--color-accent);
+}
+
+.vibe-toolbar-utility:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  color: var(--color-accent);
+}
+
+.vibe-toolbar-utility:disabled {
+  color: rgba(160, 172, 184, 0.4);
+  cursor: default;
+}
+
+.vibe-toolbar-utility-icon {
+  width: clamp(20px, 4vw, 26px);
+  height: clamp(20px, 4vw, 26px);
+  display: block;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Upload panel */
+
+.vibe-upload-panel {
+  width: min(408px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  box-sizing: border-box;
+}
+
+.vibe-panel-section-label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  margin-bottom: 0.4rem;
+}
+
+.vibe-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.vibe-preset-button {
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-accent-border);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-preset-button:hover,
+.vibe-preset-button:focus-visible {
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.vibe-preset-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-upload-well {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 1rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface-panel-soft);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.vibe-upload-well:hover:not([aria-disabled='true']):not(.vibe-upload-well-active),
+.vibe-upload-well:focus-visible {
+  border-color: var(--color-accent-border);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-upload-well-active {
+  border-color: var(--color-accent-vivid);
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 1px rgba(143, 227, 245, 0.25), 0 0 14px 2px rgba(143, 227, 245, 0.25);
+}
+
+.vibe-upload-label {
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.vibe-upload-hint {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--color-text-faint);
+  max-width: 38ch;
+  margin: 0;
+}
+
+.vibe-upload-choose-button {
+  font: inherit;
+  font-size: 0.76rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-upload-choose-button:hover:not(:disabled),
+.vibe-upload-choose-button:focus-visible {
+  background: var(--color-hover);
+  border-color: var(--color-accent-border);
+}
+
+.vibe-upload-choose-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-upload-choose-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vibe-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vibe-upload-filename {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  word-break: break-all;
+}
+
+.vibe-upload-status {
+  font-size: 0.72rem;
+  color: var(--color-text-faint);
+}
+
+.vibe-upload-error {
+  font-size: 0.72rem;
+  color: var(--color-error);
+}
+
+/* Text Effects panel */
+
+.vibe-text-effects-panel {
+  width: min(740px, calc(100vw - 2rem));
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.vibe-text-area-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.vibe-text-effects-textarea {
+  min-height: 6.5rem;
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+}
+
+.vibe-text-effects-textarea:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Form controls never drop below 16px, so iOS Safari does not auto-zoom the
+   page when a toolbar field receives focus. */
+.vibe-toolbar-panel textarea,
+.vibe-toolbar-panel select,
+.vibe-toolbar-panel input {
+  font-size: 16px;
+}
+
+.vibe-text-effects-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.vibe-text-effects-controls .numeric-control-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.vibe-text-effects-controls .numeric-control-input {
+  width: 4.6rem;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.45rem;
+  color: inherit;
+  font: inherit;
+}
+
+.vibe-text-effects-controls .numeric-control-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-select-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.vibe-select {
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.55rem;
+  min-width: 8rem;
+}
+
+.vibe-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vibe-palette-item {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.vibe-color-input {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vibe-color-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-palette-remove,
+.vibe-palette-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.vibe-palette-remove:hover:not(:disabled),
+.vibe-palette-add:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.vibe-palette-remove:disabled,
+.vibe-palette-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.vibe-palette-remove:focus-visible,
+.vibe-palette-add:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Color Styles panel */
+
+.vibe-color-styles-panel {
+  width: min(320px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vibe-color-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vibe-color-control .vibe-panel-section-label {
+  margin-bottom: 0;
+}
+
+/* Paint panel */
+
+.vibe-paint-panel {
+  width: min(360px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.vibe-paint-enable-row,
+.vibe-paint-channel {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+}
+
+.vibe-paint-enable-row input[type='checkbox'],
+.vibe-paint-channel input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.vibe-paint-tools {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.vibe-paint-tool {
+  font: inherit;
+  font-size: 0.78rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.vibe-paint-tool-active {
+  border-color: var(--color-accent-vivid);
+  background: var(--color-accent-soft);
+  box-shadow:
+    0 0 0 1px rgba(143, 227, 245, 0.2),
+    0 0 10px 1px rgba(143, 227, 245, 0.25);
+}
+
+.vibe-paint-tool:hover:not(:disabled),
+.vibe-paint-tool:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-paint-tool:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-paint-clear {
+  font: inherit;
+  font-size: 0.78rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-paint-clear:hover:not(:disabled),
+.vibe-paint-clear:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-paint-clear:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-paint-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.vibe-paint-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.vibe-paint-panel .numeric-control-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.vibe-paint-panel .numeric-control-input {
+  width: 4.6rem;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.45rem;
+  color: inherit;
+  font: inherit;
+}
+
+.vibe-paint-panel .numeric-control-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Motion Effects panel */
+
+.vibe-motion-effects-panel {
+  width: min(360px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vibe-motion-sliders,
+.vibe-motion-variant-section,
+.vibe-motion-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.vibe-motion-effects-panel .numeric-control-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.vibe-motion-effects-panel .numeric-control-input {
+  width: 4.6rem;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.45rem;
+  color: inherit;
+  font: inherit;
+}
+
+.vibe-motion-effects-panel .numeric-control-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Ambient panel */
+
+.vibe-ambient-panel {
+  width: min(360px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vibe-ambient-weather,
+.vibe-ambient-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.vibe-ambient-panel .numeric-control-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.vibe-ambient-panel .numeric-control-input {
+  width: 4.6rem;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.45rem;
+  color: inherit;
+  font: inherit;
+}
+
+.vibe-ambient-panel .numeric-control-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Pond panel (debug-only Private Pond experiment) */
+
+.vibe-pond-panel {
+  width: min(360px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vibe-pond-creature-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vibe-pond-hint {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--color-text-faint);
+  margin: 0;
+}
+
+.vibe-pond-use-fish {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 0.76rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-pond-use-fish:hover:not(:disabled),
+.vibe-pond-use-fish:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-pond-use-fish:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Sound panel (debug-only Visual Sonification experiment) */
+
+.vibe-sound-panel {
+  width: min(360px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vibe-sound-transport {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.vibe-sound-play {
+  font: inherit;
+  font-size: 0.8rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.45rem 1.1rem;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-sound-play:hover:not(:disabled),
+.vibe-sound-play:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-sound-play:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-sound-state {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.vibe-sound-error {
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--color-text-faint);
+  margin: 0;
+}
+
+.vibe-sound-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.vibe-sound-field-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.vibe-sound-select {
+  font: inherit;
+  font-size: 0.8rem;
+  color: inherit;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+}
+
+.vibe-sound-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Sonification scan line (debug-only): pointer-transparent overlay — the
+   canvas sampler never reads its own marker. */
+
+.sonification-scan-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.sonification-scanline {
+  position: absolute;
+  opacity: 0;
+  background: currentColor;
+  box-shadow: 0 0 12px 2px currentColor;
+  transition: opacity 200ms ease;
+}
+
+.sonification-scanline[data-axis='x'] {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.sonification-scanline[data-axis='y'] {
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+/* Reduced motion: the moving line becomes a discrete band highlight that
+   steps once per scan step. */
+.sonification-scanline-stepped[data-axis='x'] {
+  width: calc(100% / 24);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  box-shadow: none;
+}
+
+.sonification-scanline-stepped[data-axis='y'] {
+  height: calc(100% / 24);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  box-shadow: none;
+}
+
+/* Share chooser + clip recording (15-second vibe clips) */
+
+.vibe-share-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: var(--color-toolbar-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 14px;
+  padding: 0.6rem;
+  box-shadow: 0 18px 60px var(--color-shadow);
+  font-family: var(--font-mono);
+  margin-bottom: 0.35rem;
+}
+
+.vibe-share-choice {
+  font: inherit;
+  font-size: 0.78rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 9px;
+  padding: 0.55rem 1rem;
+  min-width: 12rem;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-share-choice:hover:not(:disabled),
+.vibe-share-choice:focus-visible {
+  background: var(--color-hover);
+}
+
+/* Creation toast (feature/vibe-creations): transient archive confirmation,
+   bottom-center above the toolbar capsule. Sits just under the toolbar's
+   z-index (40) so an open toolbar panel always covers it. */
+.vibe-creation-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--color-toolbar-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 12px;
+  padding: 0.55rem 0.9rem;
+  box-shadow: 0 18px 60px var(--color-shadow);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  max-width: calc(100vw - 2rem);
+}
+
+.vibe-creation-toast-dismiss {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0.2rem 0.35rem;
+  line-height: 1;
+  transition: background 160ms ease;
+}
+
+.vibe-creation-toast-dismiss:hover,
+.vibe-creation-toast-dismiss:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-share-choice:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-share-choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.vibe-share-chooser-note {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--color-text-faint);
+  max-width: 14rem;
+}
+
+.vibe-clip-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--color-toolbar-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 999px;
+  padding: 0.35rem 0.5rem 0.35rem 1rem;
+  box-shadow: 0 18px 60px var(--color-shadow);
+  font-family: var(--font-mono);
+  margin-bottom: 0.35rem;
+}
+
+.vibe-clip-countdown {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.vibe-clip-cancel {
+  font: inherit;
+  font-size: 0.75rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-clip-cancel:hover:not(:disabled),
+.vibe-clip-cancel:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-clip-cancel:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-clip-cancel:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.vibe-clip-error {
+  margin: 0 0 0.35rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  background: var(--color-toolbar-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vibe-clip-error-text {
+  margin: 0;
+}
+
+.vibe-clip-error-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.vibe-clip-diagnostics summary {
+  cursor: pointer;
+  font-size: 0.68rem;
+  color: var(--color-text-faint);
+}
+
+.vibe-clip-diagnostics pre {
+  margin: 0.35rem 0 0;
+  max-height: 12rem;
+  overflow: auto;
+  font-size: 0.62rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.vibe-clip-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--color-toolbar-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 14px;
+  padding: 0.6rem;
+  box-shadow: 0 18px 60px var(--color-shadow);
+  margin-bottom: 0.35rem;
+  width: min(320px, calc(100vw - 2rem));
+}
+
+.vibe-clip-preview-video {
+  width: 100%;
+  border-radius: 9px;
+  background: #000;
+  display: block;
+}
+
+.vibe-clip-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.vibe-clip-action {
+  flex: 1 1 auto;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: inherit;
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  border-radius: 9px;
+  padding: 0.45rem 0.7rem;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vibe-clip-action:hover:not(:disabled),
+.vibe-clip-action:focus-visible {
+  background: var(--color-hover);
+}
+
+.vibe-clip-action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .vibe-toolbar {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.45rem;
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+  }
+
+  .vibe-toolbar > * {
+    max-width: 100%;
+  }
+
+  .vibe-toolbar-panel {
+    padding: 0.85rem 0.9rem;
+    width: 100%;
+    max-width: calc(100vw - 1.5rem);
+    box-sizing: border-box;
+  }
+
+  .vibe-toolbar-capsule {
+    gap: 0.2rem;
+    padding: 0.4rem 0.5rem;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .vibe-toolbar-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .vibe-toolbar-utility-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .vibe-toolbar-utility-tray {
+    gap: 0.2rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .vibe-text-effects-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .vibe-text-effects-textarea {
+    min-height: 4.5rem;
+  }
+
+  .vibe-upload-panel,
+  .vibe-text-effects-panel,
+  .vibe-color-styles-panel,
+  .vibe-paint-panel,
+  .vibe-motion-effects-panel,
+  .vibe-ambient-panel,
+  .vibe-pond-panel,
+  .vibe-sound-panel {
+    width: 100%;
+    max-height: calc(70vh - 7rem);
+    overflow: auto;
+    box-sizing: border-box;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Vibe playground floating controls: ambient carousel, pond control, sound
+   control. These sit in the z-index 30 family, BELOW .vibe-toolbar (40) so
+   an open toolbar dialog always covers them. Same idiom: pointer-events
+   none on fixed wrappers, auto on interactive children.
+   ------------------------------------------------------------------------- */
+
+/* Ambient scene carousel: prev/next edge buttons + temporary scene label */
+
+.vibe-ambient-nav {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.vibe-ambient-nav-button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: var(--color-capsule-bg);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease,
+    color 160ms ease, opacity 160ms ease;
+}
+
+.vibe-ambient-nav-button-prev {
+  left: calc(0.5rem + env(safe-area-inset-left, 0px));
+}
+
+.vibe-ambient-nav-button-next {
+  right: calc(0.5rem + env(safe-area-inset-right, 0px));
+}
+
+.vibe-ambient-nav-button:not(:disabled):hover {
+  background: var(--color-input-bg);
+  color: var(--color-accent);
+}
+
+.vibe-ambient-nav-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  color: var(--color-accent);
+}
+
+.vibe-ambient-nav-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.vibe-ambient-nav-chevron {
+  display: block;
+}
+
+/* Temporary scene chip: below the fixed site header (top-center keeps it
+   clear of the toolbar, whose panels pop upward from the bottom edge). */
+.vibe-ambient-label {
+  position: fixed;
+  top: calc(4.25rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: none;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: var(--color-capsule-bg);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* =============================================================================
+   Vibe corner controls: Sound (lower-left) + Pond (lower-right)
+
+   One persistent DOM tree per control — no collapsed/expanded swapping. The
+   66px circular FAB anchors the resting position (~20vw in from the corner);
+   on open the whole control pushes itself outward (animated left/right
+   transition) only as far as needed to keep the horizontal pill ~48px clear
+   of the measured toolbar capsule, then glides home once the exit completes
+   (data-state="closed|open|closing" on .vibe-sound-control /
+   .vibe-pond-control). The pill stays mounted behind the FAB (z-index 1 vs 2)
+   and reveals via a clip-path transition, so it visually grows out from
+   behind the FAB and retracts back into it:
+
+     closed → open    clip-path opens over 340ms ease-out; the inner controls
+                      fade + translate in after the shell starts moving
+                      (140ms delay)
+     open  → closing  descendants are inert + pointer-events:none at once
+                      (React), the inner controls fade out fast (120ms), then
+                      the shell retracts over 280ms ease-in (60ms delay);
+                      visibility flips to hidden at 340ms — matching the
+                      component's transitionend listener + 600ms fallback
+     closing → closed pill stays mounted, visibility:hidden
+
+   Every visible structural stroke is exactly 2px: the collapsed FAB border,
+   the expanded pill ring, and the active badge ring (the FAB border again —
+   the badge IS the FAB). :focus-visible outlines are separate 2px
+   accessibility indicators. No :has()-driven relocation: desktop expands
+   horizontally inward (Sound rightward, Pond leftward); ≤640px both expand
+   vertically upward from their lower corners, and at measured-tight mid
+   widths useVibeControlLayout switches a side to the same vertical expansion
+   via data-vibe-*-layout="vertical" on <html> (see below). Pill shells are pure CSS
+   (border + gradient + box-shadow) so the 2px weight is exact; the supplied
+   artwork (public/toolbar/vibe-sound-*.png, AmbientPond.png) is kept as
+   reference — the gradient stops below are sampled from it.
+   ========================================================================== */
+
+.vibe-sound-control,
+.vibe-pond-control {
+  position: fixed;
+  /* The container IS the 66px anchor box; the pill overflows it. The bottom
+     offset keeps the FAB centered on the toolbar capsule row. */
+  width: 66px;
+  height: 66px;
+  bottom: calc(5.0625rem + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  pointer-events: none;
+  /* The open-state push-out (below) animates: same timing as the pill's
+     340ms clip-path expansion so FAB and shell travel together. */
+  transition:
+    left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    right 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vibe-sound-control {
+  /* Resting anchor: ~40% of the way from the left edge toward the center
+     toolbar, gliding cornerward only enough to keep the FAB itself clear of
+     the measured capsule (--vibe-capsule-half, published by
+     useVibeControlLayout; 14rem fallback) and on-screen (0.75rem floor). */
+  left: calc(
+    max(0.75rem, min(20vw, 50% - var(--vibe-capsule-half, 14rem) - 4.875rem)) +
+      env(safe-area-inset-left, 0px)
+  );
+}
+
+.vibe-pond-control {
+  /* Mirror of the Sound control's resting anchor, from the right edge. */
+  right: calc(
+    max(0.75rem, min(20vw, 50% - var(--vibe-capsule-half, 14rem) - 4.875rem)) +
+      env(safe-area-inset-right, 0px)
+  );
+}
+
+/* Open (and mid-close, so the exit geometry stays put): the control pushes
+   itself outward from its resting anchor until the horizontal pill keeps a
+   ~48px (3rem) gap to the toolbar capsule, reserving the pill's measured
+   footprint (--vibe-*-pill-w, published by useVibeControlLayout; 11rem /
+   23rem fallbacks). At wide viewports the min() keeps the 20vw anchor and
+   nothing moves. */
+.vibe-sound-control[data-state='open'],
+.vibe-sound-control[data-state='closing'] {
+  left: calc(
+    max(
+        0.75rem,
+        min(20vw, 50% - var(--vibe-capsule-half, 14rem) - var(--vibe-sound-pill-w, 11rem) - 3rem)
+      ) + env(safe-area-inset-left, 0px)
+  );
+}
+
+.vibe-pond-control[data-state='open'],
+.vibe-pond-control[data-state='closing'] {
+  right: calc(
+    max(
+        0.75rem,
+        min(20vw, 50% - var(--vibe-capsule-half, 14rem) - var(--vibe-pond-pill-w, 23rem) - 3rem)
+      ) + env(safe-area-inset-right, 0px)
+  );
+}
+
+/* Vertical expansion (the measured last resort at mid widths): the pill
+   grows upward, so there is no horizontal footprint to reserve and no
+   push-out — this FAB-only glide covers every state (it out-specifies the
+   open-state rules above). ≥641px only: ≤640px is the media query's own
+   corner pinning, and letting this override apply there would compute a
+   slightly different anchor (15px vs 0.75rem) and animate the FAB for no
+   reason when the layout attribute lands. */
+@media (min-width: 641px) {
+  html[data-vibe-sound-layout='vertical'] .vibe-sound-control {
+    left: calc(
+      max(0.75rem, min(20vw, 50% - var(--vibe-capsule-half, 14rem) - 4.875rem)) +
+        env(safe-area-inset-left, 0px)
+    );
+  }
+
+  html[data-vibe-pond-layout='vertical'] .vibe-pond-control {
+    right: calc(
+      max(0.75rem, min(20vw, 50% - var(--vibe-capsule-half, 14rem) - 4.875rem)) +
+        env(safe-area-inset-right, 0px)
+    );
+  }
+}
+
+.vibe-sound-control > *,
+.vibe-pond-control > * {
+  pointer-events: auto;
+}
+
+/* --- Anchored FAB (collapsed toggle AND active badge) ---------------------- */
+
+.vibe-sound-toggle,
+.vibe-pond-toggle {
+  position: relative;
+  z-index: 2; /* above the pill: the pill grows out from behind it */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  /* 2px structural stroke (collapsed FAB; active badge ring while open). */
+  border: 2px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: var(--color-capsule-bg);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.vibe-sound-control[data-state='closed'] .vibe-sound-toggle:not(:disabled):hover,
+.vibe-pond-control[data-state='closed'] .vibe-pond-toggle:not(:disabled):hover {
+  background: var(--color-input-bg);
+  color: var(--color-accent);
+}
+
+.vibe-sound-toggle:focus-visible,
+.vibe-pond-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  color: var(--color-accent);
+}
+
+/* Active badge (open + closing): Sound gets the artwork's white ring — the
+   button border stays stationary while the rotor spins inside it. */
+.vibe-sound-control[data-state='open'] .vibe-sound-toggle,
+.vibe-sound-control[data-state='closing'] .vibe-sound-toggle {
+  border-color: rgba(255, 255, 255, 0.92);
+  background: transparent;
+  color: #ffffff;
+}
+
+/* Active badge (open + closing): Pond's navy→teal gradient circle with the
+   white 2px ring, matching the supplied "toggle on" artwork
+   (Group 1010109920.png, kept as reference). */
+.vibe-pond-control[data-state='open'] .vibe-pond-toggle,
+.vibe-pond-control[data-state='closing'] .vibe-pond-toggle {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(140deg, #001430 0%, #01313d 50%, #015f66 100%);
+  color: #ffffff;
+}
+
+/* Collapsed note glyph: CSS mask over currentColor (toolbar icon idiom).
+   The glyph's visual weight leans right (note head), so it is nudged 2px
+   left for optical centering. */
+.vibe-sound-toggle-icon {
+  width: 30px;
+  height: 36px;
+  transform: translateX(-2px);
+  display: block;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Pond glyph: inline SVG (see PondControl.tsx) in currentColor — no external
+   mask asset, so the icon cannot disappear while other assets load. 53:50
+   viewBox, rendered at the same 36px (collapsed) / 32px (badge) sizes the
+   mask version used. */
+.vibe-pond-toggle-icon {
+  display: block;
+  width: 36px;
+  height: 34px;
+}
+
+.vibe-pond-control[data-state='open'] .vibe-pond-toggle-icon,
+.vibe-pond-control[data-state='closing'] .vibe-pond-toggle-icon {
+  width: 32px;
+  height: 30px;
+}
+
+.vibe-pond-toggle-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Sound rotor: ONE composited layer with note + gradient ---------------- */
+
+/* The rotor fills the FAB's padding box (inside the stationary 2px border
+   ring). The conic gradient is sampled from the supplied vibe-sound-on.png
+   badge (pink top → orange sides → yellow bottom); rotating the whole layer
+   moves note AND gradient together — no per-frame JS, no gradient repaint.
+   The animation is always applied while the badge is shown; .is-playing only
+   flips animation-play-state, so pausing freezes note+gradient mid-rotation
+   and resuming continues from that angle. The rotor unmounts when the pill
+   finishes hiding, which resets the rotation after closing completes. */
+.vibe-sound-rotor {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    #cb5b66 0deg,
+    #cd8158 90deg,
+    #d0a74a 180deg,
+    #cd8158 270deg,
+    #cb5b66 360deg
+  );
+  animation: vibe-sound-rotor-spin 6s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.vibe-sound-control.is-playing .vibe-sound-rotor {
+  animation-play-state: running;
+}
+
+.vibe-sound-note {
+  width: 56%;
+  height: auto;
+  display: block;
+}
+
+@keyframes vibe-sound-rotor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Pill shells (persistent; clip-path reveal from behind the FAB) -------- */
+
+/* Base styles are the CLOSED state: fully clipped toward the FAB and
+   visibility:hidden. The visibility transition delay (340ms) keeps the pill
+   visible for the whole retraction even before React flips data-state to
+   'closed'. */
+.vibe-sound-pill,
+.vibe-pond-pill {
+  position: absolute;
+  top: 0;
+  height: 66px;
+  z-index: 1;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  visibility: hidden;
+  transition:
+    clip-path 280ms cubic-bezier(0.32, 0, 0.67, 1) 60ms,
+    visibility 0s linear 340ms;
+}
+
+/* Sound: anchored at the left, grows rightward out from behind the FAB.
+   Body gradient sampled from the supplied pill artwork (yellow-green →
+   orange → pink). */
+.vibe-sound-pill {
+  left: 0;
+  clip-path: inset(0 100% 0 0 round 999px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.1)),
+    linear-gradient(95deg, #cebb51 0%, #ce935e 45%, #d04e77 100%);
+}
+
+/* Pond: anchored at the right, grows leftward (mirror of Sound). Deep teal
+   gradient sampled from the supplied pond pill artwork
+   (Group 1010109912.png, kept as reference). */
+.vibe-pond-pill {
+  right: 0;
+  clip-path: inset(0 0 0 100% round 999px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.1)),
+    linear-gradient(105deg, #022938 0%, #01343e 45%, #00474a 100%);
+}
+
+.vibe-sound-control[data-state='open'] .vibe-sound-pill,
+.vibe-pond-control[data-state='open'] .vibe-pond-pill {
+  visibility: visible;
+  clip-path: inset(0 0 0 0 round 999px);
+  transition:
+    clip-path 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear;
+}
+
+/* During the exit the descendants leave pointer/keyboard interaction
+   immediately (React also sets inert + aria-hidden); the clip-path then
+   shrinks the hit area as the shell retracts. */
+.vibe-sound-control[data-state='closing'] .vibe-sound-pill,
+.vibe-pond-control[data-state='closing'] .vibe-pond-pill {
+  pointer-events: none;
+}
+
+/* --- Pill contents (fade/translate in AFTER the shell starts, out before) -- */
+
+/* Base styles are the closing/closed treatment: fast fade + slight drift
+   back toward the FAB, no delay — the reverse of the opening sequence. */
+.vibe-sound-pill-inner,
+.vibe-pond-pill-inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 4px;
+  opacity: 0;
+  transition:
+    opacity 120ms ease-in,
+    transform 140ms ease-in;
+}
+
+.vibe-sound-pill-inner {
+  /* 66px FAB + 8px gap reserved on the anchor (left) side. */
+  padding: 0 12px 0 74px;
+  transform: translateX(-8px);
+}
+
+.vibe-pond-pill-inner {
+  /* row-reverse puts Source adjacent to the FAB (right), Ray farthest —
+     the same anchor-outward order as the mobile column. */
+  flex-direction: row-reverse;
+  padding: 0 74px 0 12px;
+  transform: translateX(8px);
+}
+
+.vibe-sound-control[data-state='open'] .vibe-sound-pill-inner,
+.vibe-pond-control[data-state='open'] .vibe-pond-pill-inner {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease-out 140ms,
+    transform 260ms ease-out 140ms;
+}
+
+/* Sound pill buttons: 44px minimum round targets over the pill gradient. */
+.vibe-sound-transport,
+.vibe-sound-direction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.vibe-sound-transport:focus-visible,
+.vibe-sound-direction:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vibe-sound-play-icon {
+  /* Artwork triangle is 21x27 in a 103px-tall pill: ~25px at 66px. */
+  height: 25px;
+  width: auto;
+  display: block;
+}
+
+.vibe-sound-pause-icon {
+  display: block;
+}
+
+.vibe-sound-direction-arrow {
+  /* Artwork arrow is 24x30: ~26px at the 66px pill. */
+  height: 26px;
+  width: auto;
+  display: block;
+  transition: transform 200ms ease;
+}
+
+.vibe-pond-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease,
+    color 160ms ease;
+}
+
+.vibe-pond-choice:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.vibe-pond-choice:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  color: #ffffff;
+}
+
+/* Selected choice: frosted white chip, echoing the pill's badge. */
+.vibe-pond-choice-selected {
+  background: rgba(255, 255, 255, 0.92);
+  color: #013b44;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Sonification error: floats above the anchored control so it never shifts
+   the FAB. */
+.vibe-sound-control-error {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  margin: 0;
+  max-width: 16rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-capsule-bg);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+/* Measured vertical pill expansion at mid widths (>640px): on web the pills
+   open horizontally whenever the real estate exists (the FAB anchor reserves
+   the footprint — see the glide rules above); useVibeControlLayout sets
+   data-vibe-*-layout="vertical" on <html> only when a side's pill would not
+   fit horizontally even from a corner-pinned FAB. That side's pill then
+   expands vertically UPWARD from behind its FAB — the same treatment as the
+   ≤640px media query below (keep the two in sync). The FAB keeps its glided
+   position on the capsule row (bottom: 5.0625rem); only the pill direction
+   changes. */
+html[data-vibe-sound-layout='vertical'] .vibe-sound-pill,
+html[data-vibe-pond-layout='vertical'] .vibe-pond-pill {
+  top: auto;
+  bottom: 0;
+  width: 66px;
+  height: auto;
+  clip-path: inset(100% 0 0 0 round 999px);
+}
+
+html[data-vibe-sound-layout='vertical'] .vibe-sound-control[data-state='open'] .vibe-sound-pill,
+html[data-vibe-pond-layout='vertical'] .vibe-pond-control[data-state='open'] .vibe-pond-pill {
+  clip-path: inset(0 0 0 0 round 999px);
+}
+
+html[data-vibe-sound-layout='vertical'] .vibe-sound-pill-inner,
+html[data-vibe-pond-layout='vertical'] .vibe-pond-pill-inner {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  height: auto;
+  gap: 6px;
+  /* 66px FAB + 8px gap reserved at the anchor (bottom) side. */
+  padding: 12px 6px 74px;
+  transform: translateY(8px);
+}
+
+html[data-vibe-sound-layout='vertical'] .vibe-sound-control[data-state='open'] .vibe-sound-pill-inner,
+html[data-vibe-pond-layout='vertical'] .vibe-pond-control[data-state='open'] .vibe-pond-pill-inner {
+  transform: none;
+}
+
+/* Narrower padding keeps "Source" inside the 66px-wide pill while the
+   stretched buttons keep ≥44px on both axes. */
+html[data-vibe-pond-layout='vertical'] .vibe-pond-choice {
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+}
+
+/* Narrow screens (≤640px): both FABs keep the lower corners (the glide
+   anchor would collide with the nearly full-width toolbar capsule; row
+   center ≈ 3.2rem + 33px above the bottom) and each pill expands vertically
+   UPWARD from behind its FAB — the same vertical treatment the
+   data-vibe-*-layout="vertical" rules above apply at measured-tight mid
+   widths. The inner column-reverses so the DOM order reads from the anchor
+   outward: Sound = Play/Pause then Direction; Pond = Source, Fish, Jelly,
+   Ray. */
+@media (max-width: 640px) {
+  .vibe-sound-control {
+    left: calc(0.75rem + env(safe-area-inset-left, 0px));
+    bottom: calc(3.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .vibe-pond-control {
+    right: calc(0.75rem + env(safe-area-inset-right, 0px));
+    bottom: calc(3.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .vibe-sound-pill,
+  .vibe-pond-pill {
+    top: auto;
+    bottom: 0;
+    width: 66px;
+    height: auto;
+    clip-path: inset(100% 0 0 0 round 999px);
+  }
+
+  .vibe-sound-pill {
+    left: 0;
+  }
+
+  /* Flush with the FAB's right edge so the pill never overflows the
+     viewport's right side. */
+  .vibe-pond-pill {
+    right: 0;
+  }
+
+  .vibe-sound-control[data-state='open'] .vibe-sound-pill,
+  .vibe-pond-control[data-state='open'] .vibe-pond-pill {
+    clip-path: inset(0 0 0 0 round 999px);
+  }
+
+  .vibe-sound-pill-inner,
+  .vibe-pond-pill-inner {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    height: auto;
+    gap: 6px;
+    /* 66px FAB + 8px gap reserved at the anchor (bottom) side. */
+    padding: 12px 6px 74px;
+    transform: translateY(8px);
+  }
+
+  .vibe-sound-control[data-state='open'] .vibe-sound-pill-inner,
+  .vibe-pond-control[data-state='open'] .vibe-pond-pill-inner {
+    transform: none;
+  }
+
+  /* Narrower padding keeps "Source" inside the 66px-wide pill while the
+     stretched buttons keep ≥44px on both axes. */
+  .vibe-pond-choice {
+    width: 100%;
+    padding: 0.45rem 0.5rem;
+  }
+}
+
+/* Explicit rotor kill switch (the global reduce block above also covers
+   this, but the spin must never run under reduced motion). */
+@media (prefers-reduced-motion: reduce) {
+  .vibe-sound-rotor {
+    animation: none;
+  }
+}

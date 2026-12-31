@@ -11,8 +11,8 @@
 //
 // Covers:
 //   - the center toolbar is exactly the four simplified categories
-//     (Upload/Text Effects/Color Styles/Paint) — with AND without ?debug=true;
-//     no Pond/Sound categories or debug panels exist in either mode
+//     (Upload/Text Effects/Color Styles/Paint) in production, with four
+//     additional tuning categories under ?debug=true
 //   - the Pond and Sound controls render for production visitors (no longer
 //     debug-gated); expanding Sound never starts audio
 //   - no AudioContext exists until the visitor presses Play in the Sound
@@ -29,6 +29,7 @@ const { chromium } = require('playwright-core')
 
 const PORT = Number(process.argv[2]) || 4737
 const ORIGIN = `http://127.0.0.1:${PORT}`
+const VIBE_URL = `${ORIGIN}/gallery/vibe`
 const ROOT = path.resolve(__dirname, '..')
 
 const CHROME_CANDIDATES = [
@@ -98,7 +99,7 @@ const audioContextCount = (page) => page.evaluate(() => window.__JH_AC_COUNT__ ?
 // --- dev server ---------------------------------------------------------------
 
 function startDevServer() {
-  const child = spawn('npx', ['next', 'dev', '-p', String(PORT)], {
+  const child = spawn('npx', ['next', 'dev', '--webpack', '-p', String(PORT)], {
     cwd: ROOT,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -135,11 +136,8 @@ async function waitForServer(timeoutMs = 180000) {
 // --- scenarios ----------------------------------------------------------------
 
 async function openVibeToolbar(page) {
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 30000 })
-  await page.click('.vibe-cta')
+  // The invitation is prerendered. Wait for the interactive card to mount.
+  await page.click('.vibe-card-beam .vibe-cta', { timeout: 30000 })
   await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
 }
 
@@ -184,7 +182,7 @@ async function checkSimplifiedToolbar(page, modeLabel, { debug = false } = {}) {
 
 async function scenarioProduction(page) {
   console.log('\n== Production (no ?debug=true)')
-  await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' })
+  await page.goto(VIBE_URL, { waitUntil: 'domcontentloaded' })
   await openVibeToolbar(page)
   await checkSimplifiedToolbar(page, 'production')
   check(
@@ -304,18 +302,15 @@ async function scenarioProduction(page) {
   await page.waitForSelector('button.vibe-sound-transport[aria-label="Pause sound"]', {
     timeout: 8000,
   })
-  // Phase 5: the tab row is gone — hash navigation matches the vibe round
-  // trip below and keeps this script focused on sound behavior.
-  await page.evaluate(() => {
-    window.location.hash = '#work'
-  })
+  // Each route gets its own document and constructor counter.
+  const beforeLeaving = await audioContextCount(page)
+  await page.click('.site-header-menu-button')
+  await page.click('#site-menu[open] a[href="/#work"]')
+  await page.waitForURL(`${ORIGIN}/#work`)
   await page.waitForSelector('.work-experience', { timeout: 15000 })
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 15000 })
-  await page.click('.vibe-cta')
-  await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
+  const duringWork = await audioContextCount(page)
+  await page.goto(VIBE_URL, { waitUntil: 'domcontentloaded' })
+  await openVibeToolbar(page)
   const replay = await page.evaluate(() => ({
     toggle: document.querySelectorAll('button.vibe-sound-toggle').length,
     state: document.querySelector('.vibe-sound-control')?.getAttribute('data-state'),
@@ -327,16 +322,17 @@ async function scenarioProduction(page) {
     JSON.stringify(replay),
   )
   check('production: scan line gone after leaving Vibe', replay.overlay === 0)
+  const onReturn = await audioContextCount(page)
   check(
-    'production: still exactly one AudioContext after the round trip',
-    (await audioContextCount(page)) === 1,
-    `count ${await audioContextCount(page)}`,
+    'production: exactly one AudioContext across the round trip',
+    beforeLeaving === 1 && duringWork === 0 && onReturn === 0,
+    JSON.stringify({ beforeLeaving, duringWork, onReturn }),
   )
 }
 
 async function scenarioDebug(page) {
   console.log('\n== Debug (?debug=true)')
-  await page.goto(`${ORIGIN}/?debug=true`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${VIBE_URL}?debug=true`, { waitUntil: 'domcontentloaded' })
   await hideDevChrome(page)
   await openVibeToolbar(page)
   await checkSimplifiedToolbar(page, 'debug', { debug: true })

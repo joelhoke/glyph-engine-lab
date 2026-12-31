@@ -62,18 +62,19 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps
   assert(
     HERO_DEPTH_PX.portrait === 6 &&
       HERO_DEPTH_PX.work === 20 &&
-      HERO_DEPTH_PX.vibe === 14 &&
-      HERO_DEPTH_PX.intro === 12 &&
-      HERO_DEPTH_PX.gallery === 14 &&
-      HERO_DEPTH_PX.collaborate === 20,
-    'depth map: portrait 6, work 20, vibe 14, intro 12, gallery 14, collaborate 20',
+      HERO_DEPTH_PX.collaborate === 12 &&
+      HERO_DEPTH_PX.gallery === 20 &&
+      HERO_DEPTH_PX.intro === 14 &&
+      HERO_DEPTH_PX['hand-right'] === HERO_DEPTH_PX.intro &&
+      HERO_DEPTH_PX['hand-left'] === HERO_DEPTH_PX.work,
+    'depth map: portrait 6, work 20, collaborate 12, gallery 20, About Me 14, hands match outer objects',
   )
   assert(HERO_PARALLAX_MIN_VIEWPORT_PX === 768, 'parallax disabled below 768px viewport')
   // Depth application: offset = -normalized × depth (layers drift against
   // the pointer); the outer slots outtravel the portrait.
   assert(
     HERO_DEPTH_PX.work > HERO_DEPTH_PX.portrait &&
-      HERO_DEPTH_PX.collaborate > HERO_DEPTH_PX.intro,
+      HERO_DEPTH_PX.intro > HERO_DEPTH_PX.portrait,
     'fan slots outtravel the portrait',
   )
 }

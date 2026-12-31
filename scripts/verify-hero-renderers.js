@@ -60,10 +60,10 @@ const render = (content, renderers = {}) =>
 
 // --- image ----------------------------------------------------------------------
 {
-  const image = { src: '/assets/doorways/vibe-signature.svg', alt: 'Signature preview', width: 600, height: 400 }
+  const image = { src: '/assets/doorways/collaborate-guide.svg', alt: 'Guide preview', width: 600, height: 400 }
   const html = render({ kind: 'image', image })
-  assert(html.includes('<img') && html.includes('vibe-signature.svg'), 'image kind renders the img')
-  assert(html.includes('alt="Signature preview"'), 'image carries its alt text')
+  assert(html.includes('<img') && html.includes('collaborate-guide.svg'), 'image kind renders the img')
+  assert(html.includes('alt="Guide preview"'), 'image carries its alt text')
   assert(html.includes('600 / 400'), 'image reserves its explicit aspect ratio')
   assert(!html.includes('home-media-placeholder'), 'a real image never renders the placeholder')
 }
@@ -103,10 +103,10 @@ const render = (content, renderers = {}) =>
 
 // --- Default registry (phase 6) ------------------------------------------------
 {
-  const keys = ['three:work', 'three:vibe', 'three:gallery', 'three:collaborate']
+  const keys = ['three:work', 'three:gallery', 'three:collaborate']
   assert(
-    keys.every((key) => typeof DEFAULT_HERO_RENDERERS[key] === 'function'),
-    'default registry carries the four three.js section renderers',
+    Object.keys(DEFAULT_HERO_RENDERERS).length === keys.length && keys.every((key) => typeof DEFAULT_HERO_RENDERERS[key] === 'function'),
+    'default registry carries the current three.js section renderers',
   )
   // SSR mounts the host shell only — effects (and the three import) never run.
   const html = render(

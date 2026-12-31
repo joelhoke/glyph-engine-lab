@@ -162,7 +162,7 @@ Two typefaces, both self-hosted (no remote font requests):
 
 | Style | Spec |
 |---|---|
-| Hero (landing) | glyph-built logotype/monogram on the canvas as ambient backdrop; the homepage hero (`components/home/HomeHero.tsx`: treated portrait chip with a soft lower fade, Cabin 700 intro card, and a five-slot destination fan) is the visible first impression; an oversized Cabin statement (`.home-statement`) sits directly below the hero |
+| Hero (landing) | A portrait and four objects sit over the glyph logotype in `components/home/HomeHero.tsx`. An oversized Cabin statement (`.home-statement`) sits directly below the hero. |
 | Display headings | Cabin 700; Work titles `clamp(1.7rem, 3vw, 2.4rem)`, line-height 1.05, letter-spacing −0.03em |
 | Section heading | 1.05rem, mono, `#f5f7fb` |
 | Mode eyebrow | 0.78rem, uppercase, letter-spacing 0.22em, accent blue |
@@ -211,7 +211,7 @@ labels.
   `JHMark` monogram, currentColor so it follows the theme) and a single
   "Menu" trigger (icon + visible label). The trigger opens the shared
   full-screen menu (`.site-menu`, a native `<dialog>` in the top layer):
-  large Cabin links for Home → Work → Vibe → Gallery → Collaborate with
+  large Cabin links for Home → Work → Gallery with
   active-destination indication, recruiter links secondary in Departure
   Mono. The homepage also closes with a normal-flow footer (`.home-footer`)
   carrying the same recruiter links.
@@ -228,9 +228,9 @@ labels.
 ### 4.1 Homepage
 
 - **Content model** (`content/home.ts`): the whole landing is editable
-  config — five hero slots in fan order (Work, Vibe, Introduction, Collaborate, Gallery), the oversized statement with
-  `accent`/`warm` emphasis spans, and five sections (Work, Vibe, Gallery,
-  Collaborate, About me) each with a heading, introduction, and onward action. Work features derive from `content/work.ts` so titles
+  config — four hero slots in fan order (Work, Gallery, Collaborate, About Me), the oversized statement with
+  `accent`/`warm` emphasis spans, and four sections (Work, Gallery,
+  Collaborate, About Me) each with a heading, introduction, and onward action. Work features derive from `content/work.ts` so titles
   and theses never drift; the doorway stills are reused as 3:2 previews
   and as the WebGL-failure fallbacks for the hero's three.js objects.
   Hero slot content is typed `HeroContent` (card / image / custom);
@@ -240,21 +240,15 @@ labels.
   anchor.
 - **Homepage alignment**: the header controls, statement, destination sections,
   and footer share `--home-content-width: 78rem` and `--home-content-gutter:
-  1.5rem`. Vibe caption labels and gallery links sit flush with their outside
+  1.5rem`. Gallery links sit flush with their outside
   content edges. Centered compositions remain centered; the Gallery carousel
   retains its full-bleed track.
 - **Destination sections** (`HomeSection.tsx`, `HomeSections.css`): Work
   pairs the blue CRT on the left with the section copy and CTA. Its screen
   plays the Global Operations RealComm reel muted and looping, center-cropped
   to fill the curved screen; a pause control sits in the caption. Reduced
-  motion shows the poster. Vibe uses two screens, one on each side of the
-  brush, with their inner edges clipped behind the object and its splatter.
-  The section brush is explicitly scaled to 0.5; hero tuning stays separate.
-  Screens fetch the two newest published Playground creations by capture time
-  and use their real thumbnails. Each opens its saved composition through the
-  existing `?memento=<id>#vibe` restore path, labeled “See this in the playground.”
-  “Browse gallery” is a separate caption link; unavailable pieces fall back to
-  the playground. In development, Next proxies API and prototype asset routes
+  motion shows the poster. Vibe appears as a project in the Gallery carousel.
+  In development, Next proxies API and prototype asset routes
   to the local Pages server on port 8788, which must also be running.
   Gallery keeps its introduction left-aligned, with the cursor-reactive portrait
   immediately left of the Browse gallery CTA. The portrait extends 10% over
@@ -292,8 +286,7 @@ labels.
   within their own section (maximum 0.18 radians per axis). The phone holds
   its current pose while its screen or keypad is hovered or a control has focus, so
   its inputs do not move away from the pointer. Reduced motion and touch
-  keep still poses. On narrow screens Work and Collaborate stack; Vibe keeps
-  its two screens and small centered brush. Model modification credits
+  keep still poses. On narrow screens Work and Collaborate stack. Model modification credits
   include the reel, interactive phone screen and keypad, and pixelated standby logo.
 - **Hero anatomy**: placement, movement, and content are three nested
   elements — the fan rotation lives on the position element, parallax
@@ -313,17 +306,18 @@ labels.
   the oil set remains available.
   The head and hands keep all nine angles and both hand poses;
   decorative layers are pointer-transparent so input reaches the canvas,
-  and only the destination anchors own hit areas. The five slots form a
-  compact fan beneath the chin (0.5 spacing, 75% of each tuned scale);
-  stacking is glyph field < portrait < floating objects, with the center
-  intro slot on top at rest and the selected object raised on interaction. The
-  slot render hosts bleed ~12% past their boxes so the objects may
-  overlap each other and the portrait edges.
+  and only the destination anchors own hit areas. The four objects follow
+  a shallow arc beneath the chin (0.6 spacing, 75% of each tuned scale).
+  Each slot centers its model in a 150 × 124 proportional box. The frame
+  and phone share the crest. The monitor and notebook sit 14% of the box
+  height lower. The notebook uses a 1.6 scale and a 16° clockwise tilt.
+  Extra space after the wide monitor balances the gaps at the thumbs.
+  The selected object appears in front of its neighbors.
   Use the sample's original `size=200` dimensions: a 288×360 head canvas
   (about 200px visible head width) and 174px-wide hands. Keep the source
-  alpha and transparent margins. Desktop hands follow the original outer
-  Work/Gallery accordion geometry, including its spacing, scale compensation,
-  cursor parallax and eased wrist rotation. They keep the original drift,
+  alpha and transparent margins. The desktop wrists mirror each other
+  independently of the notebook's tilt and scale. They follow the outer
+  objects' parallax and spacing and keep the original drift,
   local proximity response, tilt, and decoded flex pose with hysteresis.
   Wrists relax outward by 45° at rest and lift with the dock's magnification
   wave. The left hand retains its extra 10% outward movement on interaction.
@@ -344,29 +338,29 @@ labels.
   mobile preserves the entire head/hands/fan in one scaled composition.
   Below 768px, horizontal swipes select one adjacent object (wrapping at the
   ends); a first tap selects, a second tap navigates. Selected objects grow
-  from 75% to 120% of their tuned scale; neighbors stay at 75%.
-  Spacing stays at the desktop resting 0.5 through each selection, with
+  from 90% to 144% of their tuned scale. Neighbors stay at 90%.
+  Spacing stays at 1.15 through each selection, with
   matching resting angles and proportional adjustment from the spread tuner. A single
   label beneath the composition links to the selection, using the desktop
   pixel reveal, border, and shadow at 16px type with a minimum 48px tap
   height. Side arrows and Left/Right/Home/End keys supplement swiping.
   Vertical scrolling and pinch zoom remain native; dragging never follows
   an object link. Work is selected on landing, then selection advances left to right every
-  five seconds and wraps after Gallery. Edge-mounted Previous/Next buttons
+  five seconds and wraps after About Me. Edge-mounted Previous/Next buttons
   supplement swipes. Manual interaction restarts the countdown.
   Cycling pauses while
   the hero is offscreen, the tab is hidden, a gesture is active, or keyboard
   focus is within the hero. Reduced motion disables automatic cycling. Hands stay behind objects.
-- **Object labels**: Work, Vibe, Introduction, Collaborate, and Gallery
+- **Object labels** for Work, Gallery, Collaborate, and About Me
   appear below the selected object on hover or keyboard focus. Labels stay
   upright and at a consistent reading size as the dock magnifies, with a
   single 240ms stepped pixel reveal. Escape dismisses the current label;
   reduced motion shows it immediately. Mobile uses the single shared label
   beneath the composition. Labels never capture clicks, and the controls retain their
   existing descriptive accessible names.
-- **Intro notebook** (`components/home/HomeNotebook.tsx`): the center
-  slot's notebook opens for real — the "Notebook_Material" GLTF (a single
-  merged mesh) stays the base, a procedural blue cover hinges around the
+- The **About Me notebook** (`components/home/HomeNotebook.tsx`) occupies the
+  final slot. The "Notebook_Material" GLTF stays the base. A procedural
+  blue cover hinges around the
   spiral edge (~150° eased), and the introduction text bakes onto a page
   plane revealed underneath (Departure Mono, static texture). Hover (fine
   pointer), keyboard focus, or mobile selection opens it; activation follows
@@ -383,23 +377,10 @@ labels.
   (chunky MODE-2 pixels, scanlines, phosphor bleed baked into a canvas
   texture registered to the curved glass mesh). It rests dark; hover/focus
   plays one brief blue startup pulse before revealing the picture, then
-  fades off on exit. Reduced motion skips the pulse;
-  Vibe: ["Dandys World Brusha's PaintBrush"](https://sketchfab.com/3d-models/dandys-world-brushas-paintbrush-19397f41ab1847b8b5391e5896e19d63)
-  by NotThatGuy™, CC-BY-4.0, replaces the foreground JH mark. Its starting
-  Y rotation is 220°; the orientation control supports a full turn in either
-  direction. One gentle subdivision pass (240 → 960 triangles) and smooth
-  normals soften the silhouette and polygon shading while preserving the
-  UV seams. Only the purple tip pigment becomes the site's light blue;
-  the original handle color remains. The supplied PNG splat uses the site
-  accent: light blue in dark mode, its original deep blue in light mode. It
-  fades in on hover/focus and out on exit (instant under reduced motion).
-  It stays behind the brush regardless of rotation, retaining its shallow
-  0.12-unit relief and darker side walls traced from the alpha contour,
-  including droplets and holes. The gallery Logo Studio and header marks
-  remain their own assets. Collaborate: "Flip
-  Phone" by Daniel_litt, CC-BY-4.0; Gallery: "Fancy Picture Frame" by
-  Jamie McFarlane, CC-BY-4.0; the intro slot's notebook cover is
-  "Notebook_Material" by tinderboxh, CC-BY-4.0. Credits also live in
+  fades off on exit. Reduced motion skips the pulse.
+  Collaborate uses "Flip Phone" by Daniel_litt, Gallery uses "Fancy Picture Frame"
+  by Jamie McFarlane, and About Me uses "Notebook_Material" by tinderboxh.
+  All four models use CC-BY-4.0. Credits also live in
   `public/assets/home/models/<name>/license.txt` beside each model and
   in the renderer module's header comment. The visible Credits tab uses
   `content/site.ts` (`MODEL_CREDITS`) for source, author, license, placement,
@@ -412,21 +393,22 @@ labels.
   slot's fallback media (or the branded placeholder).
   Finishes use `--color-hero-blue-light/mid/dark/edge` in both page themes:
   light blue for the monitor and phone; mid blue for the frame and
-  notebook cover; theme-aware site blue for the splat. Imported color textures are
+  notebook cover. Imported color textures are
   desaturated in the material shader before tinting, preserving shading,
   normal maps and surface detail. Screen content keeps its original colors.
   The phone shares the computer's soft plastic roughness (0.52) and low
   metalness (0.08). Its dark source paint receives a 0.3 luminance lift
-  before tinting so the closed shell remains visible on the dark page.
-  The phone rests closed. Hover or keyboard focus opens its actual lid
-  around the keypad hinge, revealing a warm backlight and “Let’s chat”
+  before tinting so the shell remains visible on the dark page.
+  The hero phone rests about 59° open with its keypad visible. A small lift
+  keeps the silhouette centered on the arc as the lid moves. Hover, keyboard
+  focus or mobile selection opens it fully, revealing a warm backlight and “Let’s chat”
   bubble in Collaborate's warm palette: pale peach with dark lettering in
   both themes, plus the shared warm glow/accent tokens. The screen surface shares the lid's transform throughout;
   the panel fills the model's tall LCD region with a small bezel inset, and
   a 256×500 texture matches the lid proportions to avoid stretched lettering.
-  reduced motion changes the pose instantly. Destination hit areas include the render
-  bleed and stay fixed during hover lift; the notebook's transparent side
-  gutters pass through to adjacent links.
+  Reduced motion changes the pose instantly. Each link centers its full
+  canvas in a narrower hit area so transparent margins pass taps through
+  to adjacent objects. The hit area stays fixed during hover lift.
   Conventions: `three` loads via dynamic import (own chunk, never in
   first-load JS); material colors re-read from the theme tokens on
   system-theme flips; triangle counts stay modest for ~150–250px slots;

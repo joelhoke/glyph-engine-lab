@@ -1,7 +1,5 @@
 'use client'
 
-import { GLOBAL_OPERATIONS_REEL_POSTER } from '../../content/workMedia'
-
 import { useEffect, useRef, useState } from 'react'
 import type { HomeSectionContent, HomeSectionId } from '../../content/home'
 import { COLLABORATE_AI_GUIDE, COLLABORATE_CONTACT, COLLABORATE_SHOW_STARTERS, CONVERSATION_STARTERS } from '../../content/collaborate'
@@ -13,14 +11,13 @@ import { useSectionVisibility } from './useSectionVisibility'
 import HomeGalleryCarousel from './HomeGalleryCarousel'
 import AboutLightStudy from './AboutLightStudy'
 import type { HomeGalleryProject } from './galleryProjects'
-import HomeVibePreviews from './HomeVibePreviews'
 import HomePhoneChat, { HomeGuideBridge } from './HomePhoneChat'
 import { usePhoneKeypad } from './usePhoneKeypad'
 import { PHONE_SECTION_POSES } from './renderers/phoneSectionPose'
 
 const WORK_REEL: Extract<ScreenContent, { kind: 'video' }> = {
   kind: 'video', src: '/assets/work/RealComm-Highlights-h264.mp4',
-  poster: GLOBAL_OPERATIONS_REEL_POSTER, fit: 'cover',
+  poster: '/assets/home/optimized/work-poster.webp', fit: 'cover',
 }
 const WORK_ROTATION = { x: 10, y: -12 }
 const PORTRAIT_ROTATION = { x: -1, y: -65 }
@@ -102,21 +99,6 @@ export default function HomeSection({ id, section, enabled, galleryProjects, gui
         {section.paragraphs?.map(paragraph => <p key={paragraph} className="home-section-intro">{paragraph}</p>)}
         {action}
       </div>
-    </div>}
-
-    {id === 'vibe' && <div id="home/vibe" className="home-section-inner home-vibe-layout home-section-anchor">
-      <div className="home-section-copy home-section-copy--center">
-        {heading}
-        <p className="home-section-lede">{section.lede}</p>
-        <p className="home-section-intro">{section.introduction}</p>
-      </div>
-      <div className="home-vibe-stage">
-        <HomeVibePreviews near={near} />
-        <div className="home-vibe-brush" aria-hidden="true">
-          <HeroThreeObject {...modelProps} load={near} variant="vibe" modelScale={0.5} />
-        </div>
-      </div>
-      <div className="home-section-copy--center">{action}</div>
     </div>}
 
     {id === 'gallery' && <HomeGalleryCarousel projects={galleryProjects}

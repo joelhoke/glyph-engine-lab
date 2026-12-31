@@ -5,24 +5,13 @@ import SceneCanvas, { SceneCanvasHandle, SceneTargetRegion } from './SceneCanvas
 import CanvasFallback from './CanvasFallback'
 import SiteHeader from './SiteHeader'
 import ExperienceTransition, { useExperienceTransition } from './ExperienceTransition'
-// Work and Collaborate subtrees load on demand (next/dynamic): the landing's
-// first paint is the vibe canvas, and the crawlable digests below carry their
-// content in the static HTML, so deferring these chunks changes neither.
 import { MIN_EXPANSION_RANGE_PX } from './work/expansionRange'
-import VibeExperience, { VibeSurfaceStatus } from './vibe/VibeExperience'
-import VibeToolbar from './vibe/VibeToolbar'
-import AmbientCarousel from './vibe/AmbientCarousel'
-import PondControl from './vibe/PondControl'
-import SoundControl from './vibe/SoundControl'
 import CreationToast from './vibe/CreationToast'
-import SonificationOverlay from './vibe/SonificationOverlay'
+import type { VibeSurfaceStatus } from './vibe/VibeExperience'
+import { useGalleryEmbed } from './gallery/useGalleryEmbed'
 import { PAINT_DEFAULT_BACKGROUND_COLOR, PAINT_DEFAULT_GLYPH_COLOR } from './vibe/PaintPanel'
-import { useSonification } from './vibe/useSonification'
-import { useClipRecorder } from './vibe/useClipRecorder'
-import { useVibeControlLayout } from './vibe/useVibeControlLayout'
 import HomePage from './home/HomePage'
 import type { HomeGalleryProject } from './home/galleryProjects'
-import TuningPanel from './tuning/TuningPanel'
 import AnalyticsConsent from './AnalyticsConsent'
 import { ExperienceMode, ExperienceSceneKey } from '../engine/types'
 import { EXPERIENCE_SCENES, resolveScenePlayground } from '../engine/sceneConfig'
@@ -109,7 +98,6 @@ import {
 import {
   getFriendlyUploadError,
   getVibePreset,
-  VIBE_INVITATION,
   VIBE_PRESETS,
   VIBE_PRIVACY_NOTE,
   VIBE_UPLOAD_PENDING_LABEL,
@@ -137,8 +125,6 @@ import {
   createEmptyPaintSnapshot,
 } from '../engine/paint'
 import { clampPondConfig, POND_DEFAULTS, PondCharacter, PondConfig } from '../engine/pondConfig'
-import { SonificationDirection } from '../engine/sonificationConfig'
-import { CLIP_DURATION_DEFAULT_MS } from '../engine/clipRecorder'
 import {
   VibeHistory,
   VibeStateSnapshot,
@@ -256,11 +242,12 @@ const DEFAULT_HERO_AMBIENT = {
   backdropOpacity: 0,
 }
 
-// On-demand tab experiences. ssr:false is safe here: the static export always
-// prerenders the landing (hash routing resolves client-side), and the
-// visually-hidden digests below keep the work/collaborate content in the
-// SSR HTML for crawlers. SceneCanvas itself is NEVER deferred.
+// The home export includes Work and Collaborate digests. Only the dedicated
+// project route renders the Vibe invitation and loads the editor tools.
 const WorkExperience = dynamic(() => import('./work/WorkExperience'), { ssr: false })
+const VibeExperience = dynamic(() => import('./vibe/VibeExperience'))
+const VibeControls = dynamic(() => import('./vibe/VibeControls'), { ssr: false })
+const TuningPanel = dynamic(() => import('./tuning/TuningPanel'), { ssr: false })
 const CollaborateExperience = dynamic(() => import('./collaborate/CollaborateExperience'), {
   ssr: false,
 })
@@ -273,17 +260,20 @@ type UploadedSourceState = {
   filename: string
 }
 
-export default function PortfolioExperience({ galleryProjects = [] }: { galleryProjects?: HomeGalleryProject[] }) {
+export default function PortfolioExperience({ galleryProjects = [], vibeProject = false }: {
+  galleryProjects?: HomeGalleryProject[]
+  vibeProject?: boolean
+}) {
+  const embedded = useGalleryEmbed() && vibeProject
   // System light/dark theme (feature/light-dark): 'dark' on the first paint,
   // the real preference after hydration, live updates on OS changes. Drives
   // the canvas colors and the CSS is handled by globals.css media queries.
   const theme = useSystemTheme()
-  // Shell state: intro → work ↔ vibe ↔ collaborate. Starts at intro unless a
-  // deep-link hash resolves to a mode on mount (handled below).
-  const [experience, setExperience] = useState<ExperienceMode>('intro')
   // Stable mirror for the mount-once hash listener, whose closure would
   // otherwise capture the initial mode forever.
-  const experienceRef = useRef<ExperienceMode>('intro')
+  const initialMode = vibeProject ? 'vibe' : 'intro'
+  const [experience, setExperience] = useState<ExperienceMode>(initialMode)
+  const experienceRef = useRef<ExperienceMode>(initialMode)
   useEffect(() => {
     experienceRef.current = experience
   }, [experience])
@@ -727,11 +717,11 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   const timingRef = useRef(portfolioIntroPreset.timing)
 
   const [sceneConfig, setSceneConfig] = useState<SceneConfig>(() => ({
-    ...APPROVED_SCENE_DEFAULTS,
+    ...(vibeProject ? EXPERIENCE_SCENES.vibe.behavior : APPROVED_SCENE_DEFAULTS),
   }))
 
   const [sourceLayout, setSourceLayout] = useState<SourceLayoutConfig>(() => ({
-    ...APPROVED_SOURCE_LAYOUT_DEFAULTS,
+    ...(vibeProject ? EXPERIENCE_SCENES.vibe.sourceLayout : APPROVED_SOURCE_LAYOUT_DEFAULTS),
   }))
 
   // Field reveal shape per mode (rise offset, stagger order/spread, duration):
@@ -751,7 +741,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // curated default composition from the scene descriptor until the visitor
   // changes anything themselves (tracked by vibeTouchedRef).
   const [playgroundConfig, setPlaygroundConfig] = useState<PlaygroundConfig>(() =>
-    clonePlaygroundConfig(APPROVED_PLAYGROUND_DEFAULTS),
+    clonePlaygroundConfig(vibeProject ? EXPERIENCE_SCENES.vibe.playground : APPROVED_PLAYGROUND_DEFAULTS),
   )
   const vibeTouchedRef = useRef(false)
 
@@ -774,7 +764,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // sticks across later system changes.
   const vibeThemeAppliedRef = useRef<ThemeName>(theme)
   useEffect(() => {
-    if (vibeThemeAppliedRef.current === theme) return
+    if (!vibeProject || vibeThemeAppliedRef.current === theme) return
     vibeThemeAppliedRef.current = theme
     if (vibeTouchedRef.current) return
     const resolved = resolveVibeDefault(theme)
@@ -825,10 +815,6 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   const [ambientWipeActive, setAmbientWipeActive] = useState(false)
   const [ambientSceneLabel, setAmbientSceneLabel] = useState<string | null>(null)
   const ambientSceneLabelTimeoutRef = useRef<number | null>(null)
-
-  // Sound control (session-only): expansion state only — playback/config live
-  // in useSonification. Expanding never starts audio.
-  const [soundExpanded, setSoundExpanded] = useState(false)
 
   // Vibe-only paint tool state (session-only; never URL-persisted) and the
   // live overlay status reported by the canvas.
@@ -933,8 +919,8 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // 4 px (16 px with Shift), clamped to the brush bounds. Ignored while the
   // visitor is typing in a form field.
   useEffect(() => {
+    if (displayed !== 'vibe' || !paintTool.enabled) return
     const handleBrushKeys = (event: KeyboardEvent) => {
-      if (displayed !== 'vibe' || !paintTool.enabled) return
       const tag = (event.target as HTMLElement | null)?.tagName.toLowerCase()
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
       if (event.key !== '[' && event.key !== ']') return
@@ -1164,6 +1150,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
    *  tab session. The live upload ref rides beside the memento — its blob: URL
    *  stays valid in this document, which is exactly the window covered. */
   const scheduleVibeSessionPersist = () => {
+    if (!vibeProject) return
     if (vibeSessionPersistTimeoutRef.current !== null) {
       window.clearTimeout(vibeSessionPersistTimeoutRef.current)
     }
@@ -1191,6 +1178,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // Flush pending archive saves and the session mirror when the tab hides or
   // unloads — the trailing debounce must not strand the visitor's last edits.
   useEffect(() => {
+    if (!vibeProject) return
     const flush = () => {
       flushMementoAutosave()
       if (vibeSessionPersistTimeoutRef.current !== null) {
@@ -1318,49 +1306,6 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
     [pondConfig],
   )
 
-  // Visual Sonification (session-only): the scanner reads the live canvas and
-  // plays a tonal score, driven by the Sound control. It never enters
-  // PlaygroundConfig, presets, unified history, URL sharing, analytics, or
-  // uploaded-source state. Enabled throughout Vibe Mode so clip recording can
-  // drive it too; no AudioContext exists until a user gesture (Sound Play, or
-  // Record clip).
-  const sonification = useSonification({
-    enabled: displayed === 'vibe',
-    sceneCanvasRef,
-    qualityTier: (sceneDiagnostics.qualityTier >= 0 && sceneDiagnostics.qualityTier <= 3
-      ? sceneDiagnostics.qualityTier
-      : 0) as QualityTier,
-    backgroundColor1: playgroundConfig.backgroundColor1,
-    backgroundColor2: playgroundConfig.backgroundColor2,
-    ambient: playgroundConfig.ambient,
-  })
-
-  // 15/10/5-second vibe clips: canvas captureStream + sonification
-  // soundtrack. The dev-only ?clipTestMs= query param (clamped 500–15000)
-  // OVERRIDES any chosen duration for automated verification; production has
-  // no override and always honors the chooser's 5/10/15s selection.
-  const clipDurationOverrideMs = useMemo(() => {
-    if (process.env.NODE_ENV !== 'development' || typeof window === 'undefined') {
-      return null
-    }
-    const raw = new URLSearchParams(window.location.search).get('clipTestMs')
-    const parsed = raw ? Number(raw) : NaN
-    return Number.isFinite(parsed)
-      ? Math.min(CLIP_DURATION_DEFAULT_MS, Math.max(500, parsed))
-      : null
-  }, [])
-  const clipRecorder = useClipRecorder({
-    enabled: displayed === 'vibe',
-    sceneCanvasRef,
-    beginCapture: sonification.beginCapture,
-    durationOverrideMs: clipDurationOverrideMs,
-  })
-
-  /* Floating vibe controls (Sound/Pond FABs + pills) vs the centered toolbar
-     capsule: publishes the measured capsule half-width and per-side
-     horizontal/vertical pill layout so nothing overlaps at mid-size widths. */
-  useVibeControlLayout(displayed === 'vibe' && vibeControlsOpen)
-
   const controllerRef = useRef<SequenceController>({
     startTime: 0,
     pausedElapsed: 0,
@@ -1378,6 +1323,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   const introPrevPhaseRef = useRef<IntroPhase>('logo-scale')
 
   useEffect(() => {
+    if (vibeProject) return
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const ctrl = controllerRef.current
 
@@ -1397,6 +1343,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
     reducedMotionQuery.addEventListener('change', handleReducedMotionChange)
 
     let raf: number | null = null
+    const debug = isTuningMode()
     let lastDiagnosticTick = 0
 
     // Pure option-progress computation for the diagnostics readouts. The
@@ -1454,13 +1401,12 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
         sceneCanvasRef.current?.setLandingLogoScale(next.logoScale)
       }
       introPrevPhaseRef.current = next.phase
-      const actionMeta = computeOptionMeta(next)
 
-      // Throttle diagnostic React state updates to ~10fps. The completing
-      // frame always pushes so the settled state lands before the loop parks.
-      if (next.phase === 'complete' || now - lastDiagnosticTick > 100) {
+      // Only the development readouts consume these values. Updating them on
+      // a normal visit would re-render the entire page throughout the intro.
+      if (debug && (next.phase === 'complete' || now - lastDiagnosticTick > 100)) {
         const optionsProgress = next.optionsVisible ? next.optionsProgress : 0
-        const { itemProgresses, timingFallbackActive } = actionMeta
+        const { itemProgresses, timingFallbackActive } = computeOptionMeta(next)
         const totalDuration = getTotalDuration(timing)
         const { effectiveStaggerMs, itemDurationMs } = getStaggeredItemProgress({
           phaseElapsedMs: next.phaseElapsedMs,
@@ -1535,7 +1481,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
         }
       }
 
-      setDiagnostics((prev) => ({ ...prev, documentHidden: hidden }))
+      if (isTuningMode()) setDiagnostics((prev) => ({ ...prev, documentHidden: hidden }))
     }
 
     document.addEventListener('visibilitychange', handleVisibility)
@@ -1594,6 +1540,10 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   }
 
   const navigateTo = (key: ExperienceSceneKey | null): void => {
+    if (key === 'vibe') {
+      window.location.assign('/gallery/vibe')
+      return
+    }
     if (key === 'collaborate') {
       handleSiteNavigate({ kind: 'home', section: 'collaborate' })
       return
@@ -1760,11 +1710,18 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // is manual while the root experience is mounted — homepage entries restore
   // their recorded scroll positions themselves.
   useEffect(() => {
+    // Project navigation uses normal route links. The homepage still accepts
+    // incoming legacy fragments, including links changed after hydration.
+    if (vibeProject) return
     const previousScrollRestoration = window.history.scrollRestoration
     window.history.scrollRestoration = 'manual'
 
     const applyHash = (trigger: 'mount' | 'traverse') => {
       let hash = window.location.hash
+      if (/^#(?:home\/)?vibe(?:\/|$)/i.test(hash) || new URLSearchParams(window.location.search).get('memento')) {
+        window.location.replace('/gallery/vibe' + window.location.search)
+        return
+      }
       const redirect = collaborateHomeRedirect(hash, (guideStateRef.current?.turns.length ?? 0) > 0)
       if (redirect) {
         window.history.replaceState(window.history.state, '', redirect)
@@ -2677,46 +2634,6 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // The wipe completed (or never started): release the nav lock.
   const handleAmbientWipeEnd = () => setAmbientWipeActive(false)
 
-  // Sound control: the transport locks out while a clip records (same gate as
-  // the toolbar's Reset/Share), and the direction button cycles the sweep.
-  const clipRecordingActive =
-    clipRecorder.phase === 'recording' || clipRecorder.phase === 'processing'
-  const SOUND_DIRECTION_CYCLE: readonly SonificationDirection[] = [
-    'left-to-right',
-    'top-to-bottom',
-    'right-to-left',
-    'bottom-to-top',
-  ]
-  const handleSoundPlay = () => {
-    if (clipRecordingActive) return
-    sonification.play()
-  }
-  const handleSoundPause = () => {
-    if (clipRecordingActive) return
-    sonification.pause()
-  }
-  const handleSoundDisable = () => {
-    sonification.stop()
-    setSoundExpanded(false)
-  }
-  const handleSoundCycleDirection = () => {
-    const current = sonification.config.direction
-    const index = SOUND_DIRECTION_CYCLE.indexOf(current)
-    const next = SOUND_DIRECTION_CYCLE[(index + 1) % SOUND_DIRECTION_CYCLE.length]
-    sonification.updateConfig({ direction: next })
-  }
-
-  // Leaving vibe (or closing the control dock) stops the sonification scanner
-  // and collapses the sound control — playback never outlives its UI. The
-  // hook's own `enabled` gate already stops the engine on leaving vibe; this
-  // also covers the dock closing in place.
-  useEffect(() => {
-    if (displayed === 'vibe' && vibeControlsOpen) return
-    setSoundExpanded(false)
-    sonification.stop()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayed, vibeControlsOpen])
-
   // The scene label chip never outlives vibe mode or the session.
   useEffect(() => {
     if (displayed !== 'vibe') {
@@ -2755,8 +2672,6 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // URL the session still references is released.
   const handleResetPlaygroundConfig = () => {
     vibeTouchedRef.current = false
-    // The sonification scanner stops on reset; the visitor presses Play again.
-    sonification.stop()
     // Reset restores the CURRENT themed default (feature/light-dark) and —
     // by clearing the touched flag — resumes following the system theme.
     const defaultConfig = resolveVibeDefault(themeRef.current)
@@ -2875,8 +2790,8 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // vibe mode and never intercepted inside editable fields, where native
   // text undo wins.
   useEffect(() => {
+    if (displayed !== 'vibe') return
     const handleHistoryKeys = (event: KeyboardEvent) => {
-      if (displayed !== 'vibe') return
       const tag = (event.target as HTMLElement | null)?.tagName.toLowerCase()
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
       if (!(event.metaKey || event.ctrlKey)) return
@@ -2906,7 +2821,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   // the visitor returns to vibe.
   const vibeSessionRestoreAttemptedRef = useRef(false)
   useEffect(() => {
-    if (vibeSessionRestoreAttemptedRef.current) return
+    if (!vibeProject || vibeSessionRestoreAttemptedRef.current) return
     vibeSessionRestoreAttemptedRef.current = true
     if (new URLSearchParams(window.location.search).get('memento')) return
     const nav = performance.getEntriesByType('navigation')[0] as
@@ -2956,6 +2871,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
   useEffect(() => {
     // Each effect setup owns its request: Strict Mode can cancel and replay
     // setup in development without suppressing the successful restore.
+    if (!vibeProject) return
     const id = new URLSearchParams(window.location.search).get('memento')
     if (!id) return
     let canceled = false
@@ -2982,12 +2898,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
           setPondEnabled(true)
           if (memento.pond.character) setPondCharacter(memento.pond.character)
         }
-        setExperience('vibe')
         setVibeControlsOpen(true)
-        const vibeHash = formatExperienceHash('vibe')
-        if (window.location.hash !== vibeHash) {
-          window.history.pushState(null, '', vibeHash)
-        }
       } catch {
         /* silent — the normal page is the fallback */
       }
@@ -3308,6 +3219,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
         guideMinimizedVisible ? ' portfolio-shell--guide-minimized' : ''
       }${guideOverlayVisible ? ' portfolio-shell--guide-overlay' : ''}`}
       data-view={displayed}
+      data-embedded={vibeProject ? embedded : undefined}
     >
       {/* Canvas viewport: fills the viewport-bound shell on the scene modes;
           on Home it's measured to the hero's height (effect above) so the
@@ -3330,7 +3242,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
         // screen, and touch belongs to native page scrolling (tap fires an
         // impulse on release); every scene mode keeps the full-canvas
         // contract. Phase 5 adds menu-covered suspension to the same prop.
-        suspended={isHome && (!heroVisible || menuOpen)}
+        suspended={menuOpen || (isHome && !heroVisible)}
         interactionMode={isHome ? 'page' : 'canvas'}
         sceneId={
           displayed === 'work'
@@ -3379,12 +3291,14 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
           are one click away from anywhere. Sits above the canvas (z-index
           contract in globals.css .site-header); the menu itself renders in
           the native top layer. */}
-      <SiteHeader
-        active={isHome ? 'home' : displayed}
-        onNavigate={handleSiteNavigate}
-        onMenuOpenChange={setMenuOpen}
-      />
-      <AnalyticsConsent onClient={(client) => (analyticsClientRef.current = client)} />
+      {!embedded && <>
+        <SiteHeader
+          active={vibeProject ? 'gallery' : isHome ? 'home' : displayed}
+          onNavigate={vibeProject ? undefined : handleSiteNavigate}
+          onMenuOpenChange={setMenuOpen}
+        />
+        <AnalyticsConsent onClient={(client) => (analyticsClientRef.current = client)} />
+      </>}
       <main
         id="main-content"
         tabIndex={-1}
@@ -3586,7 +3500,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
           they exist for crawlers and AT browse mode, and must NOT sit in the
           keyboard tab order — a tab stop on an invisible, unfocusable-looking
           target is a WCAG 2.4.7 (Focus Visible) failure. */}
-      {displayed !== 'work' && (
+      {!vibeProject && displayed !== 'work' && (
         <section className="visually-hidden" aria-label="Work case studies">
           <h2>Work</h2>
           {WORK_SLIDES.map((slide) =>
@@ -3629,7 +3543,7 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
           navigation resolves, so the static export carries the invitation
           copy and the mailto route here. Visually hidden but semantic;
           unmounted while the collaborate surface itself is on screen. */}
-      {displayed !== 'collaborate' && (
+      {!vibeProject && displayed !== 'collaborate' && (
         <section className="visually-hidden" aria-label="Collaborate">
           <h2>Collaborate</h2>
           <p>{COLLABORATE_HEADLINE}</p>
@@ -3648,27 +3562,10 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
           </a>
         </section>
       )}
-      {/* Crawlable vibe digest: same rationale as the work digest above — the
-          interactive surface only mounts after client-side navigation
-          resolves, so the static export carries the invitation copy, the
-          privacy note, and the preset names here. Visually hidden but
-          semantic; unmounted while the vibe surface itself is on screen. */}
-      {displayed !== 'vibe' && (
-        <section className="visually-hidden" aria-label="Vibe">
-          <h2>Vibe</h2>
-          <p>{VIBE_INVITATION}</p>
-          <p>{VIBE_PRIVACY_NOTE}</p>
-          <ul>
-            {VIBE_PRESETS.map((preset) => (
-              <li key={preset.id}>{preset.label}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {displayed === 'vibe' && (
-        <VibeToolbar
-          id={vibeToolbarId}
-          open={vibeControlsOpen}
+      {displayed === 'vibe' && vibeControlsOpen && (
+        <VibeControls
+          id={vibeDockId}
+          qualityTier={sceneDiagnostics.qualityTier}
           config={playgroundConfig}
           onChange={handlePlaygroundConfigChange}
           onCommitGlyphText={handleCommitGlyphText}
@@ -3693,58 +3590,27 @@ export default function PortfolioExperience({ galleryProjects = [] }: { galleryP
           debugMode={tuningMode}
           pond={pondConfig}
           onPondChange={handlePondChange}
-          sound={{
-            config: sonification.config,
-            playback: sonification.playback,
-            error: sonification.error,
-          }}
-          onSoundConfigChange={sonification.updateConfig}
-          onSoundPlay={sonification.play}
-          onSoundPause={sonification.pause}
-          clip={clipRecorder}
           onExportCapture={handleExportCapture}
-        />
-      )}
-      {displayed === 'vibe' && vibeControlsOpen && (
-        <>
-          <AmbientCarousel
-            onPrevious={() => handleAmbientNavigate('prev')}
-            onNext={() => handleAmbientNavigate('next')}
-            disabled={ambientWipeActive}
-            label={ambientSceneLabel}
-          />
-          <PondControl
-            enabled={pondEnabled}
-            character={pondCharacter}
-            onToggle={() => setPondEnabled((prev) => !prev)}
-            onSelect={setPondCharacter}
-            onInteract={() => {
+          ambientControls={{
+            onPrevious: () => handleAmbientNavigate('prev'),
+            onNext: () => handleAmbientNavigate('next'),
+            disabled: ambientWipeActive,
+            label: ambientSceneLabel,
+          }}
+          pondControls={{
+            enabled: pondEnabled,
+            character: pondCharacter,
+            onToggle: () => setPondEnabled((prev) => !prev),
+            onSelect: setPondCharacter,
+            onInteract: () => {
               mementoTrackerRef.current.touchElement('pond')
               scheduleMementoAutosave()
-            }}
-          />
-          <SoundControl
-            expanded={soundExpanded}
-            playback={sonification.playback}
-            error={sonification.error}
-            direction={sonification.config.direction}
-            onExpand={() => setSoundExpanded(true)}
-            onDisable={handleSoundDisable}
-            onPlay={handleSoundPlay}
-            onPause={handleSoundPause}
-            onCycleDirection={handleSoundCycleDirection}
-            onInteract={() => {
-              mementoTrackerRef.current.touchElement('music')
-              scheduleMementoAutosave()
-            }}
-          />
-        </>
-      )}
-      {displayed === 'vibe' && (
-        <SonificationOverlay
-          active={sonification.playback === 'playing' || sonification.playback === 'paused'}
-          getSweepPosition={sonification.getSweepPosition}
-          getActiveDirection={sonification.getActiveDirection}
+            },
+          }}
+          onSoundInteract={() => {
+            mementoTrackerRef.current.touchElement('music')
+            scheduleMementoAutosave()
+          }}
         />
       )}
       <CreationToast open={creationToastOpen} onDismiss={() => setCreationToastOpen(false)} />

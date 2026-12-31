@@ -5,7 +5,8 @@ const sharp = require('sharp')
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })
   try {
-    for (const colorScheme of ['dark', 'light']) for (const variant of ['vibe', 'gallery']) {
+    const variant = 'gallery'
+    for (const colorScheme of ['dark', 'light']) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme, reducedMotion: 'reduce' })
       await page.goto(`${process.argv[2] || 'http://127.0.0.1:4173'}/#home/${variant}`)
       const selector = `.home-section--${variant} .home-hero-three`

@@ -11,9 +11,6 @@ import { screenProjection } from './screenProjection'
 import { PHONE_SCREEN_RECT, phoneScreenCorners } from './phoneScreenGeometry'
 import { applyScreenSurface, ScreenSurface } from './screenSurface'
 import { COMPUTER_SURFACE_FINISH, createBlueFinish } from './blueFinish'
-import { softenBrushGeometry } from './brushGeometry'
-import { createBrushFinish } from './brushFinish'
-import { createSplatBackdrop } from './splatBackdrop'
 import { createPhoneHinge } from './phoneHinge'
 import { phoneModelRegionAtUv, type PhoneModelKey, type PhoneModelKeyRegion } from './phoneModelKeys'
 import { createPhoneKeyFeedback, type PhoneKeyFeedback } from './phoneKeyFeedback'
@@ -27,13 +24,11 @@ import { HOME_NOTEBOOK_PAGE } from '../../../content/home'
  *   work        → the CRT Computer Monitor GLTF with the four-color
  *                 Microsoft logo on its screen, artifacted BBC/MODE-2 style
  *                 (chunky nearest-neighbor pixels, scanlines, phosphor bleed)
- *   vibe        → the smoothed paintbrush with site-blue pigment on its tip
  *   collaborate → the Flip Phone GLTF
  *   gallery     → the Fancy Picture Frame GLTF
  *   notebook    → the Notebook GLTF (the intro slot's notebook cover)
  *
  * Model credits (CC-BY; license.txt alongside each model):
- *   "Dandys World Brusha's PaintBrush" by NotThatGuy™ — CC-BY-4.0
  *   "CRT Computer Monitor" by Dan (fizyman) — CC-BY-4.0
  *   "Fancy Picture Frame" by Jamie McFarlane — CC-BY-4.0
  *   "Flip Phone" by Daniel_litt — CC-BY-4.0
@@ -58,7 +53,7 @@ import { HOME_NOTEBOOK_PAGE } from '../../../content/home'
  *   placeholder).
  */
 
-export type HeroThreeVariant = 'work' | 'vibe' | 'gallery' | 'collaborate' | 'notebook' | 'iphone'
+export type HeroThreeVariant = 'work' | 'gallery' | 'collaborate' | 'notebook' | 'iphone'
 
 export type HeroThreeRendererProps = {
   active: boolean
@@ -91,8 +86,6 @@ export type HeroThreeRendererProps = {
   playbackPaused?: boolean
   playbackControls?: RefObject<ScreenPlaybackControls | null>
   onPlaybackState?: (state: ScreenPlaybackState) => void
-  /** Section-only size adjustment, independent of the saved hero tuning. */
-  modelScale?: number
 }
 
 /** Max pointer-driven tilt, radians per axis. */
@@ -103,8 +96,7 @@ const TILT_MAX_RAD = 0.38
  *  its degree defaults from this map; a baked tune edits THESE values). */
 export const HERO_THREE_BASE_ROTATIONS: Record<HeroThreeVariant, { x: number; y: number }> = {
   work: { x: 0.262, y: -0.262 },
-  vibe: { x: 0.349, y: (220 * Math.PI) / 180 },
-  collaborate: { x: 0.471, y: 0.035 },
+  collaborate: { x: 0.471, y: 0.26 },
   gallery: { x: -0.017, y: -1.047 },
   notebook: { x: 0.227, y: 0.052 },
   iphone: { x: 0.07, y: -0.18 },
@@ -151,7 +143,8 @@ async function loadThree(): Promise<ThreeModules> {
   }
 }
 
-const MODELS_BASE = '/assets/home/optimized/models'
+const HERO_MODELS = '/assets/home/optimized/hero/models'
+const SECTION_MODELS = '/assets/home/optimized/models'
 
 /** Shared GLTF slot pipeline: load, dispose-track, normalize (center +
  *  uniform scale), decorate, and hand back the BuiltObject contract. A
@@ -188,6 +181,7 @@ async function buildGltfSlot(
 /** Options handed to every builder: the notebook's blurb text, and a
  *  requestFrame so compositor repaints (slides/video) re-render the scene. */
 type BuilderOptions = {
+  modelsBase: string
   blurb?: string
   requestFrame?: () => void
   screenContent?: ScreenContent
@@ -207,18 +201,18 @@ type BuilderOptions = {
  *  the CRT keeps 'artifact-logo'. */
 async function buildCrtWork(
   mods: ThreeModules,
-  options?: BuilderOptions,
+  options: BuilderOptions,
 ): Promise<BuiltObject> {
   const { THREE } = mods
-  const base = await buildGltfSlot(mods, `${MODELS_BASE}/crt/scene.gltf`, {
+  const base = await buildGltfSlot(mods, `${options.modelsBase}/crt/scene.gltf`, {
     targetSize: 2.0,
     baseRotation: HERO_THREE_BASE_ROTATIONS.work,
     finish: COMPUTER_SURFACE_FINISH,
   })
   let surface: ScreenSurface | null = null
   const canvas = document.createElement('canvas')
-  canvas.width = options?.screenContent ? 512 : 256
-  canvas.height = options?.screenContent ? 384 : 192
+  canvas.width = options.screenContent ? 512 : 256
+  canvas.height = options.screenContent ? 384 : 192
   const ctx = canvas.getContext('2d')
   const texture = new THREE.CanvasTexture(canvas)
   let source: HTMLCanvasElement | null = null
@@ -243,13 +237,13 @@ async function buildCrtWork(
     if (surface) surface.material.emissiveIntensity = glow * Math.max(power.picture, power.pulse)
     texture.needsUpdate = true
   }
-  const painter = createScreenPainter(options?.screenContent ?? { kind: 'artifact-logo' }, {
-    onPlaybackState: options?.onPlaybackState,
+  const painter = createScreenPainter(options.screenContent ?? { kind: 'artifact-logo' }, {
+    onPlaybackState: options.onPlaybackState,
     width: canvas.width,
     height: canvas.height,
     requestFrame: () => {
       compose()
-      options?.requestFrame?.()
+      options.requestFrame?.()
     },
   })
   source = painter.canvas
@@ -379,17 +373,17 @@ function createPhoneScreen(THREE: ThreeModules['THREE'], readToken: ReadToken) {
 
 /** Collaborate: a hinged Flip Phone GLTF, plus a real screen surface
  *  (the flip half's geometry cloned with planar-projected UVs, a hair proud
- *  of the baked screen graphic). Idle = closed; hover/focus opens the lid
- *  and lights the "Let’s chat" invitation. The screen layer is
+ *  of the baked screen graphic). The hero rests partly open. Hover/focus
+ *  finishes opening the lid and lights the invitation. The screen layer is
  *  decorative — pointer-transparent via the slot contract, and the link's
  *  own hover/click behavior is untouched. */
 async function buildPhoneCollaborate(
   mods: ThreeModules,
-  options?: BuilderOptions,
+  options: BuilderOptions,
 ): Promise<BuiltObject> {
   const { THREE } = mods
-  const base = await buildGltfSlot(mods, `${MODELS_BASE}/phone/scene.gltf`, {
-    targetSize: 1.9,
+  const base = await buildGltfSlot(mods, `${options.modelsBase}/phone/scene.gltf`, {
+    targetSize: options.embeddedScreen ? 1.9 : 1.8,
     baseRotation: HERO_THREE_BASE_ROTATIONS.collaborate,
     finish: { ...COMPUTER_SURFACE_FINISH, textureLift: 0.3 },
   })
@@ -409,20 +403,27 @@ async function buildPhoneCollaborate(
     transparent: true,
     emissiveIntensity: 0.5,
   })
-  rig.setOpen(0)
+  const posePhone = (amount: number) => {
+    // The model is centered with its lid fully upright. Lift the folded
+    // silhouette along the same easing curve so its center stays on the arc.
+    const resting = options.embeddedScreen ? 0 : 1 - amount
+    rig.setOpen(amount + 0.65 * resting)
+    base.object.position.y = 0.24 * resting
+  }
+  posePhone(0)
   if (surface) surface.material.opacity = 0
   let highlight = 0
   const previousDispose = base.dispose
-  const keypadFeedback = options?.embeddedScreen ? createPhoneKeyFeedback(THREE, rig.base) : undefined
+  const keypadFeedback = options.embeddedScreen ? createPhoneKeyFeedback(THREE, rig.base) : undefined
   return {
     ...base,
     keypadFeedback,
-    screenCorners: options?.embeddedScreen ? () => phoneScreenCorners(THREE, rig.lid) : undefined,
-    keypadMesh: options?.embeddedScreen ? rig.base : undefined,
+    screenCorners: options.embeddedScreen ? () => phoneScreenCorners(THREE, rig.lid) : undefined,
+    keypadMesh: options.embeddedScreen ? rig.base : undefined,
     setHighlight: (amount) => {
       if (amount === highlight) return
       highlight = amount
-      rig.setOpen(highlight)
+      posePhone(highlight)
       if (surface) surface.material.opacity = Math.max(0, (highlight - 0.5) * 2)
       screen.paint(highlight)
       texture.needsUpdate = true
@@ -442,8 +443,8 @@ async function buildPhoneCollaborate(
 }
 
 /** Gallery: blue enamel over the frame's original carved surface detail. */
-async function buildFrameGallery(mods: ThreeModules): Promise<BuiltObject> {
-  return buildGltfSlot(mods, `${MODELS_BASE}/frame/scene.gltf`, {
+async function buildFrameGallery(mods: ThreeModules, options: BuilderOptions): Promise<BuiltObject> {
+  return buildGltfSlot(mods, `${options.modelsBase}/frame/scene.gltf`, {
     targetSize: 1.95,
     baseRotation: HERO_THREE_BASE_ROTATIONS.gallery,
     finish: { colorToken: '--color-hero-blue-mid', roughness: 0.4, metalness: 0.25 },
@@ -515,7 +516,6 @@ async function createNotebookPageTexture(THREE: ThreeModules['THREE'], text: str
       image.src = HOME_NOTEBOOK_PAGE.src
     })
     if (ctx) {
-      canvas.width = 1024
       canvas.height = Math.round(canvas.width / aspect)
       const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight)
       const width = image.naturalWidth * scale
@@ -541,10 +541,10 @@ const NOTEBOOK_OPEN_RAD = 2.6
  *  swings open. */
 async function buildNotebookIntro(
   mods: ThreeModules,
-  options?: { blurb?: string },
+  options: BuilderOptions,
 ): Promise<BuiltObject> {
   const { THREE, RoundedBoxGeometry } = mods
-  const model = await loadGltfModel(mods, `${MODELS_BASE}/notebook/scene.gltf`)
+  const model = await loadGltfModel(mods, `${options.modelsBase}/notebook/scene.gltf`)
   const wrapper = normalizeModel(THREE, model.object, 1.55)
   const notebook = new THREE.Group()
   notebook.add(wrapper)
@@ -559,7 +559,10 @@ async function buildNotebookIntro(
 
   const coverW = size.x * 0.96
   const coverH = size.y * 0.97
-  const pageTexture = await createNotebookPageTexture(THREE, options?.blurb ?? '', coverW / coverH)
+  // Center the open spread on the notebook's slot. Otherwise the cover
+  // swings left over the adjacent phone on small screens.
+  const openOffset = -Math.cos(NOTEBOOK_OPEN_RAD) * coverW / 2
+  const pageTexture = await createNotebookPageTexture(THREE, options.blurb ?? '', coverW / coverH)
   const coverTexture = createNotebookCoverTexture(THREE)
   disposables.push(pageTexture, coverTexture)
   const pageGeometry = new THREE.PlaneGeometry(coverW * 0.98, coverH * 0.98)
@@ -586,6 +589,7 @@ async function buildNotebookIntro(
     baseRotation: HERO_THREE_BASE_ROTATIONS.notebook,
     setOpen: (amount) => {
       hinge.rotation.y = -amount * NOTEBOOK_OPEN_RAD
+      notebook.position.x = openOffset * amount
       page.visible = amount > 0.01
     },
     applyTheme: (readToken) => {
@@ -648,44 +652,11 @@ async function buildWorkIphone(mods: ThreeModules): Promise<BuiltObject> {
   }
 }
 
-/** Vibe: the downloaded paintbrush, with a gently rounded silhouette and
- *  smooth shading. Preserve the handle; repaint the tip in the site blue. */
-async function buildBrushVibe(mods: ThreeModules): Promise<BuiltObject> {
-  const { THREE } = mods
-  const { toCreasedNormals } = await import('three/examples/jsm/utils/BufferGeometryUtils.js')
-  const model = await loadGltfModel(mods, '/assets/home/models/brush/scene.gltf')
-  model.object.traverse(node => {
-    if (!(node instanceof THREE.Mesh)) return
-    const original = node.geometry
-    const softened = softenBrushGeometry(THREE, original)
-    node.geometry = toCreasedNormals(softened, Math.PI / 2)
-    if (node.geometry !== softened) softened.dispose()
-    original.dispose()
-  })
-  const tint = createBrushFinish(THREE, model.object)
-  const splat = await createSplatBackdrop(THREE)
-  const object = new THREE.Group()
-  object.add(normalizeModel(THREE, model.object, 2.0), splat.object)
-  return {
-    object,
-    baseRotation: HERO_THREE_BASE_ROTATIONS.vibe,
-    setHighlight: amount => {
-      // Keep the splat behind the brush even at its 220° turn and tilt extremes.
-      splat.object.quaternion.copy(object.quaternion).invert()
-      splat.object.position.set(0, -0.05, -0.7).applyQuaternion(splat.object.quaternion)
-      splat.setHighlight(amount)
-    },
-    applyTheme: readToken => { tint(readToken('--color-hero-blue-light')); splat.applyTheme(readToken) },
-    dispose: () => { splat.dispose(); model.dispose() },
-  }
-}
-
 const BUILDERS: Record<
   HeroThreeVariant,
-  (mods: ThreeModules, options?: BuilderOptions) => Promise<BuiltObject>
+  (mods: ThreeModules, options: BuilderOptions) => Promise<BuiltObject>
 > = {
   work: buildCrtWork,
-  vibe: buildBrushVibe,
   collaborate: buildPhoneCollaborate,
   gallery: buildFrameGallery,
   notebook: buildNotebookIntro,
@@ -710,7 +681,6 @@ export function HeroThreeObject({
   playbackPaused = false,
   playbackControls,
   onPlaybackState,
-  modelScale = 1,
 }: HeroThreeRendererProps & { variant: HeroThreeVariant }) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const overlayRef = useRef<HTMLDivElement | null>(null)
@@ -740,7 +710,7 @@ export function HeroThreeObject({
   // The notebook's eased hinge channel (0 = closed, 1 = open); other
   // variants carry no setOpen and pay nothing for it.
   const openRef = useRef({ current: open ? 1 : 0, target: open ? 1 : 0 })
-  // The screen/phone eased highlight channel (0 = off/closed, 1 = on/open) — same
+  // The screen/phone eased highlight channel (0 = resting, 1 = on/open) — same
   // discipline, driven by the slot link's hover/focus.
   const highlightRef = useRef({ current: presentation === 'section' && highlighted ? 1 : 0, target: highlighted ? 1 : 0 })
   // The screen compositor painter, when the object has one (CRT/…) —
@@ -866,6 +836,7 @@ export function HeroThreeObject({
       let built: BuiltObject
       try {
         built = await BUILDERS[variant](mods, {
+          modelsBase: presentation === 'hero' ? HERO_MODELS : SECTION_MODELS,
           blurb,
           requestFrame: () => renderOnceRef.current(),
           screenContent,
@@ -881,7 +852,6 @@ export function HeroThreeObject({
         return
       }
       cleanup = () => { built.dispose(); disposeRenderer() }
-      built.object.scale.multiplyScalar(modelScale)
       built.applyTheme(readToken)
       scene.add(built.object)
       painterRef.current = built.painter ?? null
@@ -1003,15 +973,18 @@ export function HeroThreeObject({
         // screen bounds. This also keeps the live frame aligned with its poster.
         const width = host.clientWidth
         const height = host.clientHeight
+        const ratio = Math.min(window.devicePixelRatio || 1, 2)
+        // ResizeObserver also reports the initial size. Reallocating an
+        // unchanged drawing buffer clears the frame we just rendered.
+        if (width === hostWidth && height === hostHeight && ratio === renderer.getPixelRatio()) return
         hostWidth = width
         hostHeight = height
         if (!width || !height || disposed || failed) return
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
         // Expand the drawing area around the original viewport. The camera
         // and pixel scale stay unchanged, while the CRT can tilt past its
         // former canvas edges without being cut off.
         const bleed = presentation === 'section' && variant === 'work' ? 0.2 : 0
-        renderer.setSize(width * (1 + bleed * 2), height * (1 + bleed * 2), false)
+        renderer.setDrawingBufferSize(width * (1 + bleed * 2), height * (1 + bleed * 2), ratio)
         camera.aspect = width / height
         if (bleed) camera.setViewOffset(width, height, -width * bleed, -height * bleed, width * (1 + bleed * 2), height * (1 + bleed * 2))
         camera.updateProjectionMatrix()
@@ -1175,7 +1148,7 @@ export function HeroThreeObject({
       cleanup?.()
       cleanup = null
     }
-  }, [variant, presentation, screenContent, modelScale, load])
+  }, [variant, presentation, screenContent, load])
 
   return (
     <div
@@ -1190,7 +1163,7 @@ export function HeroThreeObject({
   )
 }
 
-/** The four destination-section renderers, keyed for the HeroRenderers
+/** The destination-section renderers, keyed for the HeroRenderers
  *  registry — the object variant comes from this mapping, never from
  *  content fields. */
 export const HERO_THREE_RENDERERS: Record<
@@ -1198,7 +1171,6 @@ export const HERO_THREE_RENDERERS: Record<
   React.ComponentType<HeroThreeRendererProps>
 > = {
   'three:work': (props) => <HeroThreeObject {...props} variant="work" />,
-  'three:vibe': (props) => <HeroThreeObject {...props} variant="vibe" />,
   'three:gallery': (props) => <HeroThreeObject {...props} variant="gallery" />,
   'three:collaborate': (props) => <HeroThreeObject {...props} variant="collaborate" />,
 }

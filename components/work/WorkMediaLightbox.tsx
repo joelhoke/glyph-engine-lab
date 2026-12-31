@@ -175,7 +175,7 @@ export default function WorkMediaLightbox({
 
 /** Caption action link: external hrefs open in a new tab with the ↗ marker
  *  (the outbound-link pattern from WorkStory / style guide §6); internal
- *  hrefs (e.g. CreationsGallery's '/?memento=…#vibe') stay plain same-tab. */
+ *  hrefs such as saved playground creations stay in the same tab. */
 export function CaptionActionLink({ action }: { action: { href: string; label: string } }) {
   const external = /^https?:\/\//.test(action.href)
   if (!external) return <a href={action.href}>{action.label}</a>

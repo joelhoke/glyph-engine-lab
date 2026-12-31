@@ -26,9 +26,9 @@ async function main() {
         .home-hero-three { width: 600px !important; height: 400px !important;
           margin: 0 !important; aspect-ratio: 3/2 !important; }
       ` })
-      await page.waitForFunction(() => document.querySelectorAll('.home-hero .home-hero-three canvas').length === 5)
+      await page.waitForFunction(() => document.querySelectorAll('.home-hero .home-hero-three canvas').length === 4)
       await page.waitForTimeout(500)
-      for (const variant of ['work', 'vibe', 'notebook', 'collaborate', 'gallery']) {
+      for (const variant of ['work', 'notebook', 'collaborate', 'gallery']) {
         const data = await page.locator(`.home-hero .home-hero-three--${variant} canvas`).evaluate(canvas => canvas.toDataURL('image/png'))
         const output = path.join(directory, `${variant}-${colorScheme}.webp`)
         await sharp(Buffer.from(data.split(',')[1], 'base64')).resize(600, 400).webp({ quality: 88, alphaQuality: 100 }).toFile(output)

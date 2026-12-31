@@ -6,6 +6,8 @@ import type { FlowerGradientSettings, FlowerVariety } from './types'
 
 export type FlowerRendererOptions = {
   viewHeight?: number
+  /** Top left in camera space. Omit to center the playground view. */
+  viewOrigin?: readonly [number, number]
   minViewWidth?: number
   target?: readonly [number, number, number]
   gradient?: FlowerGradientSettings
@@ -53,10 +55,12 @@ export function createFlowerRenderer(host: HTMLElement, onFailure: () => void, o
       renderer.setPixelRatio(Math.min(devicePixelRatio, config.maxPixelRatio, config.maxRenderSize / Math.max(width, height, 1)))
       renderer.setSize(Math.max(1, width), Math.max(1, height), false)
       const aspect = Math.max(1, width) / Math.max(1, height)
-      camera.top = Math.max(options.viewHeight ?? config.framing.viewHeight, (options.minViewWidth ?? 0) / aspect) / 2
-      camera.bottom = -camera.top
-      camera.right = camera.top * width / Math.max(height, 1)
-      camera.left = -camera.right
+      const viewHeight = Math.max(options.viewHeight ?? config.framing.viewHeight, (options.minViewWidth ?? 0) / aspect)
+      const viewWidth = viewHeight * aspect
+      camera.top = options.viewOrigin?.[1] ?? viewHeight / 2
+      camera.left = options.viewOrigin?.[0] ?? -viewWidth / 2
+      camera.bottom = camera.top - viewHeight
+      camera.right = camera.left + viewWidth
       camera.updateProjectionMatrix()
     },
     render(progress: number, time: number) {

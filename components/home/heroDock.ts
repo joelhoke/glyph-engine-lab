@@ -1,7 +1,7 @@
 import type { HeroSlotId } from '../../content/home'
 
-export const DOCK_SLOTS: HeroSlotId[] = ['work', 'vibe', 'intro', 'collaborate', 'gallery']
-export const DOCK_REST_SPACING = 0.5
+export const DOCK_SLOTS = ['work', 'gallery', 'collaborate', 'intro'] as const satisfies readonly HeroSlotId[]
+export const DOCK_REST_SPACING = 0.6
 export const DOCK_REST_SCALE = 0.75
 
 /** A continuous cosine wave magnifies the nearest object and softly lifts
@@ -16,5 +16,6 @@ export function dockWeights(position: number | null): number[] {
 }
 
 export function dockPosition(clientX: number, centerX: number, gap: number): number {
-  return Math.max(0, Math.min(4, 2 + (clientX - centerX) / Math.max(1, gap)))
+  const last = DOCK_SLOTS.length - 1
+  return Math.max(0, Math.min(last, last / 2 + (clientX - centerX) / Math.max(1, gap)))
 }

@@ -10,9 +10,17 @@ import styles from './ProjectThumbnail.module.css'
 const tilePoster = (src: string) =>
   src.replace(/^\/assets\/gallery\/(?=(?:previews\/)?[\w-]+\.webp(?:\?|$))/, '/assets/gallery/tiles/')
 
+// The carousel tops out at 560 CSS pixels. Use its 640px gallery tile on
+// standard displays and keep the full poster available for denser screens.
+function posterSources(src: string) {
+  const tile = tilePoster(src)
+  return tile === src ? undefined : `${tile} 1x, ${src} 2x`
+}
+
 /** Shared by gallery, homepage, collection cards and linked case-study teasers. */
-export default memo(function ProjectThumbnail({ src, href, preview, active, alt = '', title = '', className = '', aspectRatio, compact = false }: {
+export default memo(function ProjectThumbnail({ src, href, preview, active, alt = '', title = '', className = '', aspectRatio, compact = false, responsive, eager }: {
   src: string; href?: string; preview?: string; active?: boolean; alt?: string; title?: string; className?: string; aspectRatio?: string; compact?: boolean
+  responsive?: boolean; eager?: boolean
 }) {
   const media = getProjectPreview(href, src)
   const lightSource = media?.poster ?? src, darkSource = media?.darkPoster ?? lightSource
@@ -58,6 +66,8 @@ export default memo(function ProjectThumbnail({ src, href, preview, active, alt 
     const enter = () => setHovered(true), leave = () => setHovered(false)
     const focus = () => setFocused(true), blur = () => setFocused(false)
     if (active === undefined) {
+      // The carousel can mount a poster after its link receives keyboard focus.
+      if (trigger.matches(':focus-within')) focus()
       trigger.addEventListener('pointerenter', enter); trigger.addEventListener('pointerleave', leave)
       trigger.addEventListener('focusin', focus); trigger.addEventListener('focusout', blur)
     }
@@ -92,8 +102,9 @@ export default memo(function ProjectThumbnail({ src, href, preview, active, alt 
     style={aspectRatio ? { aspectRatio, height: 'auto' } : undefined}>
     <span className={styles.fallback} aria-hidden="true">{title}</span>
     {failedImage !== selectedPoster && <picture>
-      {lightPoster !== darkPoster && <source media="(prefers-color-scheme: light)" srcSet={lightPoster} />}
-      <img src={darkPoster} alt={alt} loading={visible ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setFailedImage(selectedPoster)} />
+      {lightPoster !== darkPoster && <source media="(prefers-color-scheme: light)" srcSet={responsive ? posterSources(lightPoster) ?? lightPoster : lightPoster} />}
+      <img srcSet={responsive ? posterSources(darkPoster) : undefined} src={darkPoster} alt={alt}
+        loading={visible || eager ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setFailedImage(selectedPoster)} />
     </picture>}
     {visible && motion && (playing || readyVideo === videoSrc) && videoSrc && failedVideo !== videoSrc && <video key={videoSrc} ref={videoRef} src={videoSrc} muted loop playsInline preload="none"
       aria-hidden="true" onPlaying={() => setReadyVideo(videoSrc)} onError={event => {

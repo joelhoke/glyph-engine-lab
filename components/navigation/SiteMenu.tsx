@@ -30,7 +30,7 @@ const anotherModalOpen = () =>
  * The shared full-screen menu (homepage-redesign phase 5): a native <dialog>
  * driven with showModal(), so top-layer rendering sidesteps every existing
  * z-index contract (header, guide chrome, tuning panel). Large Cabin links
- * for the five destinations with active-destination indication; recruiter
+ * for the main destinations with active-destination indication; recruiter
  * links secondary in Departure Mono. All items are real anchors — modified
  * clicks (cmd/ctrl/middle) work natively; only unmodified primary clicks
  * route through the coordinator. Scroll locking preserves the exact previous

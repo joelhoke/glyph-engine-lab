@@ -42,7 +42,8 @@ const { chromium } = require('playwright-core')
 
 const PORT = Number(process.argv[2]) || 4747
 const ORIGIN = `http://127.0.0.1:${PORT}`
-const DEBUG_URL = `${ORIGIN}/?debug=true`
+const VIBE_URL = `${ORIGIN}/gallery/vibe`
+const DEBUG_URL = `${VIBE_URL}?debug=true`
 const ROOT = path.resolve(__dirname, '..')
 
 const CHROME_CANDIDATES = [
@@ -102,7 +103,7 @@ const hideDevChrome = (page) =>
 // --- dev server ---------------------------------------------------------------
 
 function startDevServer() {
-  const child = spawn('npx', ['next', 'dev', '-p', String(PORT)], {
+  const child = spawn('npx', ['next', 'dev', '--webpack', '-p', String(PORT)], {
     cwd: ROOT,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -139,11 +140,8 @@ async function waitForServer(timeoutMs = 180000) {
 // --- page helpers ---------------------------------------------------------------
 
 async function openVibeToolbar(page) {
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 30000 })
-  await page.click('.vibe-cta')
+  // The invitation is prerendered. Wait for the interactive card to mount.
+  await page.click('.vibe-card-beam .vibe-cta', { timeout: 30000 })
   await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
 }
 
@@ -481,7 +479,7 @@ async function scenarioMobile(browser) {
   /* Production (no ?debug): the debug toolbar's eight wrapped category
      buttons are dev-only chrome and reach into the corners; the shipped
      four-category toolbar is what the overlap contract applies to. */
-  await page.goto(ORIGIN, { waitUntil: 'domcontentloaded' })
+  await page.goto(VIBE_URL, { waitUntil: 'domcontentloaded' })
   await hideDevChrome(page)
   await openVibeToolbar(page)
 

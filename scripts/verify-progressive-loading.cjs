@@ -5,6 +5,19 @@ const assert = require('node:assert/strict')
 const { chromium } = require('playwright-core')
 const fs = require('node:fs/promises')
 const origin = process.argv[2] || 'http://127.0.0.1:4173'
+
+async function checkHeroArc(page) {
+  const centers = await page.locator('.home-hero .home-hero-three').evaluateAll(nodes => nodes.map(node => {
+    const rect = node.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, link: node.closest('a').hash }
+  }))
+  assert.deepEqual(centers.map(center => center.link), ['#home/work', '#home/gallery', '#home/collaborate', '#home/about'])
+  assert(centers.every((center, i) => i === 0 || centers[i - 1].x < center.x), 'visual order matches keyboard order')
+  const [monitor, frame, phone, notebook] = centers
+  assert(Math.abs(frame.y - phone.y) < 1, 'frame and phone share the top of the arc')
+  assert(Math.abs(monitor.y - notebook.y) < 1 && monitor.y > frame.y, 'monitor and notebook sit equally far below the inner pair')
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })
   const errors = []
@@ -18,19 +31,33 @@ async function main() {
       const held = new Promise(resolve => { release = resolve })
       await page.route('**/*.gltf', async route => { await held; await route.continue() })
       await page.goto(origin, { waitUntil: 'domcontentloaded' })
-      await page.waitForFunction(() => [...document.querySelectorAll('.home-hero .home-model-poster img')].length === 5 && [...document.querySelectorAll('.home-hero .home-model-poster img')].every(image => image.complete && image.naturalWidth > 0))
+      await page.waitForFunction(() => [...document.querySelectorAll('.home-hero .home-model-poster img')].length === 4 && [...document.querySelectorAll('.home-hero .home-model-poster img')].every(image => image.complete && image.naturalWidth > 0))
+      assert.equal(await page.locator('.home-section--vibe, [data-slot="vibe"], .home-hero-three--vibe').count(), 0)
       const before = await page.locator('.home-hero .home-hero-three').evaluateAll(nodes => nodes.map(node => ({ width: node.clientWidth, height: node.clientHeight })))
       assert.equal(await page.locator('.home-hero [data-load-state="ready"]').count(), 0, 'no premature readiness while models are held')
+      await checkHeroArc(page)
       const source = await page.locator('.home-hero .home-model-poster img').first().evaluate(image => image.currentSrc)
       assert(source.endsWith(`-${colorScheme}.webp`), 'theme-matched poster is selected')
       await page.screenshot({ path: `tmp-verify-progressive/posters-${width}-${colorScheme}.png` })
       release()
-      await page.waitForFunction(() => document.querySelectorAll('.home-hero [data-load-state="ready"]').length === 5, null, { timeout: 60000 })
+      await page.waitForFunction(() => document.querySelectorAll('.home-hero [data-load-state="ready"]').length === 4, null, { timeout: 60000 })
       const after = await page.locator('.home-hero .home-hero-three').evaluateAll(nodes => nodes.map(node => ({ width: node.clientWidth, height: node.clientHeight })))
       assert.deepEqual(after, before, 'model loading preserves every local slot dimension')
+      await checkHeroArc(page)
+      assert(!await page.evaluate(() => performance.getEntriesByType('resource').some(
+        entry => /\/assets\/home\/(?:models\/brush\/|hero-posters\/vibe-|splat-reference)/.test(entry.name),
+      )), 'the homepage no longer loads brush media')
       const transitions = await page.locator('.home-hero .home-model-poster').evaluateAll(nodes => nodes.map(node => ({ opacity: getComputedStyle(node).opacity, duration: getComputedStyle(node).transitionDuration })))
       assert(transitions.every(value => value.opacity === '0' && value.duration === '0s'), 'reduced motion reveals without a fade')
       await page.screenshot({ path: `tmp-verify-progressive/live-${width}-${colorScheme}.png` })
+      if (width < 768) {
+        // An enlarged canvas must never intercept taps on its neighbor.
+        for (const section of ['gallery', 'collaborate', 'about', 'collaborate', 'gallery', 'work']) {
+          const href = `/#home/${section}`
+          await page.locator(`.home-hero-slot-link[href="${href}"]`).tap()
+          await page.locator(`.home-hero-mobile-label a[href="${href}"]`).waitFor({ state: 'visible' })
+        }
+      }
       await page.locator('.home-hero-three--work canvas').first().evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
       await page.waitForSelector('.home-hero .home-hero-three--work[data-load-state="unavailable"]')
       assert.equal(await page.locator('.home-hero .home-hero-three--work canvas').count(), 0, 'lost context is cleaned up')
@@ -46,11 +73,11 @@ async function main() {
         HTMLCanvasElement.prototype.getContext = function (kind, ...args) { return /webgl/.test(kind) ? null : getContext.call(this, kind, ...args) }
       })
       await page.goto(origin)
-      await page.waitForFunction(() => document.querySelectorAll('.home-hero [data-load-state="unavailable"]').length === 5)
-      assert.equal(await page.locator('.home-hero .home-model-poster').count(), 5, 'all five recognizable previews survive unavailable WebGL')
+      await page.waitForFunction(() => document.querySelectorAll('.home-hero [data-load-state="unavailable"]').length === 4)
+      assert.equal(await page.locator('.home-hero .home-model-poster').count(), 4, 'all four recognizable previews survive unavailable WebGL')
       assert.equal(await page.locator('.home-hero-slot-link[href="/#home/about"]').count(), 1, 'About navigation remains available')
       await page.close()
-      console.log('PASS: unavailable WebGL retains all five previews and navigation')
+      console.log('PASS: unavailable WebGL retains all four previews and navigation')
     }
     for (const width of [1440, 390, 320]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
@@ -100,7 +127,8 @@ async function main() {
       await page.close()
       console.log('PASS: About deep link reveals its loaded composition on first frame')
     }
-    for (const variant of ['vibe', 'gallery']) {
+    {
+      const variant = 'gallery'
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
       let release
       const held = new Promise(resolve => { release = resolve })
@@ -121,6 +149,10 @@ async function main() {
       let release
       const held = new Promise(resolve => { release = resolve })
       await page.route('**/*.gltf', async route => { await held; await route.continue() })
+      const requests = []
+      page.on('request', request => {
+        if (request.url().includes('RealComm-Highlights-h264.mp4')) requests.push(request.url())
+      })
       await page.goto(`${origin}/#home/work`)
       assert.equal(await page.locator('.home-work-poster').evaluate(node => getComputedStyle(node).opacity), '1')
       assert.equal(await page.locator('.home-work-iphone > img').evaluate(node => getComputedStyle(node).opacity), '1')
@@ -129,8 +161,17 @@ async function main() {
       await page.waitForSelector('.home-section--work .home-hero-three--iphone[data-load-state="ready"]', { timeout: 60000 })
       assert.equal(await page.locator('.home-work-poster').evaluate(node => getComputedStyle(node).opacity), '0')
       assert.equal(await page.locator('.home-work-iphone > img').evaluate(node => getComputedStyle(node).opacity), '0')
+      assert.equal(requests.length, 0, 'reduced motion keeps the reel offline until Play')
+      const play = page.getByRole('button', { name: 'Play highlight reel', exact: true })
+      const pause = page.getByRole('button', { name: 'Pause highlight reel', exact: true })
+      await play.click()
+      await pause.waitFor()
+      assert(requests.length > 0, 'manual playback loads the reel')
+      await pause.click()
+      await play.click()
+      await pause.waitFor()
       await page.close()
-      console.log('PASS: Work retains both images through model initialization')
+      console.log('PASS: Work retains both images, defers the reel and supports manual play, pause and resume')
     }
     assert.deepEqual(errors, [], 'no uncaught browser errors')
     console.log('PASS: About deep-link failure keeps image, heading, copy and layout')

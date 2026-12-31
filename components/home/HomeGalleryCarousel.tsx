@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import type { GalleryItem } from '../gallery/galleryTypes'
 import type { HomeGalleryProject } from './galleryProjects'
@@ -11,10 +11,13 @@ import ProjectThumbnail from '../ProjectThumbnail'
 
 const GalleryDialog = dynamic(() => import('../gallery/GalleryDialog'))
 
-function ProjectImage({ project }: { project: HomeGalleryProject }) {
+function ProjectImage({ project, ready, eager }: { project: HomeGalleryProject; ready: boolean; eager: boolean }) {
+  // Native lazy loading can fetch several full-size posters from far below
+  // the fold. Use the track's proximity check, retaining the no-JS gallery.
+  const image = <ProjectThumbnail responsive eager={eager} src={project.thumbnail} href={project.href} preview={project.preview} title={project.title} />
   return (
     <span className="home-project-image">
-      <ProjectThumbnail src={project.thumbnail} href={project.href} preview={project.preview} title={project.title} />
+      {ready ? image : <noscript>{image}</noscript>}
     </span>
   )
 }
@@ -30,32 +33,47 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
   const progressRef = useRef(0)
   const trackId = useId()
   const { carouselReady } = useGalleryTransition()
-  useEffect(() => { carouselReady(trackRef.current); return () => carouselReady(null) }, [carouselReady])
   const looping = projects.length > 1
-  const [copiesBefore, setCopiesBefore] = useState(2)
+  const [copiesBefore, setCopiesBefore] = useState(0)
+  const [warmed, setWarmed] = useState(() => new Set<string>())
   const [dialog, setDialog] = useState<{ item: GalleryItem; trigger: HTMLAnchorElement } | null>(null)
   const [reduced, setReduced] = useState(true)
   const [visible, setVisible] = useState(true)
-  useEffect(() => {
+  // Keep one accessible pass in the export and on the initial landing.
+  // Back navigation restores scrollLeft before the carousel is on screen.
+  useLayoutEffect(() => {
     const track = trackRef.current
-    if (!track) return
-    // Native lazy loading can wait until a slide crosses the overflow clip
-    // in WebKit. Warm one screen on either side, only near this section.
-    const slides = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        const image = entry.target.querySelector('img')
-        if (image) image.loading = 'eager'
-        slides.unobserve(entry.target)
-      }
-    }, { root: track, rootMargin: '0px 100%' })
+    if (!track || !looping || copiesBefore) return
+    if (location.hash === '#home/gallery' || history.state?.jhGalleryMorph?.role === 'home') {
+      setCopiesBefore(2)
+      return
+    }
     const section = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      section.disconnect()
-      for (const slide of track.children) slides.observe(slide)
+      if (entry.isIntersecting) setCopiesBefore(2)
     }, { rootMargin: '500px 0px' })
     section.observe(track)
-    return () => { section.disconnect(); slides.disconnect() }
+    return () => section.disconnect()
+  }, [looping, copiesBefore])
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || !copiesBefore) return
+    // Native lazy loading can wait until a slide crosses the overflow clip
+    // in WebKit. Warm one screen on either side. Empty buffer slots reserve
+    // the full scroll distance without mounting four more sets of players.
+    const slides = new IntersectionObserver(entries => {
+      const entering: string[] = []
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const slide = entry.target as HTMLElement
+        const image = slide.querySelector('img')
+        if (image) image.loading = 'eager'
+        else if (slide.dataset.instance) entering.push(slide.dataset.instance)
+        slides.unobserve(slide)
+      }
+      if (entering.length) setWarmed(previous => new Set([...previous, ...entering]))
+    }, { root: track, rootMargin: '0px 100%' })
+    for (const slide of track.children) slides.observe(slide)
+    return () => slides.disconnect()
   }, [copiesBefore, projects])
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -78,9 +96,9 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
       action: project.galleryAction ?? { kind: 'link', href: project.href, embedHref: project.embedHref, reel: project.reel },
     } })
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const track = trackRef.current
-    if (!track || !looping) return
+    if (!track || !looping || !copiesBefore) return
     let step = 0
     let period = 0
     let settleTimer: ReturnType<typeof setTimeout>
@@ -169,7 +187,13 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
       track.removeEventListener('keydown', onKeyDown)
     }
   }, [projects.length, looping, copiesBefore])
+  useLayoutEffect(() => {
+    if (looping && !copiesBefore) return
+    carouselReady(trackRef.current)
+    return () => carouselReady(null)
+  }, [carouselReady, looping, copiesBefore])
   const move = (direction: number) => moveRef.current(direction)
+  const copies = looping ? copiesBefore : 0
   return (
     <div className="home-gallery-carousel" role="region" aria-label="Gallery projects" aria-roledescription="carousel">
       <div id="home/gallery" className="home-section-inner home-gallery-heading home-section-anchor">
@@ -186,12 +210,18 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
         </div>
       </div>
       <ul className={`home-gallery-track${looping ? ' home-gallery-track--loop' : ''}`} ref={trackRef} id={trackId}>
-        {Array.from({ length: looping ? copiesBefore * 2 + 1 : 1 }, (_, copy) => projects.map((project, index) => (
-          <li key={`${copy}-${project.id}`} className="home-gallery-slide" data-project-id={project.id} data-project-title={project.title} data-instance={`${copy}-${project.id}`}
-            aria-hidden={looping && copy !== copiesBefore ? true : undefined}>
+        {Array.from({ length: copies * 2 + 1 }, (_, i) => i - copies).flatMap(copy => projects.map((project, index) => {
+          // Relative keys keep the canonical links mounted as buffers appear.
+          const instance = `${copy}-${project.id}`
+          const buffer = copy !== 0
+          if (buffer && !warmed.has(instance)) {
+            return <li key={instance} className="home-gallery-slide" data-instance={instance} aria-hidden="true" />
+          }
+          return <li key={instance} className="home-gallery-slide" data-project-id={project.id} data-project-title={project.title} data-instance={instance}
+            aria-hidden={buffer || undefined}>
             <a className="home-project" href={project.href} aria-haspopup="dialog" onClick={event => openProject(event, project)}
-              tabIndex={looping && copy !== copiesBefore ? -1 : undefined}>
-              <ProjectImage project={project} />
+              tabIndex={buffer ? -1 : undefined}>
+              <ProjectImage project={project} ready={!looping || copiesBefore > 0} eager={buffer} />
               <span className="home-project-body">
                 <span className="home-project-meta">{String(index + 1).padStart(2, '0')} / {project.collection}</span>
                 <span className="home-project-title">{project.title}</span>
@@ -200,7 +230,7 @@ export default function HomeGalleryCarousel({ projects, introduction, action, po
               </span>
             </a>
           </li>
-        )))}
+        }))}
       </ul>
       {dialog && <GalleryDialog selection={{ item: dialog.item }} trigger={dialog.trigger}
         onClose={() => setDialog(null)} reduced={reduced} visible={visible} browseGallery />}

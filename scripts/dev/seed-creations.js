@@ -541,10 +541,10 @@ async function captureCanvasThumbs(puppeteer, ids) {
     for (const id of ids) {
       const page = await browser.newPage()
       await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 })
-      await page.goto(`${origin}/?memento=${id}#vibe`, { waitUntil: 'networkidle0', timeout: 45000 })
+      await page.goto(`${origin}/gallery/vibe?memento=${encodeURIComponent(id)}`, { waitUntil: 'networkidle0', timeout: 45000 })
       await page.waitForSelector('canvas', { timeout: 15000 })
-      // The memento restore pushes #vibe only after the state is applied.
-      await page.waitForFunction("location.hash === '#vibe'", { timeout: 15000, polling: 'raf' })
+      // A successful restoration opens the editor.
+      await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
       // Let the field settle: source fetch/decode + a few rendered frames.
       await new Promise((resolve) => setTimeout(resolve, 3000))
       const dataUrl = await page.evaluate(() => {

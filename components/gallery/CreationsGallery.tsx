@@ -4,7 +4,7 @@
  * Playground creations stack page (feature/vibe-creations): the archived vibe
  * compositions, client-fetched from /api/creations. Each thumbnail opens the
  * full-screen media preview (the shared WorkMediaLightbox); its caption and
- * the card link both carry the "Open in playground" jump (/?memento=<id>#vibe)
+ * the card link both carry the "Open in playground" jump
  * that restores the piece in the live playground for remixing.
  *
  * Moderation: a faint "Moderate" link at the foot of the page opens a
@@ -28,6 +28,7 @@ import {
 } from '../../engine/creationClient'
 import type { WorkMedia } from '../../content/work'
 import WorkMediaLightbox from '../work/WorkMediaLightbox'
+import { vibeCreationHref } from './vibeCreationHref'
 import styles from './gallery.module.css'
 
 const KIND_LABELS: Record<ListedCreation['kind'], string> = {
@@ -53,7 +54,7 @@ function formatCapturedAt(capturedAt: number): string {
 function toLightboxMedia(creation: ListedCreation): WorkMedia {
   const caption = `Saved from the vibe playground · ${formatCapturedAt(creation.capturedAt)}`
   const captionAction = {
-    href: `/?memento=${encodeURIComponent(creation.id)}#vibe`,
+    href: vibeCreationHref(creation.id),
     label: 'Open in playground',
   }
   if (creation.kind === 'clip' && creation.mediaUrl) {
@@ -208,7 +209,7 @@ export default function CreationsGallery() {
                   </span>
                   <a
                     className={styles.creationOpenLink}
-                    href={`/?memento=${encodeURIComponent(creation.id)}#vibe`}
+                    href={vibeCreationHref(creation.id)}
                   >
                     Open in playground
                   </a>

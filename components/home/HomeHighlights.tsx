@@ -55,8 +55,10 @@ function HighlightMedia({ item, active, near, portrait, reduced }: {
       '--highlight-landscape-ratio': `${item.sources.landscape.width} / ${item.sources.landscape.height}`,
       '--highlight-portrait-ratio': `${item.sources.portrait.width} / ${item.sources.portrait.height}`,
     } as CSSProperties}>
+      {/* The responsive picture can lazy-load. Native posters fetch eagerly,
+          even on hidden slides, so attach one only with the selected reel. */}
       {item.media === 'video' && <video ref={video} muted playsInline loop preload="metadata"
-        aria-label={item.alt} poster={selected?.poster}
+        aria-label={item.alt} poster={near ? selected?.poster : undefined}
         onPlaying={() => { setPlaying(true); setStarted(true) }} onPause={() => setPlaying(false)}
         onTimeUpdate={event => setPosition(event.currentTarget.currentTime)}
         onLoadedMetadata={event => setDuration(event.currentTarget.duration)}

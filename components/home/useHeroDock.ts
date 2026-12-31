@@ -24,7 +24,9 @@ export function useHeroDock(hero: HTMLElement | null, active: boolean, focused: 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let pointer: { x: number; y: number } | null = null
     let selected: HeroSlotId | null = null
-    let spacing = desktop.matches ? DOCK_REST_SPACING : MOBILE_DOCK_REST_SPACING, targetSpacing = spacing
+    // Tablets show all labels at once. Keep the fan open when hover is unavailable.
+    const restSpacing = () => fine.matches ? DOCK_REST_SPACING : 1.12
+    let spacing = desktop.matches ? restSpacing() : MOBILE_DOCK_REST_SPACING, targetSpacing = spacing
     let weights = desktop.matches ? dockWeights(null) : mobileDockWeights(mobileRef.current)
     let targetWeights = weights.slice()
     let lastTime = 0
@@ -33,11 +35,11 @@ export function useHeroDock(hero: HTMLElement | null, active: boolean, focused: 
       hero.style.setProperty('--dock-spread', String(spacing))
       // Desktop wrists follow the accordion's original eased opening.
       // Mobile hands override this with their independent, static pose.
-      hero.style.setProperty('--hand-rest-turn', `${45 * (1 - Math.max(...weights))}deg`)
+      hero.style.setProperty('--hand-rest-turn', `${fine.matches ? 45 * (1 - Math.max(...weights)) : 0}deg`)
       DOCK_SLOTS.forEach((slot, index) => {
         hero.style.setProperty(`--dock-${slot}-scale`, String(desktop.matches
           ? DOCK_REST_SCALE + 0.35 * weights[index] : mobileDockScale(weights[index])))
-        hero.style.setProperty(`--dock-${slot}-layer`, String([2, 4, 6, 5, 3][index] + Math.round(weights[index] * 20) + (slot === selected ? 10 : 0)))
+        hero.style.setProperty(`--dock-${slot}-layer`, String([2, 6, 5, 3][index] + Math.round(weights[index] * 20) + (slot === selected ? 10 : 0)))
       })
     }
     const loop = createFrameLoop({
@@ -60,13 +62,15 @@ export function useHeroDock(hero: HTMLElement | null, active: boolean, focused: 
       else if (enabled() && desktop.matches && focusRef.current) position = DOCK_SLOTS.indexOf(focusRef.current)
       else if (enabled() && desktop.matches && fine.matches && pointer && pointer.x >= bounds.left && pointer.x <= bounds.right &&
         pointer.y >= bounds.top && pointer.y <= bounds.bottom) {
-        const gap = Math.max(82, Math.min(122, window.innerWidth * 0.082)) * expanded
+        // Match --hero-outer-offset and divide the span into equal intervals.
+        const radius = Math.max(165, Math.min(245, window.innerWidth * 0.165))
+        const gap = 2 * radius * expanded / (DOCK_SLOTS.length - 1)
         position = dockPosition(pointer.x, bounds.left + bounds.width / 2, gap)
       }
       selected = position === null ? null : DOCK_SLOTS[Math.round(position)]
       setHovered(selected)
       targetSpacing = desktop.matches
-        ? position === null ? DOCK_REST_SPACING : Math.max(DOCK_REST_SPACING, expanded)
+        ? position === null && fine.matches ? DOCK_REST_SPACING : Math.max(DOCK_REST_SPACING, expanded)
         : mobileDockSpacing(expanded)
       targetWeights = desktop.matches ? dockWeights(position) : mobileDockWeights(selected)
       if (!enabled() || reduced.matches) {

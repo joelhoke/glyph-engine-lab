@@ -13,6 +13,17 @@ await mkdir(output, { recursive: true })
 for (const [name, type] of Object.entries({ chromium, webkit })) {
   const browser = await type.launch()
   try {
+    const staticPage = await browser.newPage({ javaScriptEnabled: false, colorScheme: 'dark' })
+    await staticPage.goto(base)
+    const staticCard = staticPage.locator('.home-gallery-slide a[href="/gallery/vibe"]')
+    assert.equal(await staticCard.count(), 1)
+    await staticCard.scrollIntoViewIfNeeded()
+    const poster = staticCard.locator('img')
+    await poster.evaluate(image => image.decode())
+    assert.match(await poster.evaluate(image => image.currentSrc), /vibe-dark\.webp/)
+    await staticPage.close()
+    console.log(`${name} static carousel keeps a themed poster and link without JavaScript`)
+
     for (const home of [true, false]) {
       const page = await browser.newPage({ colorScheme: 'dark', viewport: { width: 1470, height: 827 } })
       const requests = [], errors = []
@@ -64,12 +75,14 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
         assert.equal(requests.filter(url => url === '/api/creations').length, 1)
         const posters = requests.filter(url => url.startsWith('/assets/gallery/') && url.endsWith('.webp'))
         assert(posters.every(url => url.startsWith('/assets/gallery/tiles/')))
+        assert(posters.includes('/assets/gallery/tiles/vibe-dark.webp'))
+        assert(!posters.includes('/assets/gallery/tiles/vibe.webp'))
         assert(posters.includes('/assets/gallery/tiles/optix-dark.webp'))
         assert(!posters.includes('/assets/gallery/tiles/optix.webp'), 'do not download light posters before hydration')
         // Hit the middle of the poster, where the React card covers the native link.
-        const tile = page.locator('.sg-surface a[href="/gallery/optix"][data-nearest="true"]')
+        const tile = page.locator('.sg-surface a[href="/gallery/vibe"][data-nearest="true"]')
         await tile.click()
-        const dialog = page.locator('dialog[open][data-project="optix"]')
+        const dialog = page.locator('dialog[open][data-project="vibe"]')
         await dialog.getByRole('button', { name: 'Close preview' }).click()
         await dialog.waitFor({ state: 'hidden' })
         assert.equal(new URL(page.url()).pathname, '/gallery')
@@ -79,5 +92,27 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
       await page.close()
       console.log(`${path} passed with ${previews.length} visible previews`)
     }
+    const page = await browser.newPage({
+      colorScheme: 'dark', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    })
+    const clips = []
+    page.on('request', request => {
+      if (new URL(request.url()).pathname.endsWith('.mp4')) clips.push(request.url())
+    })
+    await page.route('**/api/creations', route => route.fulfill({ json: { creations: [] } }))
+    await page.goto(base + '/gallery')
+    const center = page.locator('.sg-surface [data-nearest="true"] .sg-media')
+    await center.locator('img').evaluate(image => image.decode())
+    // Match focus restoration after the homepage transition. Wait past the
+    // thumbnail's hover debounce to catch unintended automatic playback.
+    await page.locator('.sg-heading h1').evaluate(heading => { heading.tabIndex = -1; heading.focus() })
+    await page.waitForTimeout(400)
+    assert.deepEqual(clips, [], 'the centered preview stays idle until interaction')
+    await center.locator('img').hover()
+    await center.locator('video').waitFor({ state: 'attached' })
+    await page.waitForFunction(() => document.querySelector('.sg-surface [data-nearest="true"] video')?.currentTime > 0)
+    assert(clips.length > 0, 'browsing starts the nearest clip')
+    await page.close()
+    console.log(`${name} touch preview waits for input and then plays`)
   } finally { await browser.close() }
 }

@@ -114,14 +114,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Inline first so the branded chrome never flashes unstyled when the
             external stylesheet is slow, blocked, or rejected. */}
         <style dangerouslySetInnerHTML={{ __html: CRITICAL_FALLBACK_CSS }} />
-        {/* Marks recognized mode deep links (`#work/...`, `#vibe`,
-            `#collaborate`) before first paint so the shell can resolve them
-            instantly — back/forward onto a deep link returns to that view
-            instead of flashing the landing and animating away from it. The
-            mode list mirrors EXPERIENCE_SCENE_KEYS in engine/experienceHash. */}
+        {/* Forward old Vibe links before the homepage paints, including saved
+            creations. Other scene links resolve in place after hydration. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var h=location.hash.replace(/^#/,'').trim().toLowerCase().split('/')[0];if(h==='work'||h==='vibe'||h==='collaborate'){document.documentElement.setAttribute('data-deep-link','')}}catch(e){}})()`,
+            __html: `(function(){if(location.pathname!=='/')return;var h=location.hash.toLowerCase().split('/');if(h[0]==='#vibe'||(h[0]==='#home'&&h[1]==='vibe')||new URLSearchParams(location.search).get('memento')){location.replace('/gallery/vibe'+location.search);return}if(h[0]==='#work'||h[0]==='#collaborate')document.documentElement.setAttribute('data-deep-link','')})()`,
           }}
         />
         {/* Gates the globals.css theme transitions until after hydration, so
@@ -137,16 +134,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               — scene hashes resolve through engine/experienceHash. */}
           <nav className="noscript-nav" aria-label="Site">
             <a href="/#work">Work</a>
-            <a href="/#vibe">Vibe</a>
             <a href="/gallery">Gallery</a>
             <a href={RECRUITER_LINKS.resume.url}>{RECRUITER_LINKS.resume.label}</a>
             <a href={RECRUITER_LINKS.linkedin.url}>{RECRUITER_LINKS.linkedin.label}</a>
             <a href={RECRUITER_LINKS.email.url}>{RECRUITER_LINKS.email.label}</a>
           </nav>
           <p className="noscript-note">
-            JavaScript is disabled, so the interactive canvas is offline. The
-            work, vibe, and collaborate summaries on this page remain readable
-            — enable JavaScript to explore the full experience.
+            Enable JavaScript to use the interactive canvas and playgrounds.
           </p>
         </noscript>
       </body>

@@ -17,7 +17,6 @@ export type NavigationItem = {
 export const SITE_NAVIGATION: NavigationItem[] = [
   { id: 'home', label: 'Home', destination: { kind: 'home' } },
   { id: 'work', label: 'Work', destination: { kind: 'work' } },
-  { id: 'vibe', label: 'Vibe', destination: { kind: 'scene', key: 'vibe' } },
   { id: 'gallery', label: 'Gallery', destination: { kind: 'route', href: '/gallery' } },
 ]
 
@@ -25,6 +24,5 @@ export const SITE_NAVIGATION: NavigationItem[] = [
 export const SITE_MENU_ORDER: NavigationItem['id'][] = [
   'home',
   'work',
-  'vibe',
   'gallery',
 ]

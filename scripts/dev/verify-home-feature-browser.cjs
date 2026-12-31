@@ -40,8 +40,13 @@ async function main(){
   for(const [name,p]of [['plumeria',0],['rose-in',.49],['rose-out',.51],['daisy',1],['midpoint',.275]]){
    const data=await page.evaluate(p=>{window.flowerQA.render(p,0);return document.querySelector('#raw-flower canvas').toDataURL()},p)
    const buffer=Buffer.from(data.split(',')[1],'base64')
-   await sharp(buffer).resize(720,720).png().toFile(path.join(artifacts,name+'.png'))
-   if(name==='plumeria'&&process.argv.includes('--update-poster'))await sharp(buffer).resize(720,720).webp({quality:90,alphaQuality:100}).toFile(path.join(root,'public/assets/home/flower/plumeria.webp'))
+   const frame=sharp(buffer).resize(720)
+   await frame.clone().png().toFile(path.join(artifacts,name+'.png'))
+   const {data:alpha,info}=await frame.clone().extractChannel('alpha').raw().toBuffer({resolveWithObject:true})
+   const base=Math.floor(alpha.findLastIndex(value=>value>128)/info.width)
+   assert(base>info.width && base<info.height-1, `${name}: stem must extend past the old square and finish inside the frame`)
+   // The gallery retains its square thumbnail. The homepage needs the stem, too.
+   if(name==='plumeria'&&process.argv.includes('--update-poster'))await frame.webp({quality:90,alphaQuality:100}).toFile(path.join(root,'public/assets/home/flower/plumeria-full.webp'))
   }
   assert.equal(await page.locator('body').getAttribute('data-shader-error'),null)
   const a=await sharp(path.join(artifacts,'rose-in.png')).raw().toBuffer(),b=await sharp(path.join(artifacts,'rose-out.png')).raw().toBuffer()
@@ -81,6 +86,14 @@ async function main(){
    const p=await browser.newPage({viewport:{width,height:width===390?844:1000},colorScheme});watch(p)
    const fetched=[];p.on('request',r=>{if(/november-2026-.*mp4/.test(r.url()))fetched.push(r.url())})
    await p.goto(url);await center(p,'.home-statement-scene');await p.waitForSelector('[data-flower-ready="true"]')
+   assert(await p.evaluate(()=>{
+    const scene=document.querySelector('.home-statement-scene').getBoundingClientRect()
+    const canvas=document.querySelector('.home-flower-renderer canvas').getBoundingClientRect()
+    const layer=document.querySelector('.home-statement-flower').getBoundingClientRect()
+    const recap=document.querySelector('.home-highlight-frame').getBoundingClientRect()
+    return canvas.bottom>scene.bottom && layer.bottom>=canvas.bottom-1 &&
+     (innerWidth<768 ? canvas.bottom<=recap.top+1 : canvas.bottom>recap.top)
+   }), 'the stem continues beyond the statement without clipping')
    await p.screenshot({path:path.join(artifacts,`statement-${colorScheme}-${width}.png`)})
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow')
    await center(p,'.home-highlights');await isPlaying(p)

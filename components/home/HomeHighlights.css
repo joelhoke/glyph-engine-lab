@@ -1,21 +1,38 @@
 /* Extra vertical room adds roughly 20% to the statement's passage, letting
    the existing scroll-driven flower sequence unfold over a taller section. */
-.home-statement-scene { position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(2.25rem, 3.33vw, 3rem); }
+.home-statement-scene { position: relative; isolation: isolate; padding-block: clamp(2.25rem, 3.33vw, 3rem); }
 .home-statement-scene .home-statement { position: relative; z-index: 2; }
-.home-statement-flower { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.home-statement-flower {
+  --flower-size: var(--flower-desktop-size);
+  /* Keep the curved base in the right gutter of the centered 80% recap.
+     The stem extends from 46% to 63% of the original square's width. */
+  --half-recap: calc((var(--home-content-width) - 2 * var(--home-content-gutter)) * 0.4);
+  --flower-width: clamp(
+    calc(var(--flower-size) * 0.65),
+    calc(50% - var(--half-recap) + var(--flower-size) * 0.435),
+    calc(var(--flower-size) * (1 + var(--flower-desktop-right)))
+  );
+  /* Clip the petals at the top and sides, leaving room below the statement
+     for the entire stem without pushing the recap down. */
+  position: absolute; inset: 0 0 calc(-1 * var(--flower-size)); overflow: hidden;
+  z-index: 0; pointer-events: none;
+}
 .home-statement-flower::after {
   content: ''; position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(90deg, var(--color-page) 5%, color-mix(in srgb, var(--color-page) 88%, transparent) 40%, color-mix(in srgb, var(--color-page) 62%, transparent) 100%);
 }
 .home-flower-poster, .home-flower-renderer {
-  position: absolute; top: 50%; right: calc(var(--flower-desktop-size) * var(--flower-desktop-right));
-  width: var(--flower-desktop-size); height: var(--flower-desktop-size); transform: translateY(-50%);
+  /* Center the original square on the text, then extend only its bottom. */
+  position: absolute; top: calc(50% - var(--flower-size));
+  left: calc(100% - var(--flower-width));
+  height: calc(var(--flower-size) * var(--flower-height-ratio));
 }
+.home-flower-poster { width: var(--flower-size); }
 .home-flower-renderer canvas { width: 100%; height: 100%; display: block; }
-.home-flower-renderer { opacity: 0; }
+.home-flower-renderer { right: 0; opacity: 0; }
 [data-flower-ready='true'] .home-flower-renderer { opacity: 1; }
 [data-flower-ready='true'] .home-flower-poster { opacity: 0; }
-.home-highlights { pointer-events: auto; padding-top: 2.5rem; padding-bottom: 4.5rem; }
+.home-highlights { position: relative; pointer-events: auto; padding-top: 2.5rem; padding-bottom: 4.5rem; }
 .home-highlight-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.5rem; }
 .home-highlight-heading h2 { font: 700 clamp(2rem, 4vw, 3.4rem)/1.08 var(--font-display); letter-spacing: -0.02em; margin: 0; }
 .home-highlight-heading p { color: var(--color-text-muted); font-size: 0.72rem; line-height: 1.6; margin: 0; }
@@ -42,7 +59,15 @@
   }
 }
 @media (max-width: 767px) {
-  .home-flower-poster, .home-flower-renderer { width: var(--flower-phone-size); height: var(--flower-phone-size); right: calc(var(--flower-phone-size) * var(--flower-phone-right)); }
+  /* The portrait recap fills the width. Finish the stem in its top padding
+     and leave the artwork and controls clear even at maximum parallax. */
+  .home-statement-flower { bottom: -2.5rem; }
+  .home-flower-poster, .home-flower-renderer {
+    inset: auto 0 var(--flower-phone-parallax) auto;
+    height: min(calc(var(--flower-phone-size) * var(--flower-height-ratio)), calc(100% - var(--flower-phone-parallax)));
+    width: auto; aspect-ratio: calc(1 + var(--flower-phone-right)) / var(--flower-height-ratio);
+    object-fit: cover; object-position: left;
+  }
   .home-statement-flower::after { background: linear-gradient(90deg, var(--color-page), color-mix(in srgb, var(--color-page) 90%, transparent) 40%, color-mix(in srgb, var(--color-page) 75%, transparent)); }
   .home-highlight-heading { display: block; }
   .home-highlight-heading p { margin-top: 0.7rem; }

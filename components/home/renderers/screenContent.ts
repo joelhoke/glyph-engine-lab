@@ -27,8 +27,8 @@ export type ScreenPainter = {
   pause?: () => void
   /** The canvas content is drawn into (wrap in a CanvasTexture). */
   canvas: HTMLCanvasElement
-  /** True while the content needs continuous frames (video playing, a
-   *  crossfade in flight) — read by the host's keepRunning. */
+  /** True while the host needs continuous animation frames. Videos with
+   *  their own frame clock wake the host only when a new frame arrives. */
   needsFrames: () => boolean
   /** Paint the current state immediately (first frame / static content). */
   paintNow: () => void
@@ -125,23 +125,22 @@ export function createScreenPainter(content: ScreenContent, options: PainterOpti
   // while the content genuinely animates.
   let loop: FrameLoop | null = null
   let needs = false
-  const ensureLoop = () => {
-    if (loop) return
-    loop = createFrameLoop({
-      frame: () => {
-        advance()
-        options.requestFrame()
-      },
-      keepRunning: () => needs,
-      isParked: () => !active || !motionAllowed(),
-    })
-  }
+  const createLoop = (source?: HTMLVideoElement) => createFrameLoop({
+    requestFrame: source?.requestVideoFrameCallback.bind(source),
+    cancelFrame: source?.cancelVideoFrameCallback.bind(source),
+    frame: () => {
+      advance()
+      options.requestFrame()
+    },
+    keepRunning: () => needs,
+    isParked: () => !active || !motionAllowed(),
+  })
   const setNeeds = (next: boolean) => {
     needs = next
     if (!next) loop?.park()
     if (next && active && motionAllowed()) {
-      ensureLoop()
-      loop?.renderOnce()
+      loop ??= createLoop()
+      loop.renderOnce()
     }
   }
 
@@ -225,8 +224,9 @@ export function createScreenPainter(content: ScreenContent, options: PainterOpti
     const ticket = ++playGeneration
     playPending = true
     reportPlayback('loading')
-    // play() initiates loading too; waiting for canplay first can deadlock
-    // browsers that defer decoding until a playback request/user gesture.
+    // Leave the reel unattached until playback is allowed. Keep play() in the
+    // same gesture and retain the existing source and position on resume.
+    if (content.kind === 'video' && !playing.src) playing.src = content.src
     void playing
       .play()
       .then(() => {
@@ -314,9 +314,13 @@ export function createScreenPainter(content: ScreenContent, options: PainterOpti
     video.playsInline = true
     video.setAttribute('muted', '')
     video.setAttribute('playsinline', '')
-    video.preload = 'auto'
+    video.preload = 'none'
+    // Avoid copying the same decoded frame into the CRT texture on every
+    // display refresh. Older browsers use the normal animation frame loop.
+    const syncToVideo = typeof video.requestVideoFrameCallback === 'function'
+      && typeof video.cancelVideoFrameCallback === 'function'
+    if (syncToVideo) loop = createLoop(video)
     if (content.poster) {
-      video.poster = content.poster
       poster = new Image()
       poster.onload = () => { if (!disposed) paintNow() }
       poster.src = content.poster
@@ -330,7 +334,7 @@ export function createScreenPainter(content: ScreenContent, options: PainterOpti
       fail()
     })
     video.addEventListener('pause', () => {
-      if (disposed) return
+      if (disposed || !video?.paused) return
       setNeeds(false)
       reportPlayback('paused')
     })
@@ -339,14 +343,11 @@ export function createScreenPainter(content: ScreenContent, options: PainterOpti
       paintNow()
       if (active && motionAllowed()) startVideo()
     })
-    // Attach events and playback attributes before beginning the request.
-    video.src = content.src
-    video.load()
     return {
       canvas,
       play: () => { explicitPlayback = true; startVideo(true) },
       pause: () => { explicitPlayback = false; pauseVideo() },
-      needsFrames: () => needs,
+      needsFrames: () => !syncToVideo && needs,
       paintNow,
       setActive: (next) => {
         active = next

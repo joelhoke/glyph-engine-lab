@@ -49,7 +49,8 @@ const { chromium } = require('playwright-core')
 
 const PORT = Number(process.argv[2]) || 4741
 const ORIGIN = `http://127.0.0.1:${PORT}`
-const CLIP_URL = `${ORIGIN}/?clipTestMs=1500`
+const VIBE_URL = `${ORIGIN}/gallery/vibe`
+const CLIP_URL = `${VIBE_URL}?clipTestMs=1500`
 const ROOT = path.resolve(__dirname, '..')
 const TMP_DIR = path.join(ROOT, 'tmp-verify-clip-share')
 
@@ -172,7 +173,7 @@ async function assertPreviewPixels(page, label) {
 // --- dev server ---------------------------------------------------------------
 
 function startDevServer() {
-  const child = spawn('npx', ['next', 'dev', '-p', String(PORT)], {
+  const child = spawn('npx', ['next', 'dev', '--webpack', '-p', String(PORT)], {
     cwd: ROOT,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -209,11 +210,8 @@ async function waitForServer(timeoutMs = 180000) {
 // --- helpers ------------------------------------------------------------------
 
 async function openVibeToolbar(page) {
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 30000 })
-  await page.click('.vibe-cta')
+  // The invitation is prerendered. Wait for the interactive card to mount.
+  await page.click('.vibe-card-beam .vibe-cta', { timeout: 30000 })
   await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
 }
 
@@ -424,7 +422,7 @@ async function scenarioRecordingFlow(page) {
 
 async function scenarioFiveSeconds(page) {
   section('Selectable duration: 5s clip end-to-end (no dev override)')
-  await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' })
+  await page.goto(VIBE_URL, { waitUntil: 'domcontentloaded' })
   await openVibeToolbar(page)
   await openShareChooser(page)
   await page.click('.vibe-share-choice:has-text("Share 5s clip")')
@@ -486,7 +484,7 @@ async function scenarioUnsupported(browser) {
     delete window.MediaRecorder
   })
   const page = await context.newPage()
-  await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' })
+  await page.goto(VIBE_URL, { waitUntil: 'domcontentloaded' })
   await openVibeToolbar(page)
   await openShareChooser(page)
   const state = await page.evaluate(() => {
@@ -573,7 +571,7 @@ async function scenarioNoFrames(browser) {
 
 async function scenarioDebugDiagnostics(page) {
   section('Debug diagnostics (?debug=true)')
-  await page.goto(`${ORIGIN}/?debug=true&clipTestMs=1500`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${VIBE_URL}?debug=true&clipTestMs=1500`, { waitUntil: 'domcontentloaded' })
   await openVibeToolbar(page)
   await recordClip(page, 'Share 15s clip', 15000)
   const diag = await page.textContent('.vibe-clip-preview .vibe-clip-diagnostics pre')
@@ -656,7 +654,9 @@ async function scenarioLeaveVibeCancels(page) {
   await openShareChooser(page)
   await page.click('.vibe-share-choice:has-text("Share 15s clip")')
   await page.waitForSelector('.vibe-clip-status', { timeout: 8000 })
-  await page.click('.experience-nav-button >> text=Work')
+  await page.click('.site-header-menu-button')
+  await page.click('#site-menu[open] a[href="/#work"]')
+  await page.waitForURL(`${ORIGIN}/#work`)
   await page.waitForSelector('.work-experience', { timeout: 15000 })
   await sleep(300)
   const duringWork = await page.evaluate(() => ({
@@ -664,12 +664,9 @@ async function scenarioLeaveVibeCancels(page) {
     preview: !!document.querySelector('.vibe-clip-preview'),
   }))
   check('leaving Vibe removes the countdown chip', !duringWork.chip)
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 15000 })
-  await page.click('.vibe-cta')
-  await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
+  check('Work never shows a Vibe recording preview', !duringWork.preview)
+  await page.goto(CLIP_URL, { waitUntil: 'domcontentloaded' })
+  await openVibeToolbar(page)
   await sleep(300)
   check(
     'no preview after returning (recording was discarded)',

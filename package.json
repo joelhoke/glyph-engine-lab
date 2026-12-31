@@ -14,6 +14,7 @@
     "dev": "next dev --webpack",
     "dev:clean": "rm -rf .next node_modules/.cache && next dev --webpack",
     "build": "next build --webpack",
+    "audit:performance": "node scripts/audit-performance.mjs",
     "start": "next start",
     "verify:collaborate-api": "npm run identity:check && node scripts/verify-collaborate-api.js",
     "verify:vibe-memento": "node scripts/verify-vibe-memento.js",
@@ -22,7 +23,6 @@
     "verify:creations-api": "node scripts/verify-creations-api.js"
   },
   "dependencies": {
-    "@chenglou/pretext": "^0.0.8",
     "border-beam": "^1.3.0",
     "next": "16.5.0",
     "react": "19.3.0",

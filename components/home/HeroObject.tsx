@@ -10,7 +10,7 @@ import ModelPoster from './ModelPoster'
 /**
  * Custom hero preview renderers live OUTSIDE the serializable content
  * (content/home.ts names a renderer by string; this registry maps the name to
- * a component). The built-in registry carries the four three.js section
+ * a component). The built-in registry carries the three.js section
  * objects (components/home/renderers/HeroThreeObject.tsx); callers may
  * extend or override it via the renderers prop.
  */

@@ -33,7 +33,7 @@ type HomePageProps = {
 }
 
 /**
- * The homepage: hero fan, oversized statement, five destination
+ * The homepage: hero fan, oversized statement, four destination
  * sections, and a normal-flow footer with the recruiter
  * links. Replaces the doorway-card landing (PrimaryActions); its content and
  * navigation are available immediately — nothing here is gated on the intro

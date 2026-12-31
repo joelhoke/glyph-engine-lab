@@ -27,6 +27,7 @@ import AmbientPanel from './AmbientPanel'
 import PondPanel from './PondPanel'
 import SoundPanel from './SoundPanel'
 import type { ClipRecorderControls } from './useClipRecorder'
+import { useVibeControlLayout } from './useVibeControlLayout'
 
 export type VibeToolbarProps = {
   open: boolean
@@ -125,6 +126,8 @@ export default function VibeToolbar({
   onExportCapture,
   id: externalId,
 }: VibeToolbarProps) {
+  // Measure after this chunk mounts, even if the controls opened while loading.
+  useVibeControlLayout(open)
   const generatedId = useId().replace(/:/g, '-')
   const stableId = externalId ?? generatedId
   const panelId = `vibe-toolbar-panel-${stableId}`
@@ -217,8 +220,9 @@ export default function VibeToolbar({
       event.preventDefault()
       closePanel()
     }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    // Give the panel first refusal before the gallery iframe forwards Escape.
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, selectedTool])
 

@@ -1,5 +1,6 @@
 import { defaultSceneState } from '../../engine/constants'
 import { SourceLayoutConfig } from '../../engine/svgTargetSource'
+import { DOCK_SLOTS } from '../home/heroDock'
 import { HERO_THREE_BASE_ROTATIONS } from '../home/renderers/HeroThreeObject'
 
 const radToDeg = (rad: number) => (rad * 180) / Math.PI
@@ -176,15 +177,14 @@ export const SOURCE_LAYOUT_CONTROL_DEFINITIONS: Record<
 // properties inline on the hero element. "Copy values" exports the CSS
 // custom-property block for baking tuned values back into globals.css.
 
-export const HERO_FAN_SLOT_KEYS = ['work', 'vibe', 'intro', 'collaborate', 'gallery'] as const
+export const HERO_FAN_SLOT_KEYS = DOCK_SLOTS
 export type HeroFanSlotKey = (typeof HERO_FAN_SLOT_KEYS)[number]
 
 export const HERO_FAN_SLOT_LABELS: Record<HeroFanSlotKey, string> = {
   work: 'Work',
-  vibe: 'Vibe',
-  intro: 'Intro',
-  collaborate: 'Collaborate',
   gallery: 'Gallery',
+  collaborate: 'Collaborate',
+  intro: 'About Me',
 }
 
 export type HeroFanConfig = {
@@ -210,11 +210,10 @@ export type HeroFanConfig = {
 export const APPROVED_HERO_FAN_DEFAULTS: HeroFanConfig = {
   spread: 1.12,
   top: 50,
-  angle: { work: -11, vibe: -5.5, intro: 0, collaborate: 5.5, gallery: 11 },
-  scale: { work: 0.88, vibe: 0.86, intro: 1.38, collaborate: 0.92, gallery: 1 },
+  angle: { work: -11, gallery: -4, collaborate: 4, intro: 16 },
+  scale: { work: 0.88, gallery: 1, collaborate: 0.92, intro: 1.6 },
   rotation: {
     work: { x: radToDeg(HERO_THREE_BASE_ROTATIONS.work.x), y: radToDeg(HERO_THREE_BASE_ROTATIONS.work.y) },
-    vibe: { x: radToDeg(HERO_THREE_BASE_ROTATIONS.vibe.x), y: radToDeg(HERO_THREE_BASE_ROTATIONS.vibe.y) },
     intro: { x: radToDeg(HERO_THREE_BASE_ROTATIONS.notebook.x), y: radToDeg(HERO_THREE_BASE_ROTATIONS.notebook.y) },
     collaborate: { x: radToDeg(HERO_THREE_BASE_ROTATIONS.collaborate.x), y: radToDeg(HERO_THREE_BASE_ROTATIONS.collaborate.y) },
     gallery: { x: radToDeg(HERO_THREE_BASE_ROTATIONS.gallery.x), y: radToDeg(HERO_THREE_BASE_ROTATIONS.gallery.y) },

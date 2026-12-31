@@ -40,6 +40,7 @@ const { chromium } = require('playwright-core')
 const PORT = Number(process.argv[2]) || 4731
 const ORIGIN = `http://127.0.0.1:${PORT}`
 const DEBUG_URL = `${ORIGIN}/?debug=true`
+const VIBE_URL = `${ORIGIN}/gallery/vibe?debug=true`
 const ROOT = path.resolve(__dirname, '..')
 
 const CHROME_CANDIDATES = [
@@ -100,7 +101,7 @@ const hideDevChrome = (page) =>
 // --- dev server ----------------------------------------------------------------
 
 function startDevServer() {
-  const child = spawn('npx', ['next', 'dev', '-p', String(PORT)], {
+  const child = spawn('npx', ['next', 'dev', '--webpack', '-p', String(PORT)], {
     cwd: ROOT,
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -757,12 +758,16 @@ async function assertVisitorLaneOffset(page, label) {
   )
 }
 
+async function visitVibe(page) {
+  await page.goto(VIBE_URL, { waitUntil: 'domcontentloaded' })
+  await hideDevChrome(page)
+  await waitForCanvasReady(page)
+  await page.waitForSelector('.vibe-card-beam .vibe-cta', { timeout: 15000 })
+}
+
 async function scenarioVibeClosed(page) {
   section('Vibe (closed)')
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 15000 })
+  await visitVibe(page)
   const point = await expectExposed(
     page,
     [[800, 120], [1400, 450], [800, 790], [400, 300]],
@@ -982,18 +987,17 @@ async function scenarioVibePaint(page) {
   await waitFor(async () => (await readPaint(page))?.strokeCount === 0, { label: 'clear' })
   check('clear paint empties the overlay', true)
 
-  // Leaving vibe with paint: nothing is destroyed — the overlay is STASHED
-  // for the session (PortfolioExperience "Paint stash" effect), the shared
-  // canvas shows no paint in other modes, and returning to vibe restores it.
-  // No discard confirmation fires on this path by design.
+  // The tab's session mirror must restore paint across full navigations.
+  // The Work document must never pick up that saved composition.
   await page.mouse.move(1400, 300)
   await page.mouse.down()
   await page.mouse.move(1300, 420, { steps: 8 })
   await page.mouse.up()
   await waitFor(async () => (await readPaint(page))?.strokeCount === 1, { label: 'repaint' })
-  await page.evaluate(() => {
-    window.location.hash = '#work'
-  })
+  // Work needs the debug query on this visit to expose the paint counter.
+  await page.goto(`${DEBUG_URL}#work`, { waitUntil: 'domcontentloaded' })
+  await hideDevChrome(page)
+  await waitForCanvasReady(page)
   await page.waitForSelector('.work-experience', { timeout: 15000 })
   await sleep(400)
   check(
@@ -1005,10 +1009,7 @@ async function scenarioVibePaint(page) {
     (await readPaint(page))?.strokeCount === 0,
     `strokeCount ${(await readPaint(page))?.strokeCount}`,
   )
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta, .vibe-toolbar', { timeout: 15000 })
+  await visitVibe(page)
   try {
     await waitFor(async () => (await readPaint(page))?.strokeCount === 1, {
       label: 'paint restore',
@@ -1018,25 +1019,28 @@ async function scenarioVibePaint(page) {
   } catch (err) {
     check('returning to vibe restores the stashed paint', false, err.message)
   }
-  // End the cycle on Work (stash again — no confirmation) for the
-  // listener-persistence scenario that follows.
-  await page.evaluate(() => {
-    window.location.hash = '#work'
-  })
+  // Exercise the real menu too. This second trip uses the public Work URL.
+  await page.click('.site-header-menu-button')
+  await page.click('#site-menu[open] a[href="/#work"]')
+  await page.waitForURL(`${ORIGIN}/#work`)
   await page.waitForSelector('.work-experience', { timeout: 15000 })
+  check('Work opens without the Vibe editor', (await page.locator('.vibe-experience, .vibe-toolbar').count()) === 0)
 }
 
 async function scenarioListenersSurvive(page) {
   section('Listener persistence')
-  // After the full intro → work → collaborate → chat → vibe → work cycle on
-  // ONE page load, the canvas listeners must still be mounted: a fresh
-  // impulse lands without any reload.
+  // Keep the no-reload check inside the shared portfolio document. The
+  // gallery project has its own canvas and navigation lifecycle.
+  await page.evaluate(() => {
+    window.location.hash = '#work'
+  })
+  await page.waitForSelector('.work-experience', { timeout: 15000 })
   const point = await expectExposed(
     page,
     [[800, 70], [1400, 450], [1300, 820]],
     'work after the full navigation cycle',
   )
-  await expectImpulse(page, point, 'after intro → work → collaborate → chat → vibe → work (no reload)')
+  await expectImpulse(page, point, 'after intro → work → collaborate → chat → work (no reload)')
 }
 
 async function scenarioTouch(browser) {
@@ -1190,10 +1194,7 @@ async function scenarioTouch(browser) {
 
   // Vibe: touch paints.
   await stubCollaborateApi(page)
-  await page.evaluate(() => {
-    window.location.hash = '#vibe'
-  })
-  await page.waitForSelector('.vibe-cta', { timeout: 15000 })
+  await visitVibe(page)
   await page.click('.vibe-cta')
   await page.waitForSelector('.vibe-toolbar', { timeout: 15000 })
   await page.click('button.vibe-toolbar-category[aria-label="Paint"]')
@@ -1220,9 +1221,8 @@ async function scenarioTouch(browser) {
   }
 
   // Mobile chat: bottom buffer holds at phone widths too.
-  await page.evaluate(() => {
-    window.location.hash = '#collaborate'
-  })
+  await page.goto(`${DEBUG_URL}#collaborate`, { waitUntil: 'domcontentloaded' })
+  await hideDevChrome(page)
   await page.waitForSelector('.collaborate-experience', { timeout: 15000 })
   await page.fill('.guide-input', 'How does Joel lead teams?')
   await page.click('.guide-submit')
@@ -1367,9 +1367,9 @@ async function main() {
       ['ripple + drag', () => scenarioRippleAndDrag(page)],
       ['collaborate landing', () => scenarioCollaborateLanding(page)],
       ['chat', () => scenarioChat(page)],
+      ['listener persistence', () => scenarioListenersSurvive(page)],
       ['vibe closed', () => scenarioVibeClosed(page)],
       ['vibe paint', () => scenarioVibePaint(page)],
-      ['listener persistence', () => scenarioListenersSurvive(page)],
       ['touch', () => scenarioTouch(browser)],
       ['light mode chat', () => scenarioLightModeChat(browser)],
       ['reduced motion', () => scenarioReducedMotion(browser)],

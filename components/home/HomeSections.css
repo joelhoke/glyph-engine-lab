@@ -1,14 +1,11 @@
 /* Destination sections share the hero's objects, with room to use them. */
 .home-section { pointer-events: auto; }
-.home-section--vibe,
 .home-section--collaborate { background-color: var(--color-section-blue); }
 /* Land at the Work content's top so the taller CRT stays fully visible.
    Subtract the inner wrapper's 3.5rem padding from the 5.5rem clearance. */
 .home-work-layout.home-section-anchor,
-.home-vibe-layout.home-section-anchor,
 .home-gallery-heading.home-section-anchor { scroll-margin-top: calc(2rem + env(safe-area-inset-top, 0px)); }
 .home-section--work,
-.home-section--vibe,
 .home-section--collaborate { padding-block: clamp(2rem, 5vw, 5rem); }
 .home-section-lede {
   margin: 1.4rem 0 0;
@@ -18,10 +15,6 @@
   max-width: 24ch;
 }
 .home-section-copy { min-width: 0; }
-.home-section-copy--center { text-align: center; }
-.home-section-copy--center .home-section-intro,
-.home-section-copy--center .home-section-lede { margin-inline: auto; }
-.home-section-copy--center .home-section-intro { max-width: 38rem; }
 .home-section button { font: inherit; cursor: pointer; }
 .home-section button:disabled { cursor: default; opacity: 0.38; }
 .home-section :is(button, a, textarea, [tabindex='0']):focus-visible {
@@ -89,52 +82,6 @@
   color: var(--color-accent); background: transparent; border: 0;
   padding: 0.35rem 0; text-underline-offset: 4px;
 }
-.home-vibe-stage { position: relative; margin: 3rem 0 1.5rem; }
-.home-vibe-previews { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
-.home-vibe-preview {
-  display: block; min-width: 0; text-decoration: none; color: var(--color-text);
-  border-radius: 8px; overflow: hidden;
-  transition: background-color 180ms ease;
-}
-.home-vibe-preview:hover { background: var(--color-surface); }
-.home-vibe-preview-caption {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem;
-  padding: 1rem 0; font-size: 0.7rem;
-}
-.home-vibe-preview--left .home-vibe-preview-caption { padding-right: 1rem; }
-.home-vibe-preview--right .home-vibe-preview-caption { padding-left: 1rem; }
-.home-vibe-preview-caption a { color: var(--color-accent); text-underline-offset: 0.2em; }
-.home-vibe-piece { display: block; position: relative; color: inherit; text-decoration: none; }
-.home-vibe-piece-label {
-  position: absolute; inset: auto 1rem 1rem; width: fit-content; max-width: calc(100% - 2rem);
-  padding: 0.5rem 0.75rem; border-radius: 4px; background: var(--color-surface);
-  color: var(--color-text); font-size: 0.7rem; line-height: 1.5;
-}
-.home-vibe-piece:hover .home-vibe-piece-label,
-.home-vibe-piece:focus-visible .home-vibe-piece-label { text-decoration: underline; text-underline-offset: 0.2em; }
-.home-vibe-preview-art {
-  position: relative; display: block; aspect-ratio: 8 / 5; overflow: hidden;
-  border: 1px solid var(--color-border); border-radius: 8px;
-  background: var(--color-surface);
-}
-/* Each screen's inner edge tucks behind the brush and its splatter. */
-.home-vibe-preview--left .home-vibe-preview-art {
-  clip-path: polygon(0 0, 100% 0, 100% 20%, 94% 50%, 100% 80%, 100% 100%, 0 100%);
-}
-.home-vibe-preview--right .home-vibe-preview-art {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 80%, 6% 50%, 0 20%);
-}
-.home-vibe-preview-placeholder,
-.home-vibe-preview-empty > span {
-  display: grid; place-items: center; height: 100%; padding: 1rem;
-  color: var(--color-text-muted); font-size: 0.75rem; text-align: center;
-}
-.home-vibe-preview-placeholder { font: 600 3rem var(--font-display); opacity: 0.3; }
-.home-vibe-preview-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.home-vibe-brush {
-  position: absolute; width: 44%; height: 100%; left: 28%; top: -1.5rem;
-  pointer-events: none; z-index: 1;
-}
 .home-section--gallery { padding-block: 3rem 5rem; }
 .home-section-inner.home-gallery-heading {
   position: relative;
@@ -182,7 +129,7 @@
 .home-project-image {
   position: relative; display: block; aspect-ratio: 8 / 5; overflow: hidden;
   border-radius: 8px; border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-surface) var(--project-preview, none) center / cover;
   /* Clip scaled image layers independently, without clipping carousel bleed. */
   isolation: isolate; contain: paint;
 }
@@ -288,25 +235,7 @@
   .home-work-layout .home-work-object { grid-row: 1; }
   .home-work-layout .home-section-copy { grid-row: 2; }
   .home-work-stage { max-width: 520px; margin-inline: auto; }
-  .home-section--work, .home-section--vibe, .home-section--collaborate { padding-block: 1rem; }
-  .home-vibe-layout { display: grid; grid-template-areas: 'brush' 'copy' 'previews' 'action'; }
-  .home-vibe-layout > .home-section-copy { grid-area: copy; }
-  .home-vibe-layout > .home-section-copy--center:last-child { grid-area: action; margin-top: 1.5rem; }
-  .home-vibe-stage { display: contents; }
-  .home-vibe-previews { grid-area: previews; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
-  .home-vibe-brush {
-    grid-area: brush;
-    position: relative; top: auto; left: auto; width: 100%; height: 240px;
-    margin: 0;
-  }
-  .home-vibe-preview--left .home-vibe-preview-art,
-  .home-vibe-preview--right .home-vibe-preview-art {
-    clip-path: none;
-  }
-  .home-vibe-preview--left .home-vibe-preview-caption { padding-right: 0; }
-  .home-vibe-preview--right .home-vibe-preview-caption { padding-left: 0; }
-  .home-vibe-preview-caption { padding-block: 0.7rem; font-size: 0.6rem; line-height: 1.5; }
-  .home-vibe-preview-empty > span { font-size: 0.6rem; }
+  .home-section--work, .home-section--collaborate { padding-block: 1rem; }
   .home-section-inner.home-gallery-heading {
     grid-template-columns: minmax(0, 1fr); gap: 1rem;
   }
@@ -317,7 +246,6 @@
     justify-self: start; width: 160px; height: 208px;
   }
   .home-gallery-controls { grid-column: 1; grid-row: 4; justify-content: flex-end; }
-  .home-vibe-piece-label { inset: auto 0.5rem 0.5rem; max-width: calc(100% - 1rem); padding: 0.3rem 0.5rem; font-size: 0.6rem; }
   .home-gallery-slide { flex-basis: min(82vw, 440px); }
   .home-collaborate-phone { height: 780px; margin: -2rem -1rem 0; }
   .home-section-three { width: 100%; margin: 0; }
@@ -327,7 +255,7 @@
   .home-gallery-heading .home-section-action { white-space: normal; font-size: 0.7rem; padding-inline: 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-project-image img, .home-project-image video, .home-vibe-preview { transition: none; }
+  .home-project-image img, .home-project-image video { transition: none; }
   .home-project:hover img, .home-project:hover video { transform: none; }
 }
 

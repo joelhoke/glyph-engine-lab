@@ -20,15 +20,14 @@ import { createFrameLoop } from '../../engine/frameLoop'
  */
 
 /** Per-slot travel in CSS px at the hero's edge (pointer normalized ±1).
- *  The portrait sits deepest (barely moves); the fan's outer slots most. */
+ *  The portrait sits deepest. Each hand tracks its outer object. */
 export type HeroMotionId = HeroSlotId | 'portrait' | 'hand-left' | 'hand-right'
 export const HERO_DEPTH_PX: Record<HeroMotionId, number> = {
   portrait: 6,
   work: 20,
-  vibe: 14,
-  intro: 12,
-  gallery: 14,
-  collaborate: 20,
+  collaborate: 12,
+  gallery: 20,
+  intro: 14,
   'hand-left': 20,
   'hand-right': 14,
 }

@@ -2,7 +2,7 @@
 /**
  * Regression verification for the Work-SVG resize fix (M9 launch hardening).
  *
- * Proves two things:
+ * Covers the following invariants:
  *
  * 1. The fallback rule (engine/sourceOutcome.ts): an active source stays
  *    active whenever its decode yields visible targets; the JH logo fallback
@@ -37,6 +37,9 @@
  *    resets formation accumulation AND re-clamps the swimming body into the
  *    current bounds (containPondBody) so Source mode never begins partially
  *    offscreen after a source or viewport change.
+ *
+ * 7. The mount/resize pass consumes queued source refreshes. The active
+ *    field determines the particle population without a second text layout.
  */
 
 const { execSync } = require('child_process')
@@ -120,8 +123,22 @@ assert(
   'resizeScene rebuilds the target field via buildSvgTargets (active source survives resize)',
 )
 
-const buildBody = functionBody('buildSvgTargets')
-assert(buildBody.length > 0, 'buildSvgTargets exists in SceneCanvas')
+assert(
+  /clearTimeout\(rebuildSvgTimeoutRef\.current\)[\s\S]*?rebuildSvgTimeoutRef\.current = null[\s\S]*?buildSvgTargets\(\)/.test(resizeBody),
+  'the immediate resize pass consumes any queued source refresh before rasterization',
+)
+assert(
+  !sceneCanvasSource.includes('buildParagraphTargets') &&
+    functionBody('ensureParticleCount').includes('Math.max(activeCountRef.current, 120)'),
+  'only the active target field and minimum population determine the requested glyph count',
+)
+
+const wrapper = functionBody('buildSvgTargets')
+const buildBody = functionBody('buildSvgTargetsInner')
+assert(
+  wrapper.includes('await buildSvgTargetsInner()') && buildBody.length > 0,
+  'the source settlement wrapper runs the target builder',
+)
 assert(
   buildBody.includes('sourceSelectionRef.current'),
   'buildSvgTargets reads the active selection from sourceSelectionRef (stable across renders/resizes)',

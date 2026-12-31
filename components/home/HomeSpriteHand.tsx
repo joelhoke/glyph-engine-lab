@@ -22,17 +22,24 @@ export default function HomeSpriteHand({ hand, side, active }: {
     const anchor = anchorRef.current, sprite = spriteRef.current
     const hero = anchor?.closest<HTMLElement>('.home-hero')
     if (!anchor || !sprite || !hero) return
+    if (!active) {
+      setFlexed(false)
+      sprite.style.removeProperty('--hand-x')
+      sprite.style.removeProperty('--hand-y')
+      sprite.style.removeProperty('--hand-tilt')
+      return
+    }
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false, poseReady = false, poseLoading = false, flex = false
     let current = { x: 0, y: 0, tilt: 0 }, target = { ...current }
     let lastPointer: HandPoint | null = null, lastTime = 0
     const enabled = () => isHeroParallaxActive({
-      enabled: active && !document.hidden && anchor.getClientRects().length > 0,
+      enabled: !document.hidden,
       fineHoverPointer: fine.matches,
       reducedMotion: reduced.matches,
       viewportWidth: window.innerWidth,
-    })
+    }) && anchor.getClientRects().length > 0
     const paint = () => {
       sprite.style.setProperty('--hand-x', `${current.x}px`)
       sprite.style.setProperty('--hand-y', `${current.y}px`)
@@ -53,9 +60,17 @@ export default function HomeSpriteHand({ hand, side, active }: {
       },
     })
     const update = (point: HandPoint | null) => {
+      if (!enabled()) {
+        loop.park()
+        lastPointer = null
+        if (flex) { flex = false; setFlexed(false) }
+        current = target = { x: 0, y: 0, tilt: 0 }
+        paint()
+        return
+      }
       const bounds = hero.getBoundingClientRect()
       const inside = point && point.x >= bounds.left && point.x <= bounds.right && point.y >= bounds.top && point.y <= bounds.bottom
-      lastPointer = inside && enabled() ? point : null
+      lastPointer = inside ? point : null
       const rect = anchor.getBoundingClientRect()
       const center = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 }
       const radius = Math.max(80, Math.min(180, rect.width * 0.9))
@@ -68,14 +83,8 @@ export default function HomeSpriteHand({ hand, side, active }: {
       if (side === 'left' && lastPointer) target.x -= (anchor.parentElement?.clientWidth ?? 0) * 0.1
       const nextFlex = poseReady && handIsFlexed(lastPointer, center, radius, flex)
       if (nextFlex !== flex) { flex = nextFlex; setFlexed(flex) }
-      if (!enabled()) {
-        loop.park()
-        current = target = { x: 0, y: 0, tilt: 0 }
-        paint()
-      } else {
-        if (!loop.isPending()) lastTime = 0
-        loop.renderOnce()
-      }
+      if (!loop.isPending()) lastTime = 0
+      loop.renderOnce()
     }
     const preload = () => {
       if (!enabled() || !hand.flexSrc || poseLoading) return

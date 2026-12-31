@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGalleryTransition } from '../gallery-transition/context'
 import { SphericalGallery } from '@joelhoke/spherical-gallery/react'
 import { createMeshBackground, PALETTES } from '@joelhoke/mesh-backgrounds'
@@ -9,6 +9,7 @@ import type { CardContext, GalleryController, GalleryItem as PackageItem, Placeh
 import ProjectThumbnail from '../ProjectThumbnail'
 import { JH_MARK_PATHS, JH_MARK_VIEWBOX } from '../JHMarkPaths'
 import { fetchListedCreations } from '../../engine/creationClient'
+import { vibeCreationHref } from './vibeCreationHref'
 import { APPROVED_PLAYGROUND_DEFAULTS } from '../../engine/playgroundConfig'
 import type { GalleryItem } from './galleryTypes'
 import type { GallerySelection } from './GalleryDialog'
@@ -59,22 +60,29 @@ function placeholder(context: PlaceholderContext) {
     destroy: () => mesh.destroy(),
   }
 }
-// The package's default server grid eagerly requests the light poster for
-// every project. Share one themed <picture> between the server grid and the
-// interactive surface so the browser can select the right URL before hydration.
-const slots = {
-  card: ({ item, active }: CardContext) => <>
+// On touch screens the sphere marks the center tile active even before a
+// gesture. Keep its still image until the visitor starts browsing. Context
+// updates existing portal cards without rebuilding the gallery controller.
+const PreviewEnabled = createContext(false)
+
+// Share one themed picture between the server grid and the interactive
+// surface so the browser can select the right URL before hydration.
+function GalleryCard({ item, active }: CardContext) {
+  const enabled = useContext(PreviewEnabled)
+  return <>
     <span className="sg-media" data-project-id={item.id}>
       <ProjectThumbnail compact src={typeof item.poster === 'string' ? item.poster : ''}
         href={item.destination.href} preview={typeof item.preview === 'string' ? item.preview : undefined}
-        title={item.title} alt={item.alt} active={active} />
+        title={item.title} alt={item.alt} active={enabled && active} />
     </span>
     <span className="sg-caption">
       <span>{[item.category, item.accessLabel].filter(Boolean).join(' · ')}</span>
       <strong>{item.title}</strong>
     </span>
-  </>,
+  </>
 }
+
+const slots = { card: (context: CardContext) => <GalleryCard {...context} /> }
 
 function adapt(item: GalleryItem): PackageItem {
   // GalleryDialog owns embeds and media playback. The surface needs only
@@ -95,6 +103,8 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
   const controller = useRef<GalleryController | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const [catalogReady, setCatalogReady] = useState(false)
+  const [previewEnabled, setPreviewEnabled] = useState(false)
+  const enablePreview = previewEnabled ? undefined : () => setPreviewEnabled(true)
   const [selection, setSelection] = useState<GallerySelection | null>(null)
   const [reduced, setReduced] = useState(true), [visible, setVisible] = useState(true)
   const ready = useCallback((value: GalleryController | null) => {
@@ -161,7 +171,7 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
           height: 720,
           alt: `Playground creation from ${date}`,
           caption: `Saved from the vibe playground · ${date}`,
-          captionAction: { href: `/?memento=${encodeURIComponent(c.id)}#vibe`, label: 'Open in playground' },
+          captionAction: { href: vibeCreationHref(c.id), label: 'Open in playground' },
         }
         return {
           id: common.id,
@@ -209,30 +219,39 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
     return () => galleryReady(null)
   }, [catalogReady, catalog, galleryReady])
   return (
-    <main id="main-content" className={adapter.root} onClickCapture={event => {
-      // Capture the tile before its native onSelect runs. WebKit can leave
-      // document.activeElement on the body after a pointer click.
-      const tile = (event.target as Element).closest<HTMLElement>('.sg-tile')
-      if (tile) trigger.current = tile
-    }} onClick={event => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      // onSelect opens the portfolio dialog; keep ordinary modified links native.
-      if (trigger.current?.contains(event.target as Node)) event.preventDefault()
-    }}>
-      <SphericalGallery
-        onReady={ready}
-        previews={false}
-        onSelect={select}
-        items={catalog}
-        primaryCount={initialItems.length}
-        slots={slots}
-        title="Gallery"
-        sizing="viewport"
-        theme="system"
-        storageKey="jh-gallery-view-v1"
-        renderPlaceholder={placeholder}
-        placeholderLabel={label}
-      />
+    <main id="main-content" className={adapter.root}
+      onPointerMoveCapture={enablePreview} onWheelCapture={enablePreview}
+      onKeyDownCapture={enablePreview}
+      onFocusCapture={event => {
+        // Navigation focuses the gallery heading automatically.
+        if (event.target.closest('.sg-tile')) enablePreview?.()
+      }}
+      onClickCapture={event => {
+        // Capture the tile before its native onSelect runs. WebKit can leave
+        // document.activeElement on the body after a pointer click.
+        const tile = (event.target as Element).closest<HTMLElement>('.sg-tile')
+        if (tile) trigger.current = tile
+      }} onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        // onSelect opens the portfolio dialog; keep ordinary modified links native.
+        if (trigger.current?.contains(event.target as Node)) event.preventDefault()
+      }}>
+      <PreviewEnabled value={previewEnabled}>
+        <SphericalGallery
+          onReady={ready}
+          previews={false}
+          onSelect={select}
+          items={catalog}
+          primaryCount={initialItems.length}
+          slots={slots}
+          title="Gallery"
+          sizing="viewport"
+          theme="system"
+          storageKey="jh-gallery-view-v1"
+          renderPlaceholder={placeholder}
+          placeholderLabel={label}
+        />
+      </PreviewEnabled>
       {selection && <GalleryDialog selection={selection} trigger={trigger.current}
         onClose={() => setSelection(null)} reduced={reduced} visible={visible} />}
     </main>

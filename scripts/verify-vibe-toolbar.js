@@ -62,6 +62,11 @@ const parentSource = fs.readFileSync(
   'utf8',
 )
 
+const controlsSource = fs.readFileSync(
+  path.join(projectRoot, 'components', 'vibe', 'VibeControls.tsx'),
+  'utf8',
+)
+
 // --- simplified four-category toolbar (production); debug restores the rest ----
 
 assert(
@@ -108,7 +113,7 @@ assert(
 assert(!/<img[\s>]/.test(toolbarSource), 'VibeToolbar contains no <img> icon elements')
 assert(
   /maskImage:\s*`url\(\$\{icon\}\)`/.test(toolbarSource) && /currentColor/.test(
-    fs.readFileSync(path.join(projectRoot, 'app', 'globals.css'), 'utf8'),
+    fs.readFileSync(path.join(projectRoot, 'app', 'gallery', 'vibe', 'vibe.css'), 'utf8'),
   ),
   'icons render as CSS masks (mask-image url) over currentColor',
 )
@@ -431,36 +436,37 @@ assert(
 // --- parent wiring (clip) ---------------------------------------------------------------------
 
 assert(
-  parentSource.includes('clip={clipRecorder}'),
-  'PortfolioExperience passes the clip recorder controls to the toolbar',
+  controlsSource.includes('clip={clipRecorder}'),
+  'VibeControls passes the clip recorder controls to the toolbar',
 )
 assert(
-  parentSource.includes('useClipRecorder({') &&
-    parentSource.includes('beginCapture: sonification.beginCapture'),
-  'PortfolioExperience wires sonification beginCapture into the clip recorder',
+  controlsSource.includes('useClipRecorder({') &&
+    controlsSource.includes('beginCapture: sonification.beginCapture'),
+  'VibeControls wires sonification beginCapture into the clip recorder',
 )
 assert(
-  parentSource.includes("enabled: displayed === 'vibe'"),
-  'the sonification hook is enabled throughout Vibe Mode (production clip recording)',
+  parentSource.includes("displayed === 'vibe' && vibeControlsOpen && (") &&
+    parentSource.includes("dynamic(() => import('./vibe/VibeControls')") &&
+    /useSonification\(\{\s*enabled: true/.test(controlsSource),
+  'the sonification hook is enabled in the Vibe editor (production clip recording)',
 )
 assert(
-  parentSource.includes('clipTestMs'),
+  controlsSource.includes('clipTestMs'),
   'the dev-only ?clipTestMs= test hook is wired',
 )
 
 // --- promoted controls: ambient carousel, pond, sound (parent wiring) -----------
 
 assert(
-  /displayed === 'vibe' && vibeControlsOpen && \([\s\S]*?<AmbientCarousel[\s\S]*?<PondControl[\s\S]*?<SoundControl/.test(
-    parentSource,
-  ),
+  /displayed === 'vibe' && vibeControlsOpen && \(\s*<VibeControls/.test(parentSource) &&
+    /<AmbientCarousel [\s\S]*?<PondControl [\s\S]*?<SoundControl/.test(controlsSource),
   'AmbientCarousel, PondControl, and SoundControl mount under the vibe controls gate',
 )
 assert(
-  parentSource.includes('onPrevious={() => handleAmbientNavigate(\'prev\')}') &&
-    parentSource.includes('onNext={() => handleAmbientNavigate(\'next\')}') &&
-    parentSource.includes('disabled={ambientWipeActive}') &&
-    parentSource.includes('label={ambientSceneLabel}'),
+  parentSource.includes('onPrevious: () => handleAmbientNavigate(\'prev\')') &&
+    parentSource.includes('onNext: () => handleAmbientNavigate(\'next\')') &&
+    parentSource.includes('disabled: ambientWipeActive') &&
+    parentSource.includes('label: ambientSceneLabel'),
   'the ambient carousel is wired to handleAmbientNavigate with the wipe lock and label',
 )
 assert(
@@ -480,10 +486,10 @@ assert(
   'the carousel resolves the current scene from the live config and wraps via nextAmbientSceneId',
 )
 assert(
-  parentSource.includes('enabled={pondEnabled}') &&
-    parentSource.includes('character={pondCharacter}') &&
-    parentSource.includes('onToggle={() => setPondEnabled((prev) => !prev)}') &&
-    parentSource.includes('onSelect={setPondCharacter}'),
+  parentSource.includes('enabled: pondEnabled') &&
+    parentSource.includes('character: pondCharacter') &&
+    parentSource.includes('onToggle: () => setPondEnabled((prev) => !prev)') &&
+    parentSource.includes('onSelect: setPondCharacter'),
   'the pond control drives session-only enabled/character state',
 )
 assert(
@@ -500,36 +506,35 @@ assert(
   'SceneCanvas receives an ENABLED pond config while toggled on (or debug-panel-enabled) in vibe, plus the character override',
 )
 assert(
-  parentSource.includes('expanded={soundExpanded}') &&
-    parentSource.includes('playback={sonification.playback}') &&
-    parentSource.includes('direction={sonification.config.direction}') &&
-    parentSource.includes('onDisable={handleSoundDisable}') &&
-    parentSource.includes('onPlay={handleSoundPlay}') &&
-    parentSource.includes('onPause={handleSoundPause}') &&
-    parentSource.includes('onCycleDirection={handleSoundCycleDirection}'),
+  controlsSource.includes('expanded={soundExpanded}') &&
+    controlsSource.includes('playback={sonification.playback}') &&
+    controlsSource.includes('direction={sonification.config.direction}') &&
+    controlsSource.includes('onDisable={handleSoundDisable}') &&
+    controlsSource.includes('onPlay={handleSoundPlay}') &&
+    controlsSource.includes('onPause={handleSoundPause}') &&
+    controlsSource.includes('onCycleDirection={handleSoundCycleDirection}'),
   'the sound control wires expansion, playback, and direction from useSonification',
 )
 assert(
   /handleSoundDisable = \(\) => \{[\s\S]*?sonification\.stop\(\)[\s\S]*?setSoundExpanded\(false\)/.test(
-    parentSource,
+    controlsSource,
   ),
   'disabling sound stops playback and collapses the control',
 )
 assert(
   /clipRecordingActive[\s\S]*?if \(clipRecordingActive\) return[\s\S]*?sonification\.play\(\)/.test(
-    parentSource,
+    controlsSource,
   ),
   'the sound transport locks out while a clip recording is active',
 )
 assert(
   /SOUND_DIRECTION_CYCLE[\s\S]*?'left-to-right'[\s\S]*?'top-to-bottom'[\s\S]*?'right-to-left'[\s\S]*?'bottom-to-top'/.test(
-    parentSource,
-  ) && parentSource.includes('sonification.updateConfig({ direction: next })'),
+    controlsSource,
+  ) && controlsSource.includes('sonification.updateConfig({ direction: next })'),
   'the direction button cycles right → down → left → up via updateConfig',
 )
 assert(
-  !/tuningMode && displayed === 'vibe' && \(\s*<SonificationOverlay/.test(parentSource) &&
-    /displayed === 'vibe' && \(\s*<SonificationOverlay/.test(parentSource),
+  /<SonificationOverlay\s+active=\{sonification.playback === 'playing'/.test(controlsSource),
   'the scan-line overlay shows whenever sound plays in vibe (no longer debug-gated)',
 )
 
@@ -565,7 +570,7 @@ const pondControlSource = fs.readFileSync(
   path.join(projectRoot, 'components', 'vibe', 'PondControl.tsx'),
   'utf8',
 )
-const globalsSource = fs.readFileSync(path.join(projectRoot, 'app', 'globals.css'), 'utf8')
+const vibeStyles = fs.readFileSync(path.join(projectRoot, 'app', 'gallery', 'vibe', 'vibe.css'), 'utf8')
 
 for (const [name, source] of [
   ['SoundControl', soundControlSource],
@@ -621,46 +626,46 @@ assert(
 )
 
 assert(
-  !globalsSource.includes(':has(.vibe-sound-pill)') &&
-    !globalsSource.includes(':has(.vibe-pond-pill)'),
-  'globals.css: no :has()-driven relocation of the expanded controls remains',
+  !vibeStyles.includes(':has(.vibe-sound-pill)') &&
+    !vibeStyles.includes(':has(.vibe-pond-pill)'),
+  'vibe.css: no :has()-driven relocation of the expanded controls remains',
 )
 assert(
-  !globalsSource.includes('.vibe-sound-shell') && !globalsSource.includes('.vibe-pond-badge'),
-  'globals.css: the rasterized shell/badge styles are gone (CSS-built shells)',
+  !vibeStyles.includes('.vibe-sound-shell') && !vibeStyles.includes('.vibe-pond-badge'),
+  'vibe.css: the rasterized shell/badge styles are gone (CSS-built shells)',
 )
 assert(
-  /\.vibe-sound-toggle,\s*\n\.vibe-pond-toggle \{[\s\S]*?border: 2px solid/.test(globalsSource),
-  'globals.css: the FAB structural stroke is exactly 2px',
+  /\.vibe-sound-toggle,\s*\n\.vibe-pond-toggle \{[\s\S]*?border: 2px solid/.test(vibeStyles),
+  'vibe.css: the FAB structural stroke is exactly 2px',
 )
 assert(
   /\.vibe-sound-pill,\s*\n\.vibe-pond-pill \{[\s\S]*?border: 2px solid rgba\(255, 255, 255/.test(
-    globalsSource,
+    vibeStyles,
   ),
-  'globals.css: the expanded pill ring is exactly 2px',
+  'vibe.css: the expanded pill ring is exactly 2px',
 )
 assert(
-  globalsSource.includes('clip-path 340ms cubic-bezier(0.22, 1, 0.36, 1)') &&
-    globalsSource.includes('clip-path 280ms cubic-bezier(0.32, 0, 0.67, 1) 60ms'),
-  'globals.css: the pill opens over 340ms ease-out and retracts over 280ms ease-in',
+  vibeStyles.includes('clip-path 340ms cubic-bezier(0.22, 1, 0.36, 1)') &&
+    vibeStyles.includes('clip-path 280ms cubic-bezier(0.32, 0, 0.67, 1) 60ms'),
+  'vibe.css: the pill opens over 340ms ease-out and retracts over 280ms ease-in',
 )
 assert(
-  globalsSource.includes('vibe-sound-rotor-spin 6s linear infinite') &&
-    globalsSource.includes('.vibe-sound-control.is-playing .vibe-sound-rotor') &&
-    globalsSource.includes('conic-gradient('),
-  'globals.css: the rotor spins note+conic-gradient over 6s, gated by .is-playing play-state',
+  vibeStyles.includes('vibe-sound-rotor-spin 6s linear infinite') &&
+    vibeStyles.includes('.vibe-sound-control.is-playing .vibe-sound-rotor') &&
+    vibeStyles.includes('conic-gradient('),
+  'vibe.css: the rotor spins note+conic-gradient over 6s, gated by .is-playing play-state',
 )
 assert(
   /@media \(prefers-reduced-motion: reduce\) \{\s*\.vibe-sound-rotor \{\s*animation: none;/.test(
-    globalsSource,
+    vibeStyles,
   ),
-  'globals.css: reduced motion disables the rotor spin entirely',
+  'vibe.css: reduced motion disables the rotor spin entirely',
 )
 assert(
   /@media \(max-width: 640px\) \{[\s\S]*?clip-path: inset\(100% 0 0 0 round 999px\)[\s\S]*?column-reverse/.test(
-    globalsSource,
+    vibeStyles,
   ),
-  'globals.css: ≤640px both pills expand vertically upward with anchor-outward ordering',
+  'vibe.css: ≤640px both pills expand vertically upward with anchor-outward ordering',
 )
 
 if (failures > 0) {

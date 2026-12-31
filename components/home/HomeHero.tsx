@@ -41,7 +41,7 @@ export type { HeroMotionNodes }
 
 /**
  * Homepage hero (homepage-redesign phases 2–4): a centered portrait over the
- * live glyph field with sprite hands supporting the five foreground
+ * live glyph field with sprite hands supporting the four foreground
  * slots beneath the head. Placement (position element), animated
  * movement (motion element), and content are separate nested elements so the
  * parallax pass (useHeroParallax) only ever sets CSS variables on the motion
@@ -113,7 +113,7 @@ export default function HomeHero({
   })
 
   return (
-    <section className="home-hero" data-portrait={portrait?.spritePath ? 'sprites' : undefined} aria-label="Introduction" ref={setHeroRefs}
+    <section className="home-hero" data-portrait={portrait?.spritePath ? 'sprites' : undefined} aria-label="Explore sections" ref={setHeroRefs}
       data-sprite-active={spriteInteracting}
       {...mobileHero.gestureProps}
       style={{ '--home-sprite-filter': portrait?.tone ? `url("#${toneFilterId}")` : 'none' } as CSSProperties}
@@ -150,7 +150,7 @@ export default function HomeHero({
             while retaining their objects' fan geometry and parallax. */}
         {portrait?.hands && (['left', 'right'] as const).map(side => (
           <li key={`hand-${side}`} className="home-hero-slot-position home-hero-hand-slot"
-            data-slot={side === 'left' ? 'work' : 'gallery'} aria-hidden="true">
+            data-slot={side === 'left' ? slots[0]?.id : slots[slots.length - 1]?.id} aria-hidden="true">
             <div className="home-hero-slot-motion" ref={registerMotionNode(`hand-${side}`)}>
               <HomeSpriteHand side={side} hand={portrait.hands![side]} active={parallaxEnabled} />
             </div>

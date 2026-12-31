@@ -19,9 +19,9 @@ async function settled(page) {
     return now - window.carouselRest.at > 300 && x >= step * count * 2 - 1 && x < step * count * 3
   })
 }
-async function wheel(page, deltas) {
+async function wheel(page, deltas, x = 400) {
   const box = await page.locator('.home-gallery-track').boundingBox()
-  await page.mouse.move(400, box.y + 100)
+  await page.mouse.move(x, box.y + 100)
   await page.evaluate(() => {
     const track = document.querySelector('.home-gallery-track')
     window.carouselSamples = [track.scrollLeft]
@@ -107,8 +107,13 @@ async function main() {
       })
       await page.goto(base)
       await page.evaluate(() => document.fonts.ready)
+      assert.equal(await page.locator('.home-gallery-slide[aria-hidden]').count(), 0, 'offscreen buffers stay unmounted')
       await center(page)
       await settled(page)
+      const buffers = page.locator('.home-gallery-slide[aria-hidden="true"]')
+      await buffers.locator('a').first().waitFor({ state: 'attached' })
+      assert(await buffers.locator('a').count() < await buffers.count(), 'only nearby copies have cards')
+      assert.equal(await buffers.locator('a:not([tabindex="-1"])').count(), 0, 'buffer links never enter the tab order')
       for (const direction of [-1, 1]) {
         const deltas = await wheel(page, Array(20).fill(direction * 40))
         assert(deltas.length > 5, 'real wheel input moves the carousel')
@@ -127,10 +132,27 @@ async function main() {
       // Reverse an in-progress gesture, then let its diminishing tail finish.
       await wheel(page, [100, 100, -60, -60, -40, -20, -8, -2])
       await settled(page)
-      // New input must interrupt a smooth arrow animation.
+      // New input must interrupt a smooth arrow animation. Finish over the
+      // preceding copy so a hovered first card can't intentionally pin it.
       await page.getByRole('button', { name: 'Next projects', exact: true }).click()
-      await wheel(page, Array(12).fill(-60))
+      const interrupted = await wheel(page, Array(12).fill(-60), 50)
+      assert(interrupted.some(delta => delta < 0), 'wheel input takes over from the arrow')
       await settled(page)
+      // A partially exposed first card must keep its preview under the
+      // pointer across the settle timer, even just outside the middle range.
+      const first = page.locator('.home-gallery-slide:not([aria-hidden]) a').first()
+      const track = page.locator('.home-gallery-track')
+      await page.mouse.move(400, (await track.boundingBox()).y + 100)
+      const seam = await track.evaluate(el => {
+        const step = el.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap)
+        el.scrollLeft = 2 * step * el.querySelectorAll('li:not([aria-hidden])').length - 120
+        return el.scrollLeft
+      })
+      await first.hover()
+      await playing(first)
+      await page.waitForTimeout(350)
+      assert.equal(await track.evaluate(el => el.scrollLeft), seam, 'hover keeps the first preview in place')
+      await page.mouse.move(20, 20)
       // Both loop seams, including the physical edges of the buffered track.
       for (const side of ['start', 'end']) {
         await page.locator('.home-gallery-track').evaluate((track, side) => {
@@ -141,7 +163,7 @@ async function main() {
       console.log(`${name}: backward/forward trackpad input, momentum tail, reversal, interrupted arrow scrolling and loop edges passed.`)
 
       const card = title => page.locator('.home-gallery-slide:not([aria-hidden]) .home-project').filter({ hasText: title })
-      for (const title of ['Inkblot', 'Fruitly', 'Treely', 'JH through the decades', 'Particle Flow', 'November, by design.', 'October, by design.', 'PettyShetty']) {
+      for (const title of ['Vibe', 'Inkblot', 'Fruitly', 'Treely', 'JH through the decades', 'Particle Flow', 'November, by design.', 'October, by design.', 'PettyShetty']) {
         console.log(`${name}: checking ${title}`)
         const link = card(title)
         await link.hover()

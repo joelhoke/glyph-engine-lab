@@ -11,6 +11,7 @@ export const GALLERY_PLAYGROUNDS: HomeGalleryProject[] = [{
   thumbnail: '/assets/home/flower/plumeria.webp',
   requiresPassword: false,
 }, ...[
+  { id: 'vibe', publishedAt: '2026-12-30', title: 'Vibe', summary: 'Turn an image into moving type. Paint over the letters, send ripples through them, or play the shapes as sound.' },
   { id: 'optix', publishedAt: '2026-12-27', title: 'Optix', summary: 'Find a bird in moving grain. Pause to make it disappear, then stir the colors and watch it fly again.' },
   { id: 'inkblot', publishedAt: '2026-12-24', title: 'Inkblot', summary: 'Drop ink on paper, fold it, and see what takes shape. Press longer to spread the color.' },
   { id: 'blox', publishedAt: '2026-12-19', title: 'Blox', summary: 'Paint translucent blocks over soft washes of color. Pick a new palette to recolor the whole piece.' },

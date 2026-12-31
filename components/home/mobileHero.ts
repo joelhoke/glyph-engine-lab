@@ -100,7 +100,7 @@ export function bindMobileHeroTouch(
 }
 
 export function nextMobileSlot(current: HeroSlotId | null, step: number): HeroSlotId {
-  const index = current === null ? 2 : DOCK_SLOTS.indexOf(current)
+  const index = DOCK_SLOTS.indexOf(current ?? MOBILE_INITIAL_SLOT)
   return DOCK_SLOTS[(index + step + DOCK_SLOTS.length) % DOCK_SLOTS.length]
 }
 

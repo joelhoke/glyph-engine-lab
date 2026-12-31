@@ -22,6 +22,9 @@ let media
 class FakeVideo {
   readyState = 2; videoWidth = 1920; videoHeight = 1080; paused = true
   events = {}; playResolves = []; playRejects = []; released = false; attributes = {}
+  sources = []
+  set src(value) { this.sources.push(value) }
+  get src() { return this.sources.at(-1) ?? '' }
   addEventListener(name, fn) { this.events[name] = fn }
   play() { this.paused = false; return new Promise((resolve, reject) => { this.playResolves.push(resolve); this.playRejects.push(reject) }) }
   setAttribute(name, value) { this.attributes[name] = value }
@@ -29,11 +32,23 @@ class FakeVideo {
   removeAttribute(name) { if (name === 'src') this.src = '' }
   load() { this.released = true }
 }
+class FrameVideo extends FakeVideo {
+  callbacks = new Map()
+  requestVideoFrameCallback(callback) { this.callbacks.set(++nextFrame, callback); return nextFrame }
+  cancelVideoFrameCallback(id) { this.callbacks.delete(id) }
+  presentFrame() {
+    assert.equal(this.callbacks.size, 1)
+    const [id, callback] = this.callbacks.entries().next().value
+    this.callbacks.delete(id)
+    callback(33)
+  }
+}
+let Video = FakeVideo
 let poster
 global.Image = class { constructor() { poster = this; this.complete = true; this.naturalWidth = 1920; this.naturalHeight = 1080 } }
 global.document = { createElement(type) {
   if (type === 'canvas') return { width: 0, height: 0, getContext() { return context } }
-  if (type === 'video') return media = new FakeVideo()
+  if (type === 'video') return media = new Video()
   throw new Error(type)
 } }
 async function main() {
@@ -43,7 +58,10 @@ async function main() {
   assert.equal(media.muted, true)
   assert.equal(media.loop, true)
   assert.equal(media.playsInline, true)
+  assert.equal(media.preload, 'none')
+  assert.deepEqual(media.sources, [], 'constructing the painter leaves the reel unattached')
   painter.setActive(true)
+  assert.equal(media.src, '/reel.mp4')
   painter.setActive(false)
   media.playResolves.shift()()
   await Promise.resolve()
@@ -116,6 +134,39 @@ async function main() {
   assert.equal(retry.needsFrames(), false, 'manual playback still parks offscreen')
   retry.dispose()
   assert.equal(frames.size, 0)
-  console.log('PASS: full CRT crop, loading startup, autoplay rejection/retry, direct manual play, reduced-motion opt-in, offscreen parking and disposal')
+
+  // The host applies visibility and motion preferences after construction.
+  Video = FrameVideo
+  let uploads = 0
+  const native = createScreenPainter({ kind: 'video', src: '/reel.mp4', poster: '/poster.jpg' },
+    { width: 512, height: 384, requestFrame() { uploads++ } })
+  native.setActive(false)
+  native.setReducedMotion(true)
+  native.setActive(true)
+  assert.equal(drawn.at(-1)[0], poster)
+  assert.deepEqual(media.sources, [], 'reduced motion loads only the poster')
+  assert.equal(media.playResolves.length, 0)
+  native.play()
+  assert.equal(media.src, '/reel.mp4', 'manual play attaches the reel during the gesture')
+  media.playResolves.shift()()
+  await Promise.resolve()
+  assert.equal(native.needsFrames(), false, 'the host can park between video frames')
+  assert.equal(frames.size, 0)
+  const beforeFrame = uploads
+  media.presentFrame()
+  assert.equal(uploads, beforeFrame + 1, 'one texture upload per presented frame')
+  assert.equal(drawn.at(-1)[0], media)
+  native.setActive(false)
+  assert.equal(media.callbacks.size, 0, 'offscreen playback cancels the video callback')
+  native.setActive(true)
+  media.playResolves.shift()()
+  await Promise.resolve()
+  media.events.pause() // Late pause event from the previous visibility state.
+  media.presentFrame()
+  assert.deepEqual(media.sources, ['/reel.mp4'], 'resuming keeps the existing source')
+  assert.equal(media.callbacks.size, 1)
+  native.dispose()
+  assert.equal(media.callbacks.size, 0, 'disposal cancels the pending callback')
+  console.log('PASS: CRT crop, deferred loading, autoplay rejection/retry, reduced-motion opt-in, video frame callbacks, animation frame fallback, offscreen parking and disposal')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

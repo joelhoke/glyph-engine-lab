@@ -1,4 +1,3 @@
-const TYPEWRITER_CPS = 140
 const SPRING = 0.03
 const DAMP = 0.85
 const LOGO_TARGET_STEP = 10
@@ -10,7 +9,6 @@ const LOGO_PATHS = [
 
 const defaultSceneState = {
   fontSize: 12,
-  textAmount: 1,
   mouseR: 225,
 }
 
@@ -19,6 +17,5 @@ export {
   LOGO_PATHS,
   LOGO_TARGET_STEP,
   SPRING,
-  TYPEWRITER_CPS,
   defaultSceneState,
 }

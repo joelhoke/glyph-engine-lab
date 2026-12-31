@@ -1,4 +1,4 @@
-/** Shared soft blue plastic finish for the computer, phone and Vibe mark. */
+/** Shared soft blue plastic finish for the computer, phone and frame. */
 export const COMPUTER_SURFACE_FINISH = {
   colorToken: '--color-hero-blue-light',
   roughness: 0.52,
