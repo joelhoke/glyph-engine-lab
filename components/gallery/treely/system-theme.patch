@@ -19,7 +19,7 @@
  <div id="shade"></div>
 --- a/src/main.ts
 +++ b/src/main.ts
-@@ -48,5 +48,12 @@
+@@ -60,5 +60,12 @@
  let maturity=args.has('t')?Math.max(0,Math.min(1,Number(args.get('t'))||0)):1
  let setting:Setting=args.get('setting')==='habitat'?'habitat':'terrarium'
 -let terrariumMode:NonNullable<DrawOptions['terrariumMode']>=args.get('theme')==='light'?'light':'dark'
@@ -33,7 +33,16 @@
 +let terrariumMode=readMode()
  const presets:Record<Setting,Lighting>={terrarium:'studio',habitat:'golden-hour'}
  let explicitLight=Object.hasOwn(lights,args.get('light')||'')
-@@ -293,8 +300,12 @@
+@@ -332,5 +339,7 @@
+   const url=new URL(location.href)
+-  const q=new URLSearchParams({species:model.species.id,seed:String(seed),setting,theme:terrariumMode})
++  const q=new URLSearchParams({species:model.species.id,seed:String(seed),setting})
++  if(url.searchParams.has('theme'))q.set('theme',terrariumMode)
++  if(url.searchParams.get('gallery-embed')==='1')q.set('gallery-embed','1')
+   if(url.searchParams.has('treely'))q.set('treely','1')
+   if(explicitLight)q.set('light',lighting)
+   if(maturity!==1)q.set('t',String(maturity))
+@@ -342,8 +351,12 @@
  }
  function changeMode(value:typeof terrariumMode){
 +  updateQuery('theme',value)
@@ -47,14 +56,14 @@
 -  updateQuery('theme',terrariumMode)
    dirty=true
  }
-@@ -314,5 +325,5 @@
+@@ -363,5 +376,5 @@
    const pixels=ctx.getImageData(0,0,w,h).data
    const sx=w/canvas.clientWidth,sy=h/canvas.clientHeight
 -  const labels=document.querySelectorAll('.brand,#atlas,#index,#mobileSize,h1,#latin,#region,#stats>div,#stageNote,#stageInfo,#track,#speed')
 +  const labels=document.querySelectorAll('.gallery-back,.brand,#atlas,#index,#mobileSize,h1,#latin,#region,#stats>div,#stageNote,#stageInfo,#track,#speed')
    const bounds=Array.from(labels,label=>label.getBoundingClientRect())
    labels.forEach((label,i)=>{
-@@ -881,4 +892,5 @@
+@@ -1109,4 +1122,5 @@
    bind('lightMode',()=>changeMode('light'))
    bind('darkMode',()=>changeMode('dark'))
 +  lightScheme.addEventListener('change',syncMode)

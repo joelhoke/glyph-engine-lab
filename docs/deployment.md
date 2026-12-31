@@ -227,18 +227,22 @@ specimen studio at `/gallery/fruitly`. Pages serves both HTML files from
 To update Treely, set the revision in `components/gallery/treely/build-atlas.mjs`
 and run `npm ci` in a Treely checkout at that commit. From this portfolio, run
 `node components/gallery/treely/build-atlas.mjs /path/to/treely`. The build uses
-a temporary copy of the pinned source. The `fruitly-page.patch` adds
+a temporary copy of the pinned source and sets `VITE_TREELY_URL` to
+`/gallery/treely` for Fruitly’s **View on tree** button. The `fruitly-page.patch` adds
 `Fruitly/index.html` to the atlas build and adapts theme, navigation and
 Escape handling for the standalone page and gallery dialog.
 It applies `mobile-resolution.patch` for high-density rendering and close-up edge
 smoothing. The adjacent `system-theme.patch` makes the terrarium follow the
 site's color scheme until the visitor selects a mode or opens a link with
-`?theme=light` or `?theme=dark`. After a sync, run
-`node scripts/verify-gallery-package-integration.mjs` to check both modes,
-the Rambutan drop, the paused seedling and the handoff of a sycamore
-cutaway to Fruitly Studio.
-When the catalog changes, update the summary in `content/galleryHighlights.ts`
-and the grid and flowering counts in `scripts/verify-gallery-package-integration.mjs`.
+`?theme=light` or `?theme=dark`.
+
+When the catalog changes, update the summaries in `content/galleryHighlights.ts`,
+the study count in `fruitly-page.patch` and the catalog counts in
+`scripts/verify-gallery-package-integration.mjs` before rebuilding.
+Run `node scripts/verify-gallery-package-integration.mjs` against the local Pages
+preview to check both modes, the thumbnails, the Rambutan drop, the paused
+seedling and both directions of travel between the atlas and studio. The checks
+open a sycamore cutaway in Fruitly and a Chandler walnut on its tree in Treely.
 
 To refresh the seasonal maple preview, run
 `node scripts/capture-treely.mjs /path/to/treely` with Chrome and FFmpeg installed.

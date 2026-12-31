@@ -3,6 +3,14 @@ import { createRequire } from 'node:module'
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const base = process.env.PREVIEW_URL ?? 'http://localhost:8788'
 
+// Include the lazy thumbnails well below the fold in the catalog checks.
+async function decodePlates(plates) {
+  await plates.evaluateAll(images => Promise.all(images.map(async image => {
+    image.loading = 'eager'
+    try { await image.decode() } catch { throw Error(`Could not decode ${image.src}`) }
+  })))
+}
+
 async function checkMobileTreely(page) {
   const url = `${base}/gallery/treely?species=nephelium-lappaceum`
   const pixels = () => page.locator('#tree').evaluate(canvas => ({
@@ -99,10 +107,30 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
         assert(await dialog.isVisible(), 'Escape closes the section tools before the preview')
         await page.emulateMedia({ colorScheme: 'light' })
         await studio.locator('#atlas').click()
-        assert.equal(await studio.locator('#cards img').count(), 167)
+        const specimens = studio.locator('#cards img')
+        assert.equal(await specimens.count(), 495)
+        await decodePlates(specimens)
         await studio.locator('#librarySearch').fill('Valencia')
         await studio.locator('[data-variety="valencia"]').click()
         await studio.getByRole('heading', { name: 'Valencia' }).waitFor()
+        await studio.locator('#atlas').click()
+        await studio.locator('#librarySearch').fill('Chandler')
+        await studio.locator('[data-variety="juglansRegia-chandler"]').click()
+        await studio.getByRole('heading', { name: 'Chandler' }).waitFor()
+        await studio.locator('#notes').click()
+        await studio.locator('#seedLabel svg').waitFor()
+        await page.keyboard.press('Escape')
+        await studio.locator('#darkMode').click()
+        await studio.getByRole('button', { name: 'View on tree' }).click()
+        await studio.locator('#app[data-theme="dark"] #treeVariety').waitFor()
+        assert.equal(await studio.locator('#treeVariety').inputValue(), 'juglansRegia-chandler')
+        assert.equal(await studio.locator('.gallery-back').count(), 0, 'the tree stays embedded in the gallery')
+        assert(await studio.locator('#fullscreen').isHidden())
+        // The studio should use the current tree theme, even if the transfer URL was dark.
+        await studio.locator('#lightMode').click()
+        await studio.locator('#fruitly-open').click()
+        await studio.locator('dialog[open] #app[data-theme="light"] #name').filter({ hasText: 'Chandler' }).waitFor()
+        await page.keyboard.press('Escape')
       }
       if (slug === 'treely') {
         const atlas = dialog.frameLocator('iframe')
@@ -119,11 +147,12 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
         await atlas.locator('#app[data-theme="light"]').waitFor()
         await atlas.getByRole('button', { name: 'Species', exact: true }).click()
         const plates = atlas.locator('#cards img')
-        assert.equal(await plates.count(), 160)
-        await plates.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+        assert.equal(await plates.count(), 408)
+        assert.equal(await atlas.locator('#resultCount').textContent(), '505 entries · 408 species · 97 varieties')
+        await decodePlates(plates)
         await atlas.getByRole('button', { name: 'Flowers & fruit' }).click()
-        assert.equal(await atlas.locator('#cards img:visible').count(), 121)
-        await plates.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+        assert.equal(await atlas.locator('#cards img:visible').count(), 341)
+        await decodePlates(plates)
         await atlas.getByRole('button', { name: 'All species' }).click()
         await atlas.getByRole('button', { name: 'American sycamore', exact: true }).click()
         await atlas.getByRole('heading', { name: 'American sycamore' }).waitFor()
@@ -154,8 +183,8 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
         await atlas.getByRole('button', { name: 'Globe', exact: true }).click()
         await atlas.locator('#globe canvas[data-relief="ready"]').waitFor()
         const trees = atlas.locator('#globe .open-tree')
-        assert.equal(await trees.count(), 160)
-        await trees.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())))
+        assert.equal(await trees.count(), 408)
+        await decodePlates(trees.locator('img'))
         await atlas.getByRole('button', { name: 'Houseplants' }).click()
         await atlas.getByRole('searchbox', { name: 'Search species' }).fill('Ficus lyrata')
         assert.equal(await trees.count(), 1)
@@ -205,6 +234,14 @@ for (const [name, type] of Object.entries({ chromium, webkit })) {
     await mobile.locator('#slice[aria-busy="false"] #across[aria-pressed="true"]').waitFor()
     await mobile.getByRole('link', { name: 'Back to gallery' }).tap()
     await mobile.waitForURL(`${base}/gallery`)
+    // Hand off an automatic theme without pinning the current system preference.
+    await mobile.emulateMedia({ colorScheme: 'light' })
+    await mobile.goto(`${base}/gallery/fruitly?variety=juglansRegia-chandler`)
+    await mobile.getByRole('button', { name: 'View on tree' }).tap()
+    await mobile.locator('#app[data-theme="light"] #treeVariety').waitFor({ state: 'attached' })
+    assert.equal(new URL(mobile.url()).pathname, '/gallery/treely')
+    await mobile.emulateMedia({ colorScheme: 'dark' })
+    await mobile.locator('#app[data-theme="dark"] #darkMode[aria-pressed="true"]').waitFor({ state: 'attached' })
     await mobile.goto(`${base}/gallery?project=jh-through-the-decades`)
     await mobile.frameLocator('dialog[open] iframe').locator('#slot13 svg').waitFor()
     await checkFullscreen(mobile, true)

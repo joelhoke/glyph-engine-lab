@@ -1,6 +1,6 @@
 --- a/src/main.ts
 +++ b/src/main.ts
-@@ -1059,6 +1059,8 @@
+@@ -1296,6 +1296,8 @@
      updateTimeline()
    }
 -  const active=playing||moving||ms-lastAction<380
@@ -10,7 +10,7 @@
 +  const dense=compact&&window.devicePixelRatio>1
    if(dt&&dt<180&&active){
      frameBudget+=dt
-@@ -1068,7 +1070,19 @@
+@@ -1305,7 +1307,19 @@
        if(slow&&contacts>.25)contacts-=.25
        else if(average<18&&contacts<1)contacts+=.25
 -      else quality=Math.max(.68,Math.min(compact?1.24:1.35,quality+(average>(compact?37:22)?-.13:average<19?.08:0)))
@@ -31,7 +31,7 @@
 +    pixelRatio=active?quality:ms-lastAction<880?Math.max(1.2,quality):Math.min(compact?1.67:1.96,Math.max(1.46,window.devicePixelRatio))
    }
    if(dirty&&app.dataset.theme==='light'&&!labelTimer)
-@@ -1243,5 +1257,5 @@
+@@ -1321,5 +1335,5 @@
      renewal,fruitRelease,fruitDetail:deposited?fruitRelease?.body:fruitDetail,fruitLayer:fruitDetail&&!placed?fruitModels?.layer:undefined,fruitSweep:!!fruitDetail&&fruitModels?.preview.animating,speciesTurn:turn,
      time:windTime,wind,contactQuality:contacts,selected,
 -    litter:open!=='inspect',quality:active?quality:ms-lastAction<880?Math.max(1.2,quality):Math.min(compact?1.67:1.96,Math.max(1.46,window.devicePixelRatio))})
@@ -48,13 +48,13 @@
 +  const buffer=new T.WebGLRenderTarget(1,1,{depthTexture:depth,samples:2,colorSpace:T.SRGBColorSpace})
    const soft=new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace})
    const u={picture:{value:buffer.texture},distanceMap:{value:depth},blurred:{value:soft.texture},
-@@ -25,4 +26,5 @@
+@@ -26,4 +27,5 @@
    `
    const gather=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader,
 +    defines:{GUARD_EDGES:compact?1:0},
      fragmentShader:lens+`
        void main(){
-@@ -39,5 +41,12 @@
+@@ -40,5 +42,12 @@
            spin=mat2(-.737368,.67549,-.67549,-.737368)*spin;
            vec2 p=coord+radius*spin*sqrt(float(i)/float(N));
 -          float w=smoothstep(.14*circle,.8*circle,blur(p));
@@ -66,5 +66,5 @@
 +            tap=min(tap,min(blur(p-d),blur(p+d)));
 +          #endif
 +          float w=smoothstep(.14*circle,.8*circle,tap);
-           rgb+=w*texture2D(picture,p).rgb;weight+=w;
+           sampleColor+=w*texture2D(picture,p);weight+=w;
          }
