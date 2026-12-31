@@ -45,6 +45,8 @@ export type ToolbarContext = {
 }
 export type GalleryOptions = {
   items: readonly GalleryItem[]
+  /** Leading catalog entries to feature on the sphere. Remaining entries fill the gaps. */
+  primaryCount?: number
   title?: string
   view?: View
   theme?: Theme

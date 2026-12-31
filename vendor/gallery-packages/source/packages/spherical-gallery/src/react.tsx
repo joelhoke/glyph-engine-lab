@@ -87,6 +87,7 @@ export const SphericalGallery = forwardRef<GalleryController, SphericalGalleryPr
     const options = useMemo<GalleryOptions>(() => {
       const result: GalleryOptions = {
         items,
+        primaryCount: props.primaryCount,
         title: props.title,
         theme: props.theme,
         sizing: props.sizing,
@@ -108,6 +109,7 @@ export const SphericalGallery = forwardRef<GalleryController, SphericalGalleryPr
       return result
     }, [
       items,
+      props.primaryCount,
       props.title,
       props.theme,
       props.sizing,

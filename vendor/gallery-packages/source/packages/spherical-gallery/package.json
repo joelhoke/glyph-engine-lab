@@ -1,6 +1,6 @@
 {
   "name": "@joelhoke/spherical-gallery",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Framework-independent spherical gallery",
   "type": "module",
   "license": "MIT",

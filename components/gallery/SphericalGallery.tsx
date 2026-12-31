@@ -99,8 +99,8 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
   const [reduced, setReduced] = useState(true), [visible, setVisible] = useState(true)
   const ready = useCallback((value: GalleryController | null) => {
     controller.current = value
-    // Mount readiness alone is too early: the initial community response can
-    // change the pattern's spacing after the transition has measured it.
+    // Wait for the initial community response before measuring the transition.
+    // Projects stay in place, but the controller can replace their DOM nodes.
     if (!value) galleryReady(null)
   }, [galleryReady])
   useEffect(() => {
@@ -129,9 +129,21 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
     void gallery.prepareTransition()
     return () => gallery.finishTransition()
   }, [selection])
+  useEffect(() => {
+    // Rotating with a preview open can replace the original trigger. Once the
+    // dialog has closed, restore focus to the new copy or the center tile.
+    const previous = trigger.current
+    const gallery = controller.current?.element
+    if (selection || !previous || previous.isConnected || !gallery) return
+    const tiles = gallery.querySelectorAll<HTMLElement>('.sg-placement[aria-hidden="false"] .sg-tile')
+    const href = previous.getAttribute('href')
+    const replacement = href && Array.from(tiles).find(tile => tile.getAttribute('href') === href)
+    const target = replacement || gallery.querySelector<HTMLElement>('[data-nearest="true"]')
+    target?.focus({ preventScroll: true })
+    trigger.current = target
+  }, [selection])
   const [items, setItems] = useState(initialItems)
-  // The list determines tile spacing. Prioritize it over poster downloads,
-  // but only once the visitor actually enters the gallery.
+  // Load the creations that fill the gaps before poster downloads get busy.
   useLayoutEffect(() => {
     let live = true
     fetchListedCreations('high').then((creations) => {
@@ -212,6 +224,7 @@ export default function PortfolioGallery({ items: initialItems }: { items: Galle
         previews={false}
         onSelect={select}
         items={catalog}
+        primaryCount={initialItems.length}
         slots={slots}
         title="Gallery"
         sizing="viewport"

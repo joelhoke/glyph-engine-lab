@@ -25,6 +25,7 @@ import {
   type GalleryItem,
 } from './types.js'
 type Tile = {
+  item?: GalleryItem
   placement: HTMLElement
   trigger: HTMLAnchorElement | HTMLButtonElement
   content: RenderHandle
@@ -78,7 +79,6 @@ export class GalleryController {
     this.doc = host.ownerDocument
     this.win = this.doc.defaultView!
     this.options = { ...options }
-    this.pattern = galleryPattern(options.items.length)
     this.original = Array.from(host.childNodes)
     this.hadClass = host.classList.contains('sg-gallery')
     this.originalData = { view: host.dataset.view, sizing: host.dataset.sizing, theme: host.dataset.theme }
@@ -99,6 +99,7 @@ export class GalleryController {
     this.dock = this.doc.createElement('div')
     this.dock.className = 'sg-dock'
     host.append(this.surface, this.grid, this.dock)
+    this.pattern = this.createPattern()
     this.reduced = this.win.matchMedia('(prefers-reduced-motion: reduce)')
     this.coarse = this.win.matchMedia('(pointer: coarse)')
     this.dark = this.win.matchMedia('(prefers-color-scheme: dark)')
@@ -118,8 +119,7 @@ export class GalleryController {
       },
     )
     this.resize = new this.win.ResizeObserver(() => {
-      this.width = this.surface.clientWidth || host.clientWidth || 1
-      this.height = this.surface.clientHeight || host.clientHeight || 1
+      this.measure()
       this.render()
     })
     this.resize.observe(host)
@@ -146,6 +146,31 @@ export class GalleryController {
     this.initialized = true
     this.updateTheme()
     this.setView(this.reduced.matches ? 'grid' : view, true)
+  }
+  private createPattern() {
+    const { frame } = galleryMetrics(this.width, 'regular', this.height)
+    return galleryPattern(this.options.items.length, 'regular', this.options.primaryCount, frame)
+  }
+  private measure() {
+    if (this.view !== 'sphere') return
+    this.width = this.surface.clientWidth || this.element.clientWidth || 1
+    this.height = this.surface.clientHeight || this.element.clientHeight || 1
+    const { frame } = galleryMetrics(this.width, 'regular', this.height)
+    if (this.pattern.stride !== frame.columns) {
+      // When rotating, keep the project being browsed in the new arrangement.
+      const anchor = this.nearest && this.tiles.get(this.nearest)?.item
+      this.pattern = this.createPattern()
+      this.disposeTiles()
+      this.activeKey = null
+      if (anchor) this.centerItem(anchor.id)
+    }
+  }
+  private centerItem(id: string) {
+    const index = this.options.items.findIndex((item) => item.id === id)
+    const slot = this.pattern.slots.find((slot) => slot.itemIndex === index)
+    if (!slot) return
+    const { cellX, cellY } = galleryMetrics(this.width, 'regular', this.height)
+    this.motion.restore({ x: slot.x * cellX, y: slot.y * cellY })
   }
   private validate(items: readonly GalleryItem[]) {
     const ids = new Set()
@@ -222,16 +247,8 @@ export class GalleryController {
       })
     if (this.destroyed || generation !== this.transitionGeneration || !this.transitioning)
       return { view: this.view, tiles: [] }
-    this.width = this.surface.clientWidth || this.element.clientWidth || 1
-    this.height = this.surface.clientHeight || this.element.clientHeight || 1
-    if (anchorId && this.view === 'sphere') {
-      const index = this.options.items.findIndex((item) => item.id === anchorId)
-      const slot = this.pattern.slots.find((slot) => slot.itemIndex === index && index >= 0)
-      if (slot) {
-        const { cellX, cellY } = galleryMetrics(this.width)
-        this.motion.restore({ x: slot.x * cellX, y: slot.y * cellY })
-      }
-    }
+    this.measure()
+    if (anchorId && this.view === 'sphere') this.centerItem(anchorId)
     this.render()
     const rect = this.surface.getBoundingClientRect()
     const tiles: GalleryTransitionSnapshot['tiles'] = []
@@ -326,6 +343,7 @@ export class GalleryController {
     this.surface.hidden = view !== 'sphere'
     this.grid.hidden = view !== 'grid'
     this.element.dataset.view = view
+    this.measure()
     this.syncMotion()
     this.renderToolbar()
     this.render()
@@ -341,6 +359,7 @@ export class GalleryController {
     if (options.items) this.validate(options.items)
     const rebuild =
       (options.items !== undefined && options.items !== this.options.items) ||
+      ('primaryCount' in options && options.primaryCount !== this.options.primaryCount) ||
       (options.renderCard !== undefined && options.renderCard !== this.options.renderCard) ||
       (options.renderPlaceholder !== undefined &&
         options.renderPlaceholder !== this.options.renderPlaceholder)
@@ -349,7 +368,7 @@ export class GalleryController {
     this.updateTheme()
     if (rebuild) {
       this.closePreview()
-      this.pattern = galleryPattern(this.options.items.length)
+      this.pattern = this.createPattern()
       this.disposeTiles()
     }
     if (options.view) this.setView(options.view)
@@ -441,6 +460,7 @@ export class GalleryController {
       item ? [item.title, item.category, item.accessLabel].filter(Boolean).join(' — ') : 'Generative study',
     )
     const tile: Tile = {
+      item,
       placement,
       trigger,
       content: null!,

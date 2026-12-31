@@ -13,6 +13,7 @@ Both packages ship native ESM, TypeScript declarations, `/browser`, `/react`, an
 | Option                       | Default / meaning                                           |
 | ---------------------------- | ----------------------------------------------------------- |
 | `items`                      | Required caller-owned catalog; never fetched by the package |
+| `primaryCount`               | Leading items to feature on the sphere. Defaults to all.    |
 | `title`                      | Gallery                                                     |
 | `view`                       | Sphere after enhancement; Grid under reduced motion         |
 | `theme`                      | `system`, also `light` or `dark`                            |
@@ -34,6 +35,10 @@ Callbacks: `onViewChange(view)`, `onSelect(selection)`, `onPositionChange(point)
 Controller: `getView`, `getPosition`, `setView`, `setTheme`, `update`, `reset`, `restorePosition`, `openPreview(selection|id)`, `closePreview`, `destroy`. Custom elements expose `controller`, `items`, and `options`. Assign options through properties for complex values. Disconnect destroys resources; reconnect creates a fresh controller from current properties/fallback markup.
 
 Regular is the only supported layout. Geometry exports (`galleryPattern`, `galleryMetrics`, `visibleTiles`, `projectTile`, `projectedCorners`, `tileTransform`, `unprojectTilePoint`, `wrap`) and `createGalleryWheelInput` support adapters and deterministic testing. No Mixed experiment is included.
+
+The sphere places primary items first. Appending secondary items fills spaces between projects without displacing them. Grid view always lists the original catalog once, in order.
+
+For manual geometry calculations, pass the viewport height to `galleryMetrics(width, 'regular', height)`. Pass its `frame` to `galleryPattern(items.length, 'regular', primaryCount, frame)` and recalculate when switching between portrait and landscape. The pattern stores one circular sequence. Each row advances by `stride` places, and `width` and `height` describe the horizontal and vertical wrap periods in cells.
 
 ## Background options
 

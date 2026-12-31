@@ -10,50 +10,104 @@ export type GallerySlot = {
   itemIndex?: number
   artwork?: Artwork
 }
-export type GalleryPattern = { width: number; height: number; slots: GallerySlot[] }
+/** Width and height are wrap periods. Each row advances by stride in the shared sequence. */
+export type GalleryPattern = { width: number; height: number; stride: number; slots: GallerySlot[] }
 export const wrap = (value: number, period: number) => ((value % period) + period) % period
 
-export function galleryPattern(count: number, layout: Layout = 'regular'): GalleryPattern {
-  const columns = 6
-  const blockSize = 6
-  const total = Math.ceil(Math.max(24, count * 2) / blockSize) * blockSize
-  let artworkIndex = 0
-  const slots: GallerySlot[] = Array.from({ length: total }, (_, i) => {
-    const x = i % columns,
-      y = Math.floor(i / columns),
-      w = 1,
-      h = 1
-    // Distribute the work across the entire period, including its wrap seam.
-    const itemIndex = Math.floor((i * count) / total)
-    const real = count > 0 && itemIndex !== Math.floor(((i - 1) * count) / total)
-    return {
-      id: `slot-${i}`,
-      x,
-      y,
-      w,
-      h,
-      ...(real
-        ? { itemIndex }
-        : {
-            artwork: { seed: 104729 + i * 7919, palette: artworkIndex++ % 7 },
-          }),
-    }
-  })
-  return { width: columns, height: total / columns, slots }
+// Leave room for the foreshortened edge cards, including a partial card at
+// either end of a drag. A tall screen needs more rows and fewer columns.
+const landscape = { columns: 7, rows: 6, across: 4.5, down: 2.7 }
+const portrait = { columns: 5, rows: 8, across: 2.9, down: 3.8 }
+const paletteCount = 7
+export function galleryMetrics(width: number, layout: Layout = 'regular', height = 0) {
+  const frame = width > height ? landscape : portrait
+  const cell = Math.max(210, width / frame.across, height / frame.down)
+  return { cellX: cell, cellY: cell * 0.75, gap: width < 600 ? 14 : 24, frame }
 }
 
-export function galleryMetrics(width: number, layout: Layout = 'regular') {
-  const cell = Math.max(210, Math.min(310, width / 4.3))
-  return { cellX: cell, cellY: cell * 0.75, gap: width < 600 ? 14 : 24 }
+export function galleryPattern(
+  count: number,
+  layout: Layout = 'regular',
+  primaryCount = count,
+  frame = landscape,
+): GalleryPattern {
+  const primary = Math.min(count, Math.max(0, Math.floor(primaryCount)))
+  // Each row starts a few places farther along the same circular sequence.
+  // One extra cell makes the stride and loop length coprime: straight swipes
+  // visit every project, while a whole visible rectangle has distinct cards.
+  const stride = frame.columns
+  const rows = Math.max(frame.rows, Math.ceil((primary + paletteCount - 1) / stride))
+  const size = stride * rows + 1
+  const offset = (index: number, period: number) => {
+    const d = index > period / 2 ? index - period : index
+    const y = Math.round(d / stride)
+    return { x: d - y * stride, y }
+  }
+  const distances = Array.from({ length: size }, (_, i) => {
+    const { x, y } = offset(i, size)
+    return x * x + y * y
+  })
+  // Spread the smaller set first. Give early work the center and its four
+  // neighbours, then penalize close pairs even across the wrap seam.
+  const spreadPrimary = primary < size / 2
+  const cells = distances
+    .map((d, index) => ({
+      index,
+      crowding: spreadPrimary ? 0 : d <= 1 ? Infinity : 1.5 / d,
+    }))
+    .sort((a, b) => distances[a.index] - distances[b.index])
+  const spread = []
+  const target = spreadPrimary ? primary : size - primary
+  while (spread.length < target) {
+    const best = cells.reduce((prev, cell, i) => (cell.crowding < cells[prev].crowding ? i : prev), 0)
+    const chosen = cells.splice(best, 1)[0]
+    spread.push(chosen)
+    for (const cell of cells) {
+      const distance = distances[wrap(cell.index - chosen.index, size)]
+      cell.crowding += 1 / distance ** 2
+    }
+  }
+  const projects = spreadPrimary ? spread : cells
+  const gaps = spreadPrimary ? cells : spread
+
+  // A secondary feed replaces studies in place. If it outgrows the gaps,
+  // extend the loop with another pass of the work and new secondary cards.
+  const passes = Math.max(1, Math.ceil((count - primary) / gaps.length))
+  const period = size * passes
+  const slots: GallerySlot[] = new Array(period)
+  const palettes: number[][] = Array.from({ length: paletteCount }, () => [])
+  for (let pass = 0; pass < passes; pass++) {
+    const place = ({ index }: { index: number }, itemIndex: number) => {
+      const i = pass * size + index
+      const slot = { id: `slot-${i}`, ...offset(i, period), w: 1, h: 1 }
+      if (itemIndex < count) {
+        slots[i] = { ...slot, itemIndex }
+        return
+      }
+      // Use every palette before repeating one, and keep repeats far apart.
+      const separation = palettes.map((used) =>
+        Math.min(...used.map((j) => distances[wrap(index - j, size)])),
+      )
+      const palette = separation.indexOf(Math.max(...separation))
+      palettes[palette].push(index)
+      slots[i] = { ...slot, artwork: { seed: 104729 + i * 7919, palette } }
+    }
+    projects.forEach(place)
+    gaps.forEach((point, i) => place(point, primary + i * passes + pass))
+  }
+  return { width: period, height: period, stride, slots }
 }
 
 /** One continuous sphere cap, including perspective. Shared coordinates keep
  * neighbouring corners on the same surface instead of overlapping tangent cards. */
 export function projectTile(x: number, y: number, width: number, height: number) {
-  const radius = Math.max(900, width * 1.2, height * 1.4)
+  // Scale the lens with the sphere so wider displays don't pull additional
+  // copies into the corners of the viewport.
+  const radius = Math.max(900, Math.hypot(width, height) * 1.28)
   const depth = radius / Math.hypot(radius, x, y)
   const z = radius * (depth - 1)
-  const perspective = 1600 / (1600 - z)
+  const focalLength = Math.max(1600, radius)
+  const perspective = focalLength / (focalLength - z)
   return { x: x * depth * perspective, y: y * depth * perspective, z }
 }
 
@@ -158,9 +212,7 @@ export function visibleTiles(
   height: number,
   layout: Layout = 'regular',
 ) {
-  const { cellX, cellY, gap } = galleryMetrics(width, layout)
-  const periodX = pattern.width * cellX,
-    periodY = pattern.height * cellY
+  const { cellX, cellY, gap } = galleryMetrics(width, layout, height)
   const tiles: (GallerySlot & {
     key: string
     left: number
@@ -169,35 +221,29 @@ export function visibleTiles(
     height: number
     distance: number
   })[] = []
-  const px = wrap(position.x, periodX),
-    py = wrap(position.y, periodY)
-  // Coordinates wrap for precision; identity follows the unwrapped world.
-  // Recycling local cycle keys at zero otherwise swaps every visible tile.
-  const cycleX = Math.round((position.x - px) / periodX),
-    cycleY = Math.round((position.y - py) / periodY)
+  // Look up only the visible window plus overscan. Wrap the content index,
+  // never the world coordinates used for DOM identity during a drag.
   const marginX = width * 0.8 + cellX * 2,
     marginY = height * 0.8 + cellY * 2
-  for (const slot of pattern.slots) {
-    const centerX = (slot.x + slot.w / 2) * cellX - cellX / 2
-    const centerY = (slot.y + slot.h / 2) * cellY - cellY / 2
-    const minX = Math.ceil((px - marginX - centerX) / periodX),
-      maxX = Math.floor((px + marginX - centerX) / periodX)
-    const minY = Math.ceil((py - marginY - centerY) / periodY),
-      maxY = Math.floor((py + marginY - centerY) / periodY)
-    for (let cy = minY; cy <= maxY; cy++)
-      for (let cx = minX; cx <= maxX; cx++) {
-        const left = centerX + cx * periodX - px,
-          top = centerY + cy * periodY - py
-        tiles.push({
-          ...slot,
-          key: `${slot.id}:${cx + cycleX}:${cy + cycleY}`,
-          left,
-          top,
-          width: slot.w * cellX - gap,
-          height: slot.h * cellY - gap,
-          distance: Math.hypot(left, top),
-        })
-      }
+  const minX = Math.ceil((position.x - marginX) / cellX),
+    maxX = Math.floor((position.x + marginX) / cellX)
+  const minY = Math.ceil((position.y - marginY) / cellY),
+    maxY = Math.floor((position.y + marginY) / cellY)
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const slot = pattern.slots[wrap(x + pattern.stride * y, pattern.slots.length)]
+      const left = x * cellX - position.x,
+        top = y * cellY - position.y
+      tiles.push({
+        ...slot,
+        key: `${slot.id}:${x}:${y}`,
+        left,
+        top,
+        width: cellX - gap,
+        height: cellY - gap,
+        distance: Math.hypot(left, top),
+      })
+    }
   }
   return tiles
 }

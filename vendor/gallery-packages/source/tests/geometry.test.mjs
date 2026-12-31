@@ -15,26 +15,24 @@ import {
 import { PALETTES } from '../packages/mesh-backgrounds/dist/index.js'
 for (const layout of ['regular'])
   for (const count of [0, 1, 11, 13, 29, 90]) {
-    const pattern = galleryPattern(count, layout),
-      cells = new Set()
+    const pattern = galleryPattern(count, layout)
     assert.deepEqual(
-      pattern.slots.filter((s) => s.itemIndex !== undefined).map((s) => s.itemIndex),
+      pattern.slots.flatMap((s) => s.itemIndex ?? []).sort((a, b) => a - b),
       Array.from({ length: count }, (_, i) => i),
     )
     assert.equal(
       new Set(pattern.slots.filter((s) => s.artwork).map((s) => s.artwork.palette)).size,
       PALETTES.length,
     )
-    for (const slot of pattern.slots)
-      for (let y = slot.y; y < slot.y + slot.h; y++)
-        for (let x = slot.x; x < slot.x + slot.w; x++) {
-          const key = `${x},${y}`
-          assert(!cells.has(key), 'mixed spans must never overlap')
-          cells.add(key)
-        }
-    assert.equal(cells.size, pattern.width * pattern.height, 'every motif cell must be filled')
+    for (const [index, slot] of pattern.slots.entries()) {
+      assert.equal(
+        wrap(slot.x + pattern.stride * slot.y, pattern.slots.length),
+        index,
+        'each transition anchor must resolve to its own card',
+      )
+    }
     for (const width of [390, 1280, 2560]) {
-      const metrics = galleryMetrics(width, layout),
+      const metrics = galleryMetrics(width, layout, 720),
         base = { x: 217.375, y: -938.125 }
       const expected = visibleTiles(pattern, base, width, 720, layout)
       for (const cycles of [-1000, -1, 1, 1000]) {
@@ -58,6 +56,72 @@ for (const layout of ['regular'])
       }
     }
   }
+// Include the edges of projected cards even when the centers are offscreen.
+for (const [width, height] of [
+  [390, 844],
+  [834, 1194],
+  [1024, 768],
+  [1470, 833],
+  [1920, 1080],
+  [3440, 1440],
+]) {
+  const { cellX, cellY, frame } = galleryMetrics(width, 'regular', height)
+  const projects = 27
+  const initial = galleryPattern(projects, 'regular', projects, frame)
+  const sequence = initial.slots
+  for (const step of [1, initial.stride]) {
+    const visited = sequence.map((_, i) => sequence[(i * step) % sequence.length])
+    assert.equal(new Set(visited).size, sequence.length, 'straight swipes traverse all work before repeating')
+    for (const [i, slot] of visited.entries()) {
+      if (!slot.artwork) continue
+      const next = visited[(i + 1) % visited.length].artwork
+      assert.notEqual(next?.palette, slot.artwork.palette)
+      assert(!next || !visited[(i + 2) % visited.length].artwork, 'no rows or columns of studies')
+    }
+  }
+  for (const creations of [0, 2, 8, 17, 100]) {
+    const pattern = galleryPattern(projects + creations, 'regular', projects, frame)
+    const { slots, stride } = pattern
+    assert.equal(slots[0].itemIndex, 0)
+    for (const step of [1, -1, stride, -stride]) {
+      assert(slots[wrap(step, slots.length)].itemIndex < projects, 'work surrounds the center')
+    }
+    assert.equal(new Set(slots.flatMap((s) => s.itemIndex ?? [])).size, projects + creations)
+    for (const [i, slot] of slots.entries()) {
+      const project = sequence[i % sequence.length].itemIndex
+      if (project !== undefined) assert.equal(slot.itemIndex, project, 'feed updates keep projects in place')
+      if (creations === 8) {
+        for (const step of [1, stride]) {
+          const next = slots[(i + step) % slots.length]
+          assert(!(slot.artwork && next.artwork), 'adjacent studies in the current catalog')
+          assert(!(slot.itemIndex >= projects && next.itemIndex >= projects), 'adjacent creations')
+        }
+      }
+    }
+    for (const start of [-1, 0, 1]) {
+      for (const x of [0, 0.25, 0.5, 0.75])
+        for (const y of [0, 0.25, 0.5, 0.75]) {
+          const position = { x: (x + start * stride) * cellX, y: (y - start * frame.rows) * cellY }
+          const tiles = visibleTiles(pattern, position, width, height)
+          const ids = new Set()
+          for (const tile of tiles) {
+            const corners = projectedCorners(tile.left, tile.top, tile.width, tile.height, width, height)
+            if (
+              corners.every((p) => p.x <= -width / 2) ||
+              corners.every((p) => p.x >= width / 2) ||
+              corners.every((p) => p.y <= -height / 2) ||
+              corners.every((p) => p.y >= height / 2)
+            )
+              continue
+            const id = tile.itemIndex ?? tile.id
+            assert(!ids.has(id), `duplicate ${id} at ${width} × ${height}`)
+            ids.add(id)
+          }
+          assert(ids.size > 4)
+        }
+    }
+  }
+}
 // Crossing either wrap seam must preserve the mounted identity of every
 // overlapping tile. Otherwise canvases/images are recreated during movement.
 for (const layout of ['regular']) {
